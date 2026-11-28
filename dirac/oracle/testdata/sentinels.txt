@@ -213,3 +213,9 @@ TestLoyaltyFlashLockstep
 # Named by 11-28 red (whole-oracle run 46156795316 at ac26250ecc: Valid Creature.YouCtrl named an animated
 # Soulstone Sanctuary that gorge's battlefieldValidTargets sweep read as a printed Land; fixed by #6054)
 TestAtomDiffSetBases
+# Named by 11-28 red (whole-oracle run at b5e8041b8f: evidence 5d704e83e0 and 7f4a947dbb moved Kasla to supported and
+# Emrakul, the World Anew to refused while these tests pinned both as unverified, and refused Cascading Cataracts,
+# which a keywords-costs case plays)
+TestHostedCmdrFilterPropsLockstep
+TestHostedCmdrFilterPropsResidual
+TestHostedCmdrKeywordsCostsLockstep

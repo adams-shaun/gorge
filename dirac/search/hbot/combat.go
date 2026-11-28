@@ -24,7 +24,9 @@ import (
 // declaration's original option set (the pairs still offered plus the ones
 // declared this step), computes gorge's whole answer over it and serves
 // the answer's first pair not yet declared that is offered, Done once none
-// is left. Commander clocks (closesClock) never apply.
+// is left. A commander whose swing closes a clock (closesClock, CR
+// 903.10a) is AR5's tier-4 attack, never the held blocker and never in a
+// swarm, and BR3/BR4's must-block.
 
 // maxCOpts bounds a declaration's option list.
 const maxCOpts = 1024
@@ -52,6 +54,7 @@ type combatScratch struct {
 	atOpts [dirac.MaxPerm][dirac.MaxPerm + 1]int16
 	atOrd  [dirac.MaxPerm]int  // processing order (blockers: sorted)
 	atReq  [dirac.MaxPerm]bool // attackers: the creature must attack (gorge's Required)
+	atClk  [dirac.MaxPerm]bool // attackers: closes some defender's clock; blockers: mine
 
 	// defending creatures (attackers) in board order
 	nDef  int
@@ -435,6 +438,7 @@ func (cs *combatScratch) chooseAttackers(b *board, me uint8) {
 	}
 	for at := 0; at < cs.na; at++ {
 		cs.ar8For[at] = 0
+		cs.atClk[at] = cs.closesAnyClock(b, at) // AR5 keeps it out of every swarm
 	}
 	var seen [dirac.MaxSeats]bool
 	for i := 0; i < cs.n; i++ {
@@ -459,10 +463,8 @@ func (cs *combatScratch) chooseAttackers(b *board, me uint8) {
 		for j := 0; j < cs.atNOpt[at]; j++ {
 			oi := int(cs.atOpts[at][j])
 			def := cs.opts[oi].def
-			var t int
-			if lethal(def, a.power) {
-				t = 3
-			} else if t = cs.blockRisk(a, def); t <= 0 {
+			t := cs.attackTier(b, cs.atObj[at], a, def)
+			if t <= 0 {
 				continue
 			}
 			l := b.life[def]
@@ -524,7 +526,7 @@ func (cs *combatScratch) chooseAttackers(b *board, me uint8) {
 			if !blockable {
 				continue
 			}
-			if req || lethal(cs.opts[oi].def, a.power) || cs.forced[oi] {
+			if req || b.closesClock(cs.opts[oi].def, o, a.power) || lethal(cs.opts[oi].def, a.power) || cs.forced[oi] {
 				continue
 			}
 			if a.pt() > holdScore || (a.pt() == holdScore && o < holdID) {
@@ -536,6 +538,31 @@ func (cs *combatScratch) chooseAttackers(b *board, me uint8) {
 			cs.nCh--
 		}
 	}
+}
+
+// closesAnyClock reports whether attacker at's swing closes some offered
+// defender's commander clock (AR5's tier-4 attack, CR 903.10a).
+func (cs *combatScratch) closesAnyClock(b *board, at int) bool {
+	a := b.creGet(cs.atObj[at])
+	for j := 0; j < cs.atNOpt[at]; j++ {
+		if b.closesClock(cs.opts[cs.atOpts[at][j]].def, cs.atObj[at], a.power) {
+			return true
+		}
+	}
+	return false
+}
+
+// attackTier is AR5's tier for attacker a (object o) at defender def: 4
+// when the swing closes def's commander clock, 3 when it is lethal, else
+// blockRisk's tier (<= 0: not attacked).
+func (cs *combatScratch) attackTier(b *board, o dirac.Obj, a *creature, def uint8) int {
+	if b.closesClock(def, o, a.power) {
+		return 4
+	}
+	if a.power > 0 && a.power >= b.life[def] {
+		return 3
+	}
+	return cs.blockRisk(a, def)
 }
 
 // swarm is chooseAttackersMode's swarmLethalSubset for defender def: its
@@ -586,7 +613,8 @@ func (cs *combatScratch) swarm(b *board, def uint8) {
 		if a.power <= 0 {
 			break
 		}
-		cs.swIn[i] = cs.ar8For[cs.swAt[i]] == 0 // an earlier defender's subset took it
+		// an earlier defender's subset took it, or AR5 keeps it
+		cs.swIn[i] = cs.ar8For[cs.swAt[i]] == 0 && !cs.atClk[cs.swAt[i]]
 		if !cs.swIn[i] {
 			continue
 		}
@@ -694,17 +722,25 @@ func (cs *combatScratch) chooseBlockers(b *board, me uint8) {
 		return
 	}
 	myLife := b.life[me]
-	// processing order: power desc, first option position asc
+	// processing order: power desc (BR4: a commander closing my clock
+	// counts 21 more), first option position asc
 	for i := 0; i < cs.na; i++ {
 		cs.atOrd[i] = i
+		cs.atClk[i] = b.closesClock(me, cs.atObj[i], b.creGet(cs.atObj[i]).power)
+	}
+	clk := func(at int) int32 {
+		if cs.atClk[at] {
+			return 21
+		}
+		return 0
 	}
 	for i := 1; i < cs.na; i++ {
 		x := cs.atOrd[i]
-		px := b.creGet(cs.atObj[x]).power
+		px := b.creGet(cs.atObj[x]).power + clk(x)
 		j := i
 		for j > 0 {
 			y := cs.atOrd[j-1]
-			py := b.creGet(cs.atObj[y]).power
+			py := b.creGet(cs.atObj[y]).power + clk(y)
 			if py > px || py == px && cs.atPos[y] <= cs.atPos[x] {
 				break
 			}
@@ -788,7 +824,7 @@ func (cs *combatScratch) chooseBlockers(b *board, me uint8) {
 				continue
 			}
 		}
-		if myLife-unblocked <= 0 {
+		if myLife-unblocked <= 0 || cs.atClk[at] { // BR2, BR3
 			chump := -1
 			for j := 0; j < cs.atNOpt[at]; j++ {
 				oi := int(cs.atOpts[at][j])

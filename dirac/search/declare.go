@@ -91,7 +91,10 @@ func (sr *Searcher) attackCands(s *dirac.State, d *dirac.Decision, bot, limit in
 		na++
 	}
 	sr.addDecl(pt, all[:na], limit)
-	for i := 0; i < int(d.N); i++ {
+	var order [dirac.MaxOptions]uint16
+	sr.enumOrder(s, d, &order)
+	for _, x := range order[:d.N] {
+		i := int(x)
 		o := d.Options[i]
 		if o.Kind() != dirac.AkAttack {
 			continue

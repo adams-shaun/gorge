@@ -302,6 +302,7 @@ func quietAbilities(t *kop.Table, k *prep, i int, tf quietTableFlags, qf *quietF
 	cd := &t.Cards[i]
 	g := k.gen
 	mtap, mfree := 0, 0
+	cloneGrant := cardKeepsCloneAbility(cd)
 	for ai := range cd.Abilities {
 		a := &cd.Abilities[ai]
 		switch a.Kind {
@@ -326,10 +327,45 @@ func quietAbilities(t *kop.Table, k *prep, i int, tf quietTableFlags, qf *quietF
 		case kop.AbActivated:
 			if !tf.sorcOnly(a) {
 				quietActivated(k, a, qf)
+				if cloneGrant && a.AFlags&kop.AfLatent == 0 {
+					// a Clone's GainThisAbility$ makes this printed ability a
+					// latent body on the copy (Thespian's Stage): a grant floor,
+					// not only the card's own
+					quietGrantActivated(k, a, qf)
+				}
 			}
 		}
 	}
 	qf.mtap, qf.mfree = uint8(min(mtap, int(quietInf))), uint8(min(mfree, int(quietInf)))
+}
+
+// cardKeepsCloneAbility reports whether one of cd's programs is a Clone that
+// keeps the resolving ability (ExtCloneCopy with kop.CloneGrant): the card's
+// own activated bodies can then be latent on the copy it makes, so the proof
+// must count them as grant floors.
+func cardKeepsCloneAbility(cd *kop.CardDef) bool {
+	for ai := range cd.Abilities {
+		for _, in := range cd.Abilities[ai].Prog {
+			if in.Ext() == kop.ExtCloneCopy && in.B.N&kop.CloneGrant != 0 {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// quietGrantActivated folds a printed ability a Clone's GainThisAbility$ can
+// append to another permanent into the grant floors, as quietActivated folds a
+// latent one.
+func quietGrantActivated(k *prep, a *kop.Ability, qf *quietFact) {
+	fl := quietAbFloor(a)
+	if a.Cost.Flags&kop.CostTap != 0 {
+		qf.grTap = min(qf.grTap, fl)
+		k.quietGrantTap = min(k.quietGrantTap, fl)
+		return
+	}
+	qf.grAny = min(qf.grAny, fl)
+	k.quietGrantAny = min(k.quietGrantAny, fl)
 }
 
 // quietReduce folds a ReduceCost static into qf. One that works only on its

@@ -2,6 +2,7 @@
 # Planet beside creatures to copy (one legendary, artifact creatures),
 # artifacts, removal and basics (dirac/oracle/clonesource_lockstep_test.go)
 Shore Leave Planet
+Thespian's Stage
 Ornithopter
 Bottle Gnomes
 Juggernaut

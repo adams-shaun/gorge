@@ -60,3 +60,45 @@ func TestCleanupSoulbondUnpairGivesNoPriority(t *testing.T) {
 		t.Fatal("the cleanup step gave priority for a soulbond unpair alone (CR 514.3a: no state-based action was performed)")
 	}
 }
+
+// TestCleanupSoulbondUnpairByTypeLossGivesNoPriority pins CR 514.3a, 702.95e:
+// a Soulbond pairing that ends in the cleanup step (a crewed Vehicle's "until end of turn" creature type ending) is no
+// state-based action (CR 704 does not list it), so it opens no cleanup
+// priority window: with nothing else performed and no trigger waiting, the
+// next turn begins. Lockstep: tail-16 pair 335 (Deluxe Dragster paired with
+// Galvanic Alchemist), where gorge asked priority in the cleanup step and
+// dirac was already in the next turn.
+func TestCleanupSoulbondUnpairByTypeLossGivesNoPriority(t *testing.T) {
+	t.Parallel()
+	const bear = "Name:Plain Bear\nManaCost:1 G\nTypes:Creature Bear\nPT:2/2\nOracle:x\n"
+	const strip = "Name:Stripper\nManaCost:1\nTypes:Artifact\n" +
+		"S:Mode$ Continuous | Affected$ Bear.Other+nonHuman | AddType$ Land | RemoveCardTypes$ True | Description$ Bears are lands.\nOracle:x\n"
+	e := layerEngine(t)
+	e.G.Active = 0
+	e.G.Step = state.StepCleanup
+	turn := e.G.Turn
+	a, b := onBoard(t, e, 0, bear), onBoard(t, e, 0, bear)
+	e.emit(events.Event{Kind: events.Pair, Obj: a, IDs: []state.ObjID{b}})
+	if e.G.Obj(a).Paired != b {
+		t.Fatal("precondition: the pair did not form")
+	}
+	onBoard(t, e, 0, strip) // eventless: the bears stop being creatures with no check run yet
+	before := len(e.L.Events)
+	e.pending = nil
+	e.priorityRound()
+	unpaired := false
+	for i := before; i < len(e.L.Events); i++ {
+		if ev := e.L.Events[i]; ev.Kind == events.Pair && len(ev.IDs) == 0 {
+			unpaired = true
+		}
+	}
+	if !unpaired || e.G.Obj(a).Paired != 0 {
+		t.Fatalf("precondition: the cleanup step's check logged no unpairing (paired %d)", e.G.Obj(a).Paired)
+	}
+	if d := e.Pending(); d != nil && d.Kind == decision.KPriority && e.G.Turn == turn && e.G.Step == state.StepCleanup {
+		t.Fatalf("seat %d asked priority in turn %d's cleanup step after a Soulbond unpairing (CR 514.3a: no state-based action was performed)", d.Player, turn)
+	}
+	if e.G.Turn == turn {
+		t.Fatalf("still turn %d (step %s) after an empty cleanup step", turn, e.G.Step)
+	}
+}

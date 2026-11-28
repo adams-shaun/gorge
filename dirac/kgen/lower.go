@@ -191,6 +191,7 @@ type lowerCtx struct {
 	breachStage    int       // Breach the Multiverse's imprint chain: 1 the ChangeZone of Imprinted is next, 2 the Cleanup (lower_repeatgravechoice.go)
 	exileLandStage int       // Ensign Pavel Chekov's imprint chain: 1 the Imprinted Effect is next, 2 the Cleanup (lower_repeatexilechoice.go)
 	blind          *blindDig // a blind face-down Dig whose Effect lowers next (lower_blinddig.go)
+	fdSeen         bool      // a library search exiled face down: its Effect's MayLookAt$ is the searcher's look (lower_exilefacedownmove.go)
 	grantInner     []lStatic // a station self grant's inner statics, emitted after the outer static (lower_stationgrant.go)
 	station        bool      // the face prints K:Station (lower_station.go)
 	readAhead      bool      // the face prints K:Read ahead (lower_readahead.go)

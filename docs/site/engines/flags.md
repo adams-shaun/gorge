@@ -219,7 +219,7 @@ The tools use Go's `flag` package, so `-name value`, `-name=value` and `--name` 
 | `-pass-elision` | bool | `false` | elide priority decisions whose only option is pass (must match the kernel's) |
 | `-play-interaction-refused` | bool | `false` | pool runs: play the pairs the kernel's interaction guard refuses too, to observe the divergence or stall the refusal hides (diagnostic; evidence runs keep refusing) |
 | `-play-refused` | bool | `false` | pool runs: play the pairs holding a card refused by name too, as scripts/dirac-first-refusals.py settle does |
-| `-pods` | int | `0` | -seats above 2: pods to play (one game each; 0: -pairs) |
+| `-pods` | int | `0` | -seats above 2: pods to play (one game each; -pairs, when smaller, caps it; 0: -pairs) |
 | `-policy` | string | `random` | random, heuristic, explore (gorge's coverage-exploration bot, cmd/cardfuzz's) or first |
 | `-pool` | string | none | pool.tsv (default: <decks>/../pool.tsv) |
 | `-reach` | string | none | -synth: write one row per card of the list here: card, how far it got, decks, games, plays in clean games |

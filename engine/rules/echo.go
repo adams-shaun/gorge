@@ -231,7 +231,7 @@ func (e *Engine) echoAnswer(chosen []decision.Option) {
 	}
 	switch echoAnswerCodes.Code(string(chosen[0].Kind)) {
 	case echoAnswerActivate:
-		e.activatePaymentMana(ef.player, chosen[0].Obj)
+		e.activatePaymentMana(ef.player, chosen[0].Obj, paymentDescriptor{ID: ef.source, Class: paymentOther})
 		return
 	case echoAnswerDone:
 		ef.windowDone = true

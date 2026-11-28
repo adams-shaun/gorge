@@ -608,8 +608,8 @@ func project(e *rules.Engine, id *identity, m *Matchup, p *Projection) (charErr 
 			st.Source = id.ref(g, o.Source)
 			if src := g.Obj(o.Source); src != nil {
 				st.Ability = stackAbilityIndex(src, o)
-				if st.Ability != 255 && copyGrantedAbilityOf(src, int(st.Ability)) {
-					st.Ability = 255 // an as-enters copy's AddAbilities$: the kernel's latent ability
+				if st.Ability != 255 && (copyGrantedAbilityOf(src, int(st.Ability)) || cloneKeptAbilityOf(g, src, int(st.Ability))) {
+					st.Ability = 255 // an as-enters copy's AddAbilities$ or a Clone's kept GainThisAbility$: the kernel's latent ability
 				}
 				if grantedTriggerAt(m, g, src, st.Ability) {
 					st.Ability = 255 // a copy's "except it has myriad", a Clone AddTriggers$ or GainThisAbility$: the kernel's latent trigger

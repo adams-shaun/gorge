@@ -1171,6 +1171,129 @@ def cmd_merge(a):
     return 0
 
 
+# Evidence pins: a diff under dirac/support/ touches no Go file, so the package selection runs no oracle test that
+# pins the card it verifies or refuses (11-28: Kasla, the Broken Halo verified and Cascading Cataracts refused landed
+# green, then TestHostedCmdrFilterPropsLockstep and TestHostedCmdrKeywordsCostsLockstep went red on main).
+# test-smart runs, one anchored RUN each, the ./dirac/oracle tests whose _test.go names such a card as "<Card Name>".
+SUPPORT = "dirac/support/"
+# The support kinds that name cards, most specific first: over the cap the first ones' tests are kept.
+PIN_KINDS = (("refused/", ".json"), ("focus/", ".txt"), ("evidence-keys/", ".tsv"), ("evidence/", ".txt"))
+PIN_CAP = 12
+# Every deck plays them and many oracle tests name them: a basic land names no card a support file is about.
+BASIC_LANDS = {"Plains", "Island", "Swamp", "Mountain", "Forest", "Wastes", "Snow-Covered Plains",
+               "Snow-Covered Island", "Snow-Covered Swamp", "Snow-Covered Mountain", "Snow-Covered Forest",
+               "Snow-Covered Wastes"}
+TEST_FUNC = re.compile(r"^func (Test\w*)\(\w+ \*testing\.T\)")
+TOP_DECL = re.compile(r"^(func|var|const|type|import)\b")
+
+
+def pin_kind(path):
+    """PIN_KINDS' index of a support path, or None for a file that names no card."""
+    if not path.startswith(SUPPORT):
+        return None
+    rel = path[len(SUPPORT):]
+    for i, (d, ext) in enumerate(PIN_KINDS):
+        if rel.startswith(d) and "/" not in rel[len(d):] and rel.endswith(ext):
+            return i
+    return None
+
+
+def refused_card(text):
+    try:
+        c = json.loads(text).get("card")
+    except (ValueError, AttributeError):
+        return None
+    return c if isinstance(c, str) and c else None
+
+
+def line_card(kind, line):
+    """The card a line of an evidence, focus or evidence-keys file names: its first tab column; None for a
+    comment, a blank, the keys' header or a basic land."""
+    c = line.split("\t", 1)[0].strip()
+    if not c or c.startswith("#") or c in BASIC_LANDS:
+        return None
+    if PIN_KINDS[kind][0] == "evidence-keys/" and c == "card":
+        return None
+    return c
+
+
+def support_cards(mb, head):
+    """[(kind, card)] the dirac/support diff mb..head names, in PIN_KINDS order, then path, then line order:
+    a refused entry's "card" (from the head, or from mb when the entry is removed); an evidence, focus or
+    evidence-keys file's added and removed card lines."""
+    out, seen = [], set()
+
+    def add(kind, card):
+        if card and (kind, card) not in seen:
+            seen.add((kind, card))
+            out.append((kind, card))
+
+    paths = sh("git", "diff", "--name-only", "--no-renames", mb, head, "--", SUPPORT).splitlines()
+    for kind in range(len(PIN_KINDS)):
+        for p in sorted(x for x in paths if pin_kind(x) == kind):
+            if PIN_KINDS[kind][0] == "refused/":
+                for rev in (head, mb):
+                    add(kind, refused_card(sh("git", "show", "%s:%s" % (rev, p), check=False)))
+                continue
+            for ln in sh("git", "diff", "-U0", "--no-color", "--no-renames", mb, head, "--", p).splitlines():
+                if ln[:1] in "+-" and not ln.startswith(("+++", "---")):
+                    add(kind, line_card(kind, ln[1:]))
+    return out
+
+
+def tests_naming(src, literal):
+    """The Test funcs of a _test.go source whose body carries literal; every Test func of the file when the
+    literal sits outside them (a helper, a package var), since any of them may reach it."""
+    tests, hits, cur = [], [], None
+    for ln in src.splitlines():
+        m = TEST_FUNC.match(ln)
+        if m:
+            cur = m.group(1)
+            tests.append(cur)
+        elif TOP_DECL.match(ln):
+            cur = None
+        if literal in ln and cur and cur not in hits:
+            hits.append(cur)
+    return hits or tests
+
+
+def evidence_pins(mb, head, oracle_dir="dirac/oracle", cap=PIN_CAP):
+    """(kept, total): the anchored RUNs of the oracle tests naming a card the support diff names, the most
+    specific kind's first, at most cap of them."""
+    cards = support_cards(mb, head)
+    if not cards:
+        return [], 0
+    pats = "\n".join('"%s"' % c for _, c in cards) + "\n"
+    r = subprocess.run(["git", "grep", "-l", "-F", "-f", "-", head, "--", oracle_dir + "/*_test.go"], input=pats,
+                       stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, errors="replace")
+    files = []
+    for ln in r.stdout.splitlines():
+        f = ln.split(":", 1)[1] if ln.startswith(head + ":") else ln
+        if os.path.dirname(f) == oracle_dir:  # the package itself, not a subdirectory's
+            files.append(f)
+    srcs = {f: sh("git", "show", "%s:%s" % (head, f), check=False) for f in sorted(files)}
+    order = []
+    for _, card in cards:
+        lit = '"%s"' % card
+        for f, src in srcs.items():
+            if lit not in src:
+                continue
+            for t in tests_naming(src, lit):
+                if t not in order:
+                    order.append(t)
+    return ["^%s$" % t for t in order[:cap]], len(order)
+
+
+def cmd_evidence_pins(a):
+    mb = sh("git", "merge-base", a.base, a.head).strip()
+    kept, total = evidence_pins(mb, a.head)
+    if total > len(kept):
+        print("test-smart: evidence-pins capped %d of %d" % (len(kept), total), file=sys.stderr)
+    for rx in kept:
+        print(rx)
+    return 0
+
+
 def cmd_select(a):
     dirmap, deps = go_graph()
     changes = diff_changes(a.base)
@@ -1224,6 +1347,9 @@ def main(argv=None):
     m.add_argument("--out", required=True, help="the run's one go test -json stream, appended to")
     m.add_argument("--lane", action="append", default=[], help="a lane process's -json log")
     m.add_argument("--rc", action="append", default=[], type=int, help="that lane's exit status")
+    e = sub.add_parser("evidence-pins", help="test-smart's oracle tests naming a card a dirac/support change names")
+    e.add_argument("--base", default="origin/main")
+    e.add_argument("--head", default="HEAD")
     t = sub.add_parser("timeout")
     t.add_argument("--pkg", required=True)
     n = sub.add_parser("laneprocs")
@@ -1246,6 +1372,8 @@ def main(argv=None):
         return cmd_census(a)
     if a.cmd == "merge":
         return cmd_merge(a)
+    if a.cmd == "evidence-pins":
+        return cmd_evidence_pins(a)
     if a.cmd == "timeout":
         print(timeout_for(a.pkg))
         return 0

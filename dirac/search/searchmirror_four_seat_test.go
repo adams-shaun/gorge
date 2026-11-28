@@ -43,7 +43,6 @@ var searchMirrorKnown = map[string]searchMirrorClass{
 	// is not listed).
 	"sim-world-pinned": {cause: "gorge's redeal holds a known card or a hidden commander in place; the kernel shuffles it (dirac/search/doc.go)"},
 	// The candidate enumerators.
-	"candidates/limit-cut":            {cause: "outside target decisions over players and permanents (dirac/search/gorgevocab.go), the engines order candidates differently, so the candidate limit keeps different ones"},
 	"candidates/multi-select":         {cause: "gorge searches sets of options where the kernel poses the pick one option at a time (dirac/search/doc.go)"},
 	"candidates/priority/kernel-more": {cause: "a cast gorge's planner declines that GorgeVocab does not judge: a hybrid, snow or Phyrexian cost, or an {X} in a flashback, face or alternative cost (dirac/search/gorgevocab.go)"},
 	"candidates/priority/kernel-only": {cause: "the kernel searches a priority decision where gorge has nothing to search"},

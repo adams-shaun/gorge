@@ -65,12 +65,12 @@ func (s *State) libPlaceExt(k *prep, in *kop.Instr) bool {
 			s.libPlaceLift(seat, s.libPlaceN(seat), t.rev != 0)
 		}
 		s.res.left = 0
-		return s.libPlaceNext()
+		return s.libPlaceNext() && !s.libPlaceReturns(k)
 	case kop.PlaceArmBottom + 1:
 		// A multi-target ChangeZone to the bottom already appended each
 		// target at the bottom; the ask lists that group as it stands.
 		s.res.left = 0
-		return s.libPlaceNext()
+		return s.libPlaceNext() && !s.libPlaceReturns(k)
 	case kop.PlaceArmTopRandom + 1:
 		// RandomOrder$ True, top: gorge's Fisher-Yates is over the set in
 		// move order, then the group goes on top in that order.
@@ -91,7 +91,27 @@ func (s *State) libPlaceExt(k *prep, in *kop.Instr) bool {
 	}
 	*t = libTally{}
 	s.res.left = 0
-	return true
+	return !s.libPlaceReturns(k)
+}
+
+// libPlaceDefers reports, as a departure frame closes with until-leaves
+// returns held, that the move put cards into a library under an armed
+// placement: the CR 401.4 arrangement is part of that move, and the CR 610.3
+// return follows the whole event, so the frame stays open (holdClose's parked
+// path, retHold) with the cards still in exile until the arrangement ends
+// (libPlaceReturns), where gorge returns them.
+func (s *State) libPlaceDefers() bool {
+	return s.res.active && s.resArm().plc.arm != 0
+}
+
+// libPlaceReturns returns the cards libPlaceDefers kept in exile once the
+// placement's arrangement has ended, and closes the frame that held them;
+// true when a returning card's own ask is posed (resumeReturns).
+func (s *State) libPlaceReturns(k *prep) bool {
+	if !s.g.retHold || s.g.pre.state != 0 {
+		return false
+	}
+	return s.resumeReturns(k)
 }
 
 // libPlaceRandomTop puts seat's group (the top n cards, in move order unless
@@ -257,7 +277,7 @@ func (s *State) libPlaceAnswer(k *prep, a Action) {
 	}
 	s.libPlaceSettle(r.askP, int(r.peekN), r.arr[:r.peekN])
 	r.ask, r.peekN, r.peekI = raNone, 0, 0
-	if s.libPlaceNext() {
+	if s.libPlaceNext() && !s.libPlaceReturns(k) {
 		s.continueRes(k, 0)
 	}
 }
