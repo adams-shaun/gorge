@@ -2018,8 +2018,11 @@ func (s *State) plan(k *prep, p uint8, pk *planner, exclude Obj) {
 				// a tap-and-sacrifice source of fixed production (Basal
 				// Thrull's {B}{B}) is outside gorge's shared census (free-cost
 				// abilities only): it is appended with the choice-shaped ones,
-				// in battlefield order (paymentPlanManaUnitsOnlyCompute)
-				choice = choice || sac
+				// in battlefield order (paymentPlanManaUnitsOnlyCompute). So is
+				// a planned other-sacrifice source (Ashnod's Altar): its
+				// Sac<1/Creature> cost is no free cost either, and its census
+				// position is the witness's member order (pay materialize).
+				choice = choice || sac || sacO
 				// a grant of fixed production (Rok-Tahk's {G}{G} to a creature,
 				// Rishkar's {G} to a creature with a counter, Jaheira's {T}: Add
 				// {G} to a token) makes the source's census unit in the shared
