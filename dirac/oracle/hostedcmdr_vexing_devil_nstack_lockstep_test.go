@@ -1,12 +1,11 @@
 package oracle
 
 import (
-	"errors"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
-	"github.com/adams-shaun/gorge/dirac/cardset"
 	"github.com/adams-shaun/gorge/engine/state"
 )
 
@@ -28,7 +27,6 @@ func TestHostedCmdrVexingDevilNStackLockstep(t *testing.T) {
 	if isolate(t) {
 		return
 	}
-	reg := synthReg(t)
 	r, err := ReadRepro(filepath.Join("testdata", "repro", hostedCmdrVexingDevilNStackRepro+".repro.json"))
 	if err != nil {
 		t.Fatal(err)
@@ -36,33 +34,6 @@ func TestHostedCmdrVexingDevilNStackLockstep(t *testing.T) {
 	if len(r.Actions) != hostedCmdrVexingDevilNStackAt {
 		t.Fatalf("%d recorded actions, want the %d up to the first decline", len(r.Actions), hostedCmdrVexingDevilNStackAt)
 	}
-	m, err := r.Matchup(reg)
-	if err != nil {
-		t.Fatal(err)
-	}
-	set, err := cardset.ByName("hosted-cmdr")
-	if errors.Is(err, cardset.ErrNoTables) || errors.Is(err, cardset.ErrNoCorpus) {
-		t.Skipf("no hosted-cmdr table (make dirac-tables): %v", err)
-	}
-	if err != nil {
-		t.Fatal(err)
-	}
-	set = cardset.AllowUnverified(set)
-	es := make([][]cardset.Entry, 0, 4)
-	for _, names := range [][]string{r.Cards[0], r.Cards[1], r.MoreCards[0], r.MoreCards[1]} {
-		es = append(es, ReproEntries(reg, set, names))
-	}
-	tbl, _, err := set.MatchupN(es)
-	if err != nil {
-		t.Fatal(err)
-	}
-	rc := r.RunConfig()
-	rc.MaxDecisions = len(r.Actions) + 200
-	k, err := SetSide(set, tbl, rc.Config)(m, r.Seed)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer CloseSide(k)
 	const firstAsk = hostedCmdrVexingDevilNStackAt - 1
 	script := &ScriptPolicy{Actions: r.Actions}
 	var asked []uint8
@@ -77,7 +48,7 @@ func TestHostedCmdrVexingDevilNStackLockstep(t *testing.T) {
 		})
 	}
 	after := false // the decision after the walk saw the trigger gone
-	res := Lockstep(m, r.Seed, k, PolicyFunc(func(c *PickCtx) Canon {
+	res := hostedCmdrPodReplayWith(t, hostedCmdrVexingDevilNStackRepro, PolicyFunc(func(c *PickCtx) Canon {
 		if c.Seq == firstAsk+3 {
 			after = !devilStacked(c.G.E.G)
 		}
@@ -99,9 +70,12 @@ func TestHostedCmdrVexingDevilNStackLockstep(t *testing.T) {
 			}
 		}
 		return decline
-	}), rc)
+	}), func(*GorgeSide) {})
 	if res.Div != nil {
 		t.Fatalf("divergence at %d: %s %s %v", res.Div.At, res.Div.What, res.Div.Field, res.Div.Diff)
+	}
+	if strings.HasPrefix(res.Stall, KernelStallPrefix) {
+		t.Fatalf("kernel stall %q after %d decisions", res.Stall, res.Decisions)
 	}
 	if script.Skipped != 0 {
 		t.Fatalf("replay skipped %d recorded actions: its game path has drifted", script.Skipped)
