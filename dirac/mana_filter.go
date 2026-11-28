@@ -1554,11 +1554,9 @@ type filtSearch struct {
 	p     uint8
 	gaps  slotMask // the root census's filter gaps
 	other slotMask // its gaps that are no filter (otherGap)
-	// dead: the gaps gapSpendableMask dropped. Neither gaps nor funding
-	// sources: their mana is restricted away from the play, and a funding
-	// tap of one floats only that restricted mana, which pays no fee the
-	// restriction refuses (CR 106.6), as the grant search's dropped holders
-	// fund nothing (grantSrch.candidates).
+	// dead: the gaps gapSpendableMask dropped. No gaps: their mana is
+	// restricted away from the play (CR 106.6). Funding sources only under
+	// deadFunds, since that mana may still pay a fee the restriction admits.
 	dead  slotMask
 	fees  int   // the funding the search may activate
 	fundN int   // the untapped non-gap sources that can fund that fee
@@ -1566,6 +1564,12 @@ type filtSearch struct {
 	sp0   uint8 // the stack at the root: only a deeper one is the path's to resolve
 	nodes int
 	nseen int
+
+	// deadFunds: the funding pass walks the dead gaps as covered sources
+	// (deadFundsGate), as gorge's visit walks every source outside its
+	// census gaps.
+	deadFunds bool
+
 	// seen is the play search's visited set, potentialScriptNodes long. A pay
 	// search (filtPay) browses the same nodes under its own, wider budget, so
 	// it keeps its table in paySeen and this one stays the size its search can
@@ -1986,20 +1990,8 @@ func (s *State) filtScript(k *prep, a Action, p uint8, apply bool) bool {
 		d := s.grantPayDesc(k, a)
 		g0, o0 := fs.gaps, fs.other
 		fs.gaps, fs.other = s.gapSpendableMask(k, fs.gaps, &d), s.gapSpendableMask(k, fs.other, &d)
-		// A source the play's payment refuses may still fund a filter's
-		// activation fee (Hydraulic Helper's artifact-only {U} paying
-		// Surveillance Room's {1}: the {U} is the activation's, not the
-		// spell's, CR 106.6). gapSpendableMask drops it, since the play may
-		// not spend its mana; keep it for the fee the filter search funds
-		// (gapFeeSpendable, the same test coveredSpendable uses).
-		for b := o0.andNot(fs.other); b.any(); b = b.rest() {
-			sl := b.first()
-			fs.other = fs.other.with(sl)
-			if !fs.gapFeeSpendable(k, s, sl) {
-				fs.other = fs.other.without(sl)
-			}
-		}
 		fs.dead = g0.andNot(fs.gaps).or(o0.andNot(fs.other))
+		fs.deadFunds = fs.dead.any() && s.deadFundsGate(k, a, fs.dead)
 		if !fs.gaps.any() && !fs.other.any() {
 			return false
 		}
@@ -2017,7 +2009,7 @@ func (s *State) filtScript(k *prep, a Action, p uint8, apply bool) bool {
 		// branches before the fee was funded: its fee-order run floats the
 		// covered funding first (mana_filterfeeorder.go)
 		ph := filtSearch{a: fs.a, p: fs.p, gaps: fs.gaps, own: fs.own, sp0: fs.sp0, need: fs.need, useful: fs.useful,
-			usefulOK: fs.usefulOK, other: fs.other, feeOnly: fs.feeOnly, fees: fs.fees, dead: fs.dead, phased: true,
+			usefulOK: fs.usefulOK, other: fs.other, feeOnly: fs.feeOnly, fees: fs.fees, dead: fs.dead, deadFunds: fs.deadFunds, phased: true,
 			feeOrder: true, feeGaps: fs.feeGaps, noHand: fs.noHand, lifePainBound: fs.lifePainBound}
 		if found = ph.visit(k, t, 0, false); found {
 			fs = ph
@@ -2034,7 +2026,7 @@ func (s *State) filtScript(k *prep, a Action, p uint8, apply bool) bool {
 		// order's own scope (phasedScope): its phased run walks the funding
 		// line the plain order walked past or pruned (potentialPrefixScript)
 		ph := filtSearch{a: fs.a, p: fs.p, gaps: fs.gaps, own: fs.own, sp0: fs.sp0, need: fs.need, useful: fs.useful,
-			usefulOK: fs.usefulOK, other: fs.other, feeOnly: fs.feeOnly, fees: fs.fees, dead: fs.dead, phased: true, noHand: fs.noHand, lifePainBound: fs.lifePainBound}
+			usefulOK: fs.usefulOK, other: fs.other, feeOnly: fs.feeOnly, fees: fs.fees, dead: fs.dead, deadFunds: fs.deadFunds, phased: true, noHand: fs.noHand, lifePainBound: fs.lifePainBound}
 		if found = ph.visit(k, t, 0, false); found {
 			fs = ph
 			nodes = ph.nodes
@@ -2056,7 +2048,7 @@ func (s *State) filtScript(k *prep, a Action, p uint8, apply bool) bool {
 	if !found && nodes >= potentialScriptNodes && fs.fees == 0 {
 		if cnt, ok := s.playCostCounts(k, a); ok {
 			ss := filtSearch{a: fs.a, p: fs.p, gaps: fs.gaps, own: fs.own, sp0: fs.sp0, need: fs.need, useful: fs.useful,
-				usefulOK: fs.usefulOK, other: fs.other, feeOnly: fs.feeOnly, fees: fs.fees, dead: fs.dead, subsume: true, costCol: cnt, noHand: fs.noHand, lifePainBound: fs.lifePainBound}
+				usefulOK: fs.usefulOK, other: fs.other, feeOnly: fs.feeOnly, fees: fs.fees, dead: fs.dead, deadFunds: fs.deadFunds, subsume: true, costCol: cnt, noHand: fs.noHand, lifePainBound: fs.lifePainBound}
 			if found = ss.visit(k, t, 0, false); found {
 				fs = ss
 				nodes = ss.nodes
@@ -2076,7 +2068,7 @@ func (s *State) filtScript(k *prep, a Action, p uint8, apply bool) bool {
 		base := fs.useful.MV()
 		for cap := base; cap <= base+fees; cap++ {
 			fb := filtSearch{a: fs.a, p: fs.p, gaps: fs.gaps, own: fs.own, sp0: fs.sp0, need: fs.need, useful: fs.useful,
-				usefulOK: fs.usefulOK, other: fs.other, feeOnly: fs.feeOnly, fees: fs.fees, dead: fs.dead, fundCap: cap, noHand: fs.noHand, lifePainBound: fs.lifePainBound}
+				usefulOK: fs.usefulOK, other: fs.other, feeOnly: fs.feeOnly, fees: fs.fees, dead: fs.dead, deadFunds: fs.deadFunds, fundCap: cap, noHand: fs.noHand, lifePainBound: fs.lifePainBound}
 			if fb.visit(k, t, 0, false) {
 				fs = fb
 				found = true
@@ -2667,10 +2659,11 @@ func (t *State) scriptKey(k *prep, p uint8, _ slotMask) filtKey {
 }
 
 // skipSlot: sl is not this pass's to activate, or it is already a step of
-// this path: the play's own {T} source (CR 602.2b), a dead gap, a life-only
-// source outside its last-resort pass, or a life source already paid.
+// this path: the play's own {T} source (CR 602.2b), a dead gap (a funding
+// source only under deadFunds), a life-only source outside its last-resort
+// pass, or a life source already paid.
 func (fs *filtSearch) skipSlot(k *prep, t *State, sl Slot, gap, freeOnly bool, pass int) bool {
-	if (fs.gaps.has(sl) || fs.other.has(sl)) != gap || sl == fs.own || fs.dead.has(sl) {
+	if (fs.gaps.has(sl) || fs.other.has(sl)) != gap || sl == fs.own || fs.dead.has(sl) && (gap || !fs.deadFunds) {
 		return true
 	}
 	if !gap {
