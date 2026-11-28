@@ -202,9 +202,6 @@ func newSearchMirrorPol(k *realSide, set cardset.Set, seatSeeds [MaxSeats]uint64
 	p.seatCfg.World = azmcts.WorldRedeal
 	p.seatCfg.Search.Sims = searchMirrorSims
 	p.seatCfg.Search.Kinds = azmcts.FullKinds()
-	// The kernel's kinds search the command-zone choice; azmcts needs it
-	// named on top of FullKinds.
-	p.seatCfg.Search.Kinds.CommanderZone = true
 	p.seatCfg.Search.AutoPayment = true
 	p.seatCfg.Search.OpponentNodes = true
 	p.seatCfg.Search.OpponentMirror = true
