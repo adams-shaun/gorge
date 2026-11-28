@@ -3862,8 +3862,14 @@ func (s *State) applyPriority(k *prep, a Action) {
 // Adventure, CR 715.3d) onto the battlefield.
 func (s *State) playLandNow(k *prep, o Obj, p uint8) {
 	counted := false // gorge counts the land play when it is made, before the order ask (repl_entryorder.go)
+	if k.gen != nil && s.g.pre.land {
+		if s.cloneLandOrderPark(k, o, p) {
+			return // the CR 616.1 order between the copy and another entry replacement, the land still in its zone (repl_entryclone.go)
+		}
+		counted = s.cloneLandOrderCounted(o)
+	}
 	if k.gen != nil && k.gen.anyEntUntap {
-		counted = s.g.ro.entryAnswered(o)
+		counted = counted || s.g.ro.entryAnswered(o)
 		if s.entryOrderPark(k, o, p, entLand) {
 			s.pl[p].landsPlayed++
 			s.g.ctlRet, s.ctl = ctlPriority, ctlGenAsk // the CR 616.1 entry-order ask, the land still in its zone

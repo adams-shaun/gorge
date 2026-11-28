@@ -110,6 +110,46 @@ func (c *entComp) distinct() bool {
 // also matches its entry. It reports whether the resolution suspended on the
 // ask (or stalled at the candidate capacity).
 func (s *State) cloneEntryOrderPark(k *prep, o Obj, ctrl uint8) bool {
+	if !s.cloneEntryOrderPose(k, o, ctrl) {
+		return false
+	}
+	if s.over {
+		return true // stalled at the candidate capacity
+	}
+	s.g.pre.land = false
+	s.res.active = false
+	s.g.ctlRet = ctlPriority
+	s.ctl = ctlGenAsk
+	return true
+}
+
+// cloneLandOrderPark poses the same ask for land o that player p plays as a
+// copy (Vesuva copying a Forest beside Spelunking): gorge counts the play
+// and asks with the land still in its zone (replacement_choice.go). The
+// answer plays it on (cloneEntryOrderAnswer); the play is counted here once.
+func (s *State) cloneLandOrderPark(k *prep, o Obj, p uint8) bool {
+	if !s.g.pre.land || !s.cloneEntryOrderPose(k, o, p) {
+		return false
+	}
+	if s.over {
+		return true // stalled at the candidate capacity
+	}
+	s.pl[p].landsPlayed++
+	s.g.ctlRet, s.ctl = ctlPriority, ctlGenAsk
+	return true
+}
+
+// cloneLandOrderCounted: land o's play was counted when its order ask was
+// posed (cloneLandOrderPark).
+func (s *State) cloneLandOrderCounted(o Obj) bool {
+	p := &s.g.pre
+	return p.land && p.ordSet && p.obj == o
+}
+
+// cloneEntryOrderPose turns the answered copy election of o into the order
+// ask when another source also matches its entry; it reports whether the
+// entry suspended on the ask (or stalled at the candidate capacity).
+func (s *State) cloneEntryOrderPose(k *prep, o Obj, ctrl uint8) bool {
 	if s.g.pre.state != 2 || s.g.pre.kind != akClone || s.g.pre.obj != o || s.g.pre.ordSet {
 		return false // no copy election was asked, or the order is already answered
 	}
@@ -125,12 +165,8 @@ func (s *State) cloneEntryOrderPark(k *prep, o Obj, ctrl uint8) bool {
 		return false
 	}
 	s.g.pre.kind, s.g.pre.state = akEntryOrder, 1
-	s.g.pre.land = false
 	s.g.pre.ordSet = true
 	s.g.pre.ordN = 0
-	s.res.active = false
-	s.g.ctlRet = ctlPriority
-	s.ctl = ctlGenAsk
 	return true
 }
 
@@ -156,6 +192,9 @@ func (s *State) cloneEntryCtrl() uint8 {
 	if s.g.pre.ordMid {
 		return s.perms[s.objs[s.g.pre.obj].slot].ctrl
 	}
+	if s.g.pre.land {
+		return s.preLandSeat() // a played land (Vesuva): its player, no spell on the stack
+	}
 	return s.stack[s.sp-1].ctrl
 }
 
@@ -180,8 +219,8 @@ func (s *State) cloneEntryOrderAnswer(k *prep, a Action) {
 		if p.ordMid {
 			return // still akEntryOrder, state 1: the next Step poses it again
 		}
-		if !c.inertBeside(p.obj) {
-			s.stall(StallEntryOrder)
+		if p.land || !c.inertBeside(p.obj) {
+			s.stall(StallEntryOrder) // a played land's late re-ask is not modelled
 			return
 		}
 		p.ordMid = true // the permanent enters now, the copy waits for the rest of the answers
@@ -192,7 +231,11 @@ func (s *State) cloneEntryOrderAnswer(k *prep, a Action) {
 	p.kind = akClone // the copy stays answered; ordPick names the order
 	p.state = 2
 	s.ctl = ctlPriority
-	s.resolveTop(k)
+	if p.land {
+		s.playLandNow(k, p.obj, s.preLandSeat()) // the land enters with the order picked
+	} else {
+		s.resolveTop(k)
+	}
 	if s.g.pre.state != 1 {
 		s.g.pre = preAsk{}
 	}
