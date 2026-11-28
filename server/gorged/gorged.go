@@ -9,7 +9,6 @@ import (
 	"maps"
 	"net"
 	"net/http"
-	"net/http/pprof"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -268,6 +267,14 @@ type config struct {
 	// that loopback is not private when a reverse proxy or tunnel forwards
 	// public traffic to that port, as the demo's does.
 	pprof bool
+	// pprofAddr is the -pprof-addr flag: serve the same profiles on a
+	// listener of their own (pprof.go), never on the main listener's mux.
+	// Empty is off. It must be a loopback address, with no override:
+	// kubectl port-forward and ssh both reach a pod's or a box's loopback.
+	pprofAddr string
+	// pprofBound, when set, is called with the -pprof-addr listener's bound
+	// address once it serves. Tests read the port of a ":0" bind through it.
+	pprofBound func(net.Addr)
 	// metrics is the -metrics flag: serve Prometheus text counts at /metrics.
 	metrics bool
 	// manabrew is the -manabrew flag: mount server/host/manabrewhttp's routes
@@ -502,7 +509,8 @@ func serveFlags() (*flag.FlagSet, *config) {
 	fs.BoolVar(&c.prewarmArtOnly, "prewarm-art-only", false, "fill the card-art cache from -decks (into -art-dir) and exit; no server is started. Exits non-zero if any name failed")
 	fs.DurationVar(&c.prewarmArtBudget, "prewarm-art-budget", 0, "with -prewarm-art-only: stop the fill after this much wall-clock time and exit non-zero (0 = no limit)")
 	fs.IntVar(&c.prewarmArtMaxConsecutiveFailures, "prewarm-art-max-consecutive-failures", 0, "with -prewarm-art-only: stop the fill once this many names in a row have failed and exit non-zero (0 = no limit)")
-	fs.BoolVar(&c.pprof, "pprof", false, "serve Go runtime profiles at /debug/pprof/ on the main listener; refused unless -addr is loopback, and anything proxied to that port can reach them")
+	fs.BoolVar(&c.pprof, "pprof", false, "serve Go runtime profiles at /debug/pprof/ on the main listener; refused unless -addr is loopback, and anything proxied to that port can reach them (prefer -pprof-addr)")
+	fs.StringVar(&c.pprofAddr, "pprof-addr", "", "serve Go runtime profiles at /debug/pprof/ on this separate loopback address (e.g. 127.0.0.1:6060), never on the main listener; a non-loopback address is refused. Empty is off")
 	fs.BoolVar(&c.metrics, "metrics", false, "serve Prometheus text metrics at /metrics on the main listener (counts only; anything proxied to that port can read them)")
 	for _, r := range registeredNetBots() {
 		c.nets = append(c.nets, netPolicy{policy: r.policy, bot: r.bot})
@@ -539,6 +547,9 @@ func serve(ctx context.Context, c config, ln net.Listener) error {
 	if c.pprof && !isLoopbackListener(ln) {
 		return fmt.Errorf("-pprof requires a loopback listener (got %s)", ln.Addr())
 	}
+	if err := checkPprofAddr(c.pprofAddr); err != nil {
+		return err
+	}
 	if c.rateLimit < 0 || (c.rateLimit > 0 && c.rateBurst < 1) {
 		return fmt.Errorf("-rate-limit must be >= 0 and, when on, -rate-burst >= 1 (got %d and %d)", c.rateLimit, c.rateBurst)
 	}
@@ -572,6 +583,15 @@ func serve(ctx context.Context, c config, ln net.Listener) error {
 	}
 	if err := c.checkNetFlags(); err != nil {
 		return err
+	}
+	// The -pprof-addr listener opens before the corpus loads, so a slow start
+	// can be profiled too, and closes however serve returns.
+	ppSrv, ppErrc, err := c.startPprof()
+	if err != nil {
+		return err
+	}
+	if ppSrv != nil {
+		defer ppSrv.Close()
 	}
 	reg, err := cards.SharedCorpus(c.cards)
 	if err != nil {
@@ -833,18 +853,12 @@ func serve(ctx context.Context, c config, ln net.Listener) error {
 	if c.metrics {
 		topMux.HandleFunc("GET /metrics", metricsHandler(r))
 	}
-	// net/http/pprof's init registers its handlers on http.DefaultServeMux,
-	// which gorged never serves (both listeners use their own mux), so the
-	// import alone publishes nothing. The routes exist only when -pprof
-	// mounts them on topMux here. The demo deploy script passes it only when
-	// the operator sets PPROF=true for that deploy.
+	// The profile routes are on topMux only when -pprof mounts them here
+	// (pprof.go); -pprof-addr serves them on its own listener instead. The
+	// demo deploy script passes -pprof only when the operator sets
+	// PPROF=true for that deploy.
 	if c.pprof {
-		topMux.HandleFunc("GET /debug/pprof/", pprof.Index)
-		topMux.HandleFunc("GET /debug/pprof/cmdline", pprof.Cmdline)
-		topMux.HandleFunc("GET /debug/pprof/profile", pprof.Profile)
-		topMux.HandleFunc("GET /debug/pprof/symbol", pprof.Symbol)
-		topMux.HandleFunc("POST /debug/pprof/symbol", pprof.Symbol)
-		topMux.HandleFunc("GET /debug/pprof/trace", pprof.Trace)
+		mountPprof(topMux)
 	}
 	// An empty -feedback disarms the endpoint entirely, the same opt-in shape
 	// Options.Seat and CreateGame use. That is what a config built in a test
@@ -943,6 +957,13 @@ func serve(ctx context.Context, c config, ln net.Listener) error {
 		_ = srv.Close()
 		closeAll()
 		return err
+	case err := <-ppErrc: // nil when -pprof-addr was not set
+		_ = srv.Close()
+		if mbSrv != nil {
+			_ = mbSrv.Close()
+		}
+		closeAll()
+		return fmt.Errorf("pprof listener: %w", err)
 	case <-ctx.Done():
 	}
 	shutdown, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -950,6 +971,9 @@ func serve(ctx context.Context, c config, ln net.Listener) error {
 	_ = srv.Shutdown(shutdown)
 	if mbSrv != nil {
 		_ = mbSrv.Shutdown(shutdown)
+	}
+	if ppSrv != nil {
+		_ = ppSrv.Shutdown(shutdown)
 	}
 	closeAll()
 	return nil

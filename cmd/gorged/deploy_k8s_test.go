@@ -1,6 +1,7 @@
 package main
 
 import (
+	"net"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -105,5 +106,73 @@ func TestK8sProbesReadHealthz(t *testing.T) {
 	}
 	if n := strings.Count(s, "path: /api/capabilities"); n != 0 {
 		t.Errorf("path: /api/capabilities appears %d times, want 0", n)
+	}
+}
+
+// k8sFile reads deploy/k8s/<name>.
+func k8sFile(t *testing.T, name string) string {
+	t.Helper()
+	b, err := os.ReadFile(filepath.Join("..", "..", "deploy", "k8s", name))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
+// k8sPorts returns every port, targetPort and containerPort value in s,
+// whether written "port: 8080" or inline as "{... port: http}".
+func k8sPorts(s string) []string {
+	var out []string
+	for _, m := range regexp.MustCompile(`\b(?:port|targetPort|containerPort):\s*([A-Za-z0-9-]+)`).FindAllStringSubmatch(s, -1) {
+		out = append(out, m[1])
+	}
+	return out
+}
+
+// TestK8sPprofIsPrivate keeps the runtime profiles off the public path: the
+// Deployment serves them on their own loopback listener (-pprof-addr) and
+// declares that port, and neither the Service nor the HTTPRoute (the only
+// way the public reaches the pod) names it, by number or by name. The main
+// listener does not mount them (-pprof is off).
+func TestK8sPprofIsPrivate(t *testing.T) {
+	fs := gorged.ServeFlagSetFor(extensions())
+	if err := fs.Parse(k8sArgs(t)[1:]); err != nil {
+		t.Fatal(err)
+	}
+	if got := fs.Lookup("pprof").Value.String(); got != "false" {
+		t.Fatalf("-pprof = %s: the profiles would be on the main listener, which the Service exposes", got)
+	}
+	addr := fs.Lookup("pprof-addr").Value.String()
+	host, port, err := net.SplitHostPort(addr)
+	if err != nil {
+		t.Fatalf("-pprof-addr %q: %v", addr, err)
+	}
+	if ip := net.ParseIP(host); ip == nil || !ip.IsLoopback() {
+		t.Fatalf("-pprof-addr %q: want a loopback IP literal, reached by kubectl port-forward only", addr)
+	}
+	if port == "8080" {
+		t.Fatalf("-pprof-addr %q shares the game port", addr)
+	}
+
+	dep := k8sFile(t, "deployment.yaml")
+	if !regexp.MustCompile(`- name: pprof\n\s+containerPort: ` + regexp.QuoteMeta(port) + `\n`).MatchString(dep) {
+		t.Errorf("deployment.yaml declares no containerPort %s named pprof", port)
+	}
+	for _, p := range k8sPorts(dep) {
+		if p == "pprof" {
+			t.Errorf("deployment.yaml refers to the pprof port by name (a probe?); only its declaration may")
+		}
+	}
+	for _, name := range []string{"service.yaml", "httproute.yaml"} {
+		s := k8sFile(t, name)
+		ports := k8sPorts(s)
+		if len(ports) == 0 {
+			t.Errorf("%s names no port; the check would prove nothing", name)
+		}
+		for _, p := range ports {
+			if p == port || p == "pprof" {
+				t.Errorf("%s exposes the pprof port (%s)", name, p)
+			}
+		}
 	}
 }

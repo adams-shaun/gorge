@@ -79,6 +79,7 @@ Without its flag, an optional `/api/` route answers the JSON 404 `no such endpoi
 | `-humans 0,…` | Seat claims for those slots of `t1` |
 | `-feedback DIR` | `POST /api/feedback`. The binary's default directory is `feedback`; an empty value disarms the route. |
 | `-pprof` | `/debug/pprof/…`. gorged refuses the flag unless `-addr` is a loopback address. |
+| `-pprof-addr ADDR` | Nothing on the main listener: `/debug/pprof/…` on a listener of its own at `ADDR`, which serves nothing else. gorged refuses an address that is not loopback (`127.0.0.1`, `::1` or `localhost`); reach it with ssh or `kubectl port-forward`. |
 | `-events` | `/api/events…`, off by default. gorge's `cmd/gorged` links the runtime ([Draft events](../guide/draft.md)); an embedding program whose [`server/gorged.Extensions`](go.md) has no `Events` is refused at startup. |
 | `gorged review` | A separate, read-only mode: the lobby, match and stream routes over saved games, plus `GET …/decisions`. Every seat route answers 403. |
 | `-manabrew` | The [ManaBrew wire](manabrew.md) under `/api/manabrew/v0/tables/`. Needs `-humans` or `-vsbot`. |
@@ -173,7 +174,7 @@ The stream has its own page: [The event stream](sse.md).
 | `GET` | `/art/token?exact=NAME&types=…&ppt=P/T` | Token art reference, same shape | none | 200, 400, 404, 502, 503 |
 | `GET` | `/art/blob/{key}` | The cached JPEG, `Cache-Control: immutable` | none | 200, 404 |
 | `GET` | `/cards/named?exact=NAME` | A card's printed facts: `name`, `mana_cost`, `type_line`, `oracle_text`, `power`, `toughness` | none | 200, 400, 404, 502, 503 |
-| `GET` | `/debug/pprof/`, `…/cmdline`, `…/profile`, `…/symbol`, `…/trace`; `POST …/symbol` | Go's `net/http/pprof` | none (loopback only) | 200 |
+| `GET` | `/debug/pprof/`, `…/cmdline`, `…/profile`, `…/symbol`, `…/trace`; `POST …/symbol` | Go's `net/http/pprof`; on the `-pprof-addr` listener instead with that flag | none (loopback only) | 200 |
 
 The card routes fetch from Scryfall the first time a name is asked for, paced and
 single-flight, and cache the result under `-art-dir`. A fetch that outlives the wait budget
