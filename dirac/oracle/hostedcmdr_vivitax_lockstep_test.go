@@ -9,8 +9,8 @@ import (
 
 // The real Vivi Ornitier (printed power 0) on the boards the probe boards do
 // not reach: beside a granted mana ability while a may-pay window is open, and
-// against an opponent's taxes (unless costs, ward, attack tax), where neither
-// engine may count Vivi's {0} ability toward the offer to pay.
+// against an opponent's taxes (unless costs, ward, attack tax), where both
+// engines count Vivi's {0} ability toward the offer to pay (CR 605.3a).
 
 // shockProbeScript is Vivi's controller's targeted spell, so a ward cost asks
 // them to pay.
@@ -81,7 +81,7 @@ func viviTaxBoards() []manaShapeBoard {
 			seeds:    seedRange(1, 40), reach: vivi}
 	}
 	// the tax beside a grant: gorge's unless census prices the granted {T}
-	// ability and not Vivi's {0}
+	// ability beside Vivi's {0}
 	taxedGrant := taxed("rhystic_study_mantle", "Rhystic Study")
 	taxedGrant.deck = concatDecks(deckOf(10, "Vivi Ornitier"), deckOf(9, "Island"), deckOf(9, "Mountain"), deckOf(6, "Paradise Mantle"), deckOf(6, "Vivi Spell"))
 	taxedGrant.real = append(taxedGrant.real, "Paradise Mantle")
