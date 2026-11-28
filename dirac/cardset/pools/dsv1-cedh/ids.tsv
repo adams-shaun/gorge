@@ -1,0 +1,882 @@
+# CardID index of the pool table, maintained by dirac/kgen: an id never moves.
+0	card	"Name Sticker" Goblin
+1	card	Academy Manufactor
+2	card	Aid from the Cowl
+3	card	Alchemist's Gambit
+4	card	All Is Dust
+5	card	Amonkhet Raceway
+6	card	An Offer You Can't Refuse
+7	card	Ancient Stirrings
+8	card	Ancient Tomb
+9	card	Arcane Signet
+10	card	Arid Mesa
+11	card	Artisan of Kozilek
+12	card	Ashnod's Altar
+13	card	Atsushi, the Blazing Sky
+14	card	Awakening Zone
+15	card	Badlands
+16	card	Basalt Monolith
+17	card	Bayou
+18	card	Blazemire Verge
+19	card	Blazing Shoal
+20	card	Blood Crypt
+21	card	Blood Pet
+22	card	Bloodforged Battle-Axe
+23	card	Bloodstained Mire
+24	card	Boggart Trawler // Boggart Bog
+25	card	Boomerang Basics
+26	card	Brass's Bounty
+27	card	Buried Alive
+28	card	Burnt Offering
+29	card	Cabal Ritual
+30	card	Cabal Therapy
+31	card	Cascading Cataracts
+32	card	Cave-In
+33	card	Cavern of Souls
+34	card	Chain of Vapor
+35	card	Chaos Warp
+36	card	Charming Scoundrel
+37	card	Chittering Dispatcher
+38	card	Chrome Mox
+39	card	Chthonian Nightmare
+40	card	Cinder Glade
+41	card	City of Brass
+42	card	Combine Chrysalis
+43	card	Command Beacon
+44	card	Command Tower
+45	card	Commandeer
+46	card	Conduit of Ruin
+47	card	Crack Open
+48	card	Crowd's Favor
+49	card	Crystal Vein
+50	card	Culling the Weak
+51	card	Cultivate
+52	card	Curiosity
+53	card	Curse of Opulence
+54	card	Cutthroat Negotiator
+55	card	Cyclonic Rift
+56	card	Dance with Calamity
+57	card	Dargo, the Shipwrecker
+58	card	Dark Ritual
+59	card	Darksteel Monolith
+60	card	Daze
+61	card	Deflecting Swat
+62	card	Demonic Tutor
+63	card	Diabolic Intent
+64	card	Disrupting Shoal
+65	card	Dizzy Spell
+66	card	Dreamstone Hedron
+67	card	Drift of Phantasms
+68	card	Echo Storm
+69	card	Echoes of Eternity
+70	card	Eldrazi Monument
+71	card	Eldrazi Temple
+72	card	Eldritch Immunity
+73	card	Emrakul, the World Anew
+74	card	Endbringer
+75	card	Entomb
+76	card	Everquill Phoenix
+77	card	Evolving Wilds
+78	card	Exotic Orchard
+79	card	Eye of Ugin
+80	card	Feldon of the Third Path
+81	card	Fellwar Stone
+82	card	Fierce Guardianship
+83	card	Fiery Confluence
+84	card	Fiery Islet
+85	card	Final Fortune
+86	card	Flamekin Harbinger
+87	card	Flare of Duplication
+88	card	Flayer of Loyalties
+89	card	Flusterstorm
+90	card	Force of Will
+91	card	Forest
+92	card	Forsaken Miner
+93	card	Forsaken Monument
+94	card	Fractured Powerstone
+95	card	Frontier Bivouac
+96	card	Frostboil Snarl
+97	card	Fury
+98	card	Gamble
+99	card	Game Trail
+100	card	Gemstone Caverns
+101	card	Ghirapur Aether Grid
+102	card	Gilded Goose
+103	card	Gimbal, Gremlin Prodigy
+104	card	Gitaxian Probe
+105	card	Glaring Fleshraker
+106	card	Gleaming Barrier
+107	card	Goblin Recruiter
+108	card	Golgari Thug
+109	card	Greedy Freebooter
+110	card	Grief
+111	card	Grim Monolith
+112	card	Gruul Signet
+113	card	Gut Shot
+114	card	Hedron Archive
+115	card	Hedron Detonator
+116	card	Hellkite Igniter
+117	card	Herald of Kozilek
+118	card	Herald's Horn
+119	card	Heroic Intervention
+120	card	Hexing Squelcher
+121	card	Hullbreaker Horror
+122	card	Hydroelectric Specimen
+123	card	Ichor Elixir
+124	card	Imperial Recruiter
+125	card	Imperial Seal
+126	card	Imprisoned in the Moon
+127	card	Impulsive Pilferer
+128	card	Infernal Plunge
+129	card	Ingot Chewer
+130	card	Inspiring Statuary
+131	card	Intuition
+132	card	Invert
+133	card	Island
+134	card	It That Betrays
+135	card	It That Heralds the End
+136	card	Izzet Signet
+137	card	Jeska's Will
+138	card	Jet Medallion
+139	card	Jeweled Amulet
+140	card	Junk Winder
+141	card	K'rrik, Son of Yawgmoth
+142	card	Kozilek's Command
+143	card	Kozilek's Unsealing
+144	card	Kozilek, the Great Distortion
+145	card	Last Chance
+146	card	Lightning Greaves
+147	card	Lion's Eye Diamond
+148	card	Lodestone Bauble
+149	card	Lotus Petal
+150	card	Luxury Suite
+151	card	Mana Confluence
+152	card	Mana Vault
+153	card	Marsh Flats
+154	card	Master of Dark Rites
+155	card	Master of Etherium
+156	card	Masterful Replication
+157	card	Mental Misstep
+158	card	Merchant Scroll
+159	card	Mishra's Bauble
+160	card	Mistrise Village
+161	card	Misty Rainforest
+162	card	Mogg Salvage
+163	card	Mount Doom
+164	card	Mountain
+165	card	Mox Amber
+166	card	Mox Diamond
+167	card	Mox Opal
+168	card	Myr Moonvessel
+169	card	Myriad Landscape
+170	card	Mystic Remora
+171	card	Mystical Tutor
+172	card	Niv-Mizzet, Visionary
+173	card	Not of This World
+174	card	Null Elemental Blast
+175	card	Nulldrifter
+176	card	Oblivion Sower
+177	card	Ophidian Eye
+178	card	Opposition Agent
+179	card	Orcish Bowmasters
+180	card	Otawara, Soaring City
+181	card	Pact of Negation
+182	card	Pain Distributor
+183	card	Paradise Mantle
+184	card	Party Thrasher
+185	card	Path of Ancestry
+186	card	Path of Annihilation
+187	card	Path of the Animist
+188	card	Perplexing Test
+189	card	Phyrexian Altar
+190	card	Phyrexian Tower
+191	card	Pia and Kiran Nalaar
+192	card	Pinnacle Monk
+193	card	Pinnacle Monk // Mystic Peak
+194	card	Plains
+195	card	Plateau
+196	card	Polluted Delta
+197	card	Poxwalkers
+198	card	Priest of Gix
+199	card	Priest of Urabrask
+200	card	Pyroblast
+201	card	Pyrokinesis
+202	card	Quicksilver Elemental
+203	card	Ragavan, Nimble Pilferer
+204	card	Rakdos, the Muscle
+205	card	Rashmi and Ragavan
+206	card	Reality Shift
+207	card	Reanimate
+208	card	Reckless Barbarian
+209	card	Red Elemental Blast
+210	card	Redirect Lightning
+211	card	Reliquary Tower
+212	card	Repeal
+213	card	Replicating Ring
+214	card	Reverse Engineer
+215	card	Rhystic Study
+216	card	Rise and Shine
+217	card	Rise of the Eldrazi
+218	card	Rite of Flame
+219	card	Roaming Throne
+220	card	Root Out
+221	card	Sacrifice
+222	card	Saheeli's Artistry
+223	card	Saheeli, Sublime Artificer
+224	card	Sanctum of Ugin
+225	card	Sandsteppe War Riders
+226	card	Sandstone Needle
+227	card	Saprazzan Skerry
+228	card	Savannah
+229	card	Scalding Tarn
+230	card	Schema Thief
+231	card	Scrubland
+232	card	Sea Gate Restoration
+233	card	Searing Touch
+234	card	Secret Identity
+235	card	Sephiroth, Fabled SOLDIER // Sephiroth, One-Winged Angel
+236	card	Shambling Ghast
+237	card	Sharding Sphinx
+238	card	Shimmer Dragon
+239	card	Shivan Reef
+240	card	Shriekmaw
+241	card	Shrine of the Forsaken Gods
+242	card	Sigil of Sleep
+243	card	Simian Spirit Guide
+244	card	Simic Growth Chamber
+245	card	Simic Signet
+246	card	Sink into Stupor
+247	card	Sire of Seven Deaths
+248	card	Skirk Prospector
+249	card	Skittering Cicada
+250	card	Skittering Precursor
+251	card	Skyclave Relic
+252	card	Snapping Voidcraw
+253	card	Sol Ring
+254	card	Solve the Equation
+255	card	Songs of the Damned
+256	card	Sowing Mycospawn
+257	card	Spawnbed Protector
+258	card	Spell Swindle
+259	card	Spider-Punk
+260	card	Spine of Ish Sah
+261	card	Springleaf Drum
+262	card	Starting Town
+263	card	Steam Vents
+264	card	Strike It Rich
+265	card	Stroke of Genius
+266	card	Struggle // Survive
+267	card	Sulfurous Springs
+268	card	Sundering Eruption
+269	card	Swamp
+270	card	Swan Song
+271	card	Swords to Plowshares
+272	card	Taiga
+273	card	Talisman of Conviction
+274	card	Talisman of Creativity
+275	card	Talisman of Curiosity
+276	card	Talisman of Indulgence
+277	card	Talisman of Progress
+278	card	Talisman of Resilience
+279	card	Talisman of Unity
+280	card	Tandem Lookout
+281	card	Temple of Abandon
+282	card	Temple of Epiphany
+283	card	Temple of Mystery
+284	card	Tempt with Discovery
+285	card	Terramorphic Expanse
+286	card	The One Ring
+287	card	Thopter Assembly
+288	card	Thopter Spy Network
+289	card	Thought Vessel
+290	card	Thoughtcast
+291	card	Thran Dynamo
+292	card	Three Tree City
+293	card	Thunderclap
+294	card	Thundering Falls
+295	card	Timeline Culler
+296	card	Tireless Provisioner
+297	card	Tireless Tracker
+298	card	Tomb of the Spirit Dragon
+299	card	Training Center
+300	card	Treasonous Ogre
+301	card	Tropical Island
+302	card	Tundra
+303	card	Twisted Image
+304	card	Ugin's Labyrinth
+305	card	Ugin, Eye of the Storms
+306	card	Ugin, the Ineffable
+307	card	Ulalek, Fused Atrocity
+308	card	Ulamog's Dreadsire
+309	card	Ulamog, the Ceaseless Hunger
+310	card	Umbral Collar Zealot
+311	card	Underground Sea
+312	card	Underworld Breach
+313	card	Urza's Bauble
+314	card	Urza's Incubator
+315	card	Urza's Mine
+316	card	Urza's Power Plant
+317	card	Urza's Saga
+318	card	Urza's Tower
+319	card	Urza's Workshop
+320	card	Valakut Awakening
+321	card	Vampires' Vengeance
+322	card	Vampiric Tutor
+323	card	Vedalken Humiliator
+324	card	Vedalken Orrery
+325	card	Verdant Catacombs
+326	card	Vineglimmer Snarl
+327	card	Virtue of Courage
+328	card	Viscera Seer
+329	card	Vivi Ornitier
+330	card	Volcanic Island
+331	card	Warren Soultrader
+332	card	Wastescape Battlemage
+333	card	Weirding Wood
+334	card	Whirler Rogue
+335	card	Wild Ride
+336	card	Wishclaw Talisman
+337	card	Wooded Foothills
+338	card	Workshop Elders
+339	card	World Breaker
+340	card	Worn Powerstone
+341	card	Zhulodok, Void Gorger
+342	card	face:Boggart Trawler // Boggart Bog#1
+343	card	face:Hydroelectric Specimen#1
+344	card	face:Invert#1
+345	card	face:Pinnacle Monk // Mystic Peak#1
+346	card	face:Pinnacle Monk#1
+347	card	face:Sea Gate Restoration#1
+348	card	face:Sephiroth, Fabled SOLDIER // Sephiroth, One-Winged Angel#1
+349	card	face:Sink into Stupor#1
+350	card	face:Struggle // Survive#1
+351	card	face:Sundering Eruption#1
+352	card	face:Valakut Awakening#1
+353	card	face:Virtue of Courage#1
+354	token	b_0_0_orc_army
+355	token	c_0_0_a_construct_total_artifacts
+356	token	c_0_1_eldrazi_spawn_sac
+357	token	c_10_10_eldrazi
+358	token	c_1_1_a_servo
+359	token	c_1_1_a_thopter_flying
+360	token	c_1_1_eldrazi_scion_sac
+361	token	c_2_2_spirit
+362	token	c_3_3_a_golem
+363	token	c_a_blood_draw
+364	token	c_a_clue_draw
+365	token	c_a_food_sac
+366	token	c_a_gold_sac
+367	token	c_a_treasure_sac
+368	token	feather
+369	token	g_4_4_beast
+370	token	r_0_0_a_gremlin
+371	token	replicated_ring
+372	token	role_wicked
+373	token	u_1_1_a_thopter_flying
+374	token	u_2_2_bird_flying
+375	card	Aftermath Analyst
+376	card	Ankh of Mishra
+377	card	Archfiend of Despair
+378	card	Assassin's Trophy
+379	card	Azusa, Lost but Seeking
+380	card	Baloth Prime
+381	card	Blackcleave Cliffs
+382	card	Blood Artist
+383	card	Blood Seeker
+384	card	Bloodchief Ascension
+385	card	Bloodletter of Aclazotz
+386	card	Blooming Marsh
+387	card	Boom
+388	card	Braids, Arisen Nightmare
+389	card	Burgeoning
+390	card	Chandra, Awakened Inferno
+391	card	Chromatic Orrery
+392	card	Conduit of Worlds
+393	card	Constant Mists
+394	card	Copperline Gorge
+395	card	Crop Rotation
+396	card	Crucible of Worlds
+397	card	Crypt Ghast
+398	card	Cycle of Renewal
+399	card	Dark Fortress
+400	card	Dauthi Voidwalker
+401	card	Deadly Rollick
+402	card	Defense of the Heart
+403	card	Dragonskull Summit
+404	card	Entish Restoration
+405	card	Escape Tunnel
+406	card	Evendo Brushrazer
+407	card	Exploration Broodship
+408	card	Fabled Passage
+409	card	Farseek
+410	card	Fate Unraveler
+411	card	Fiery Emancipation
+412	card	Fog
+413	card	Foreboding Ruins
+414	card	Fulminator Mage
+415	card	Gleeful Arsonist
+416	card	Graven Cairns
+417	card	Grim Tutor
+418	card	Harrow
+419	card	Harsh Mentor
+420	card	Haunted Ridge
+421	card	Hearthhull, the Worldseed
+422	card	Horizon Explorer
+423	card	Horn of Greed
+424	card	Icetill Explorer
+425	card	Jokulhaups
+426	card	Kaervek the Merciless
+427	card	Karazikar, the Eye Tyrant
+428	card	Kederekt Parasite
+429	card	Last One Standing
+430	card	Lord Windgrace
+431	card	Manabarbs
+432	card	Mayhem Devil
+433	card	Meathook Massacre II
+434	card	Mogis, God of Slaughter
+435	card	Mwonvuli Acid-Moss
+436	card	Nature's Lore
+437	card	Necrodominance
+438	card	Necropotence
+439	card	Ob Nixilis, Captive Kingpin
+440	card	Ojer Axonil, Deepest Might
+441	card	Omnath, Locus of Rage
+442	card	Oracle of Mul Daya
+443	card	Phyrexian Obliterator
+444	card	Planar Engineering
+445	card	Planetary Annihilation
+446	card	Price of Progress
+447	card	Prismatic Vista
+448	card	Profane Tutor
+449	card	Purphoros, God of the Forge
+450	card	Putrefy
+451	card	Rakdos Signet
+452	card	Rakdos, Lord of Riots
+453	card	Ramunap Excavator
+454	card	Razorkin Needlehead
+455	card	Realms Uncharted
+456	card	Restless Cottage
+457	card	Rockfall Vale
+458	card	Roiling Regrowth
+459	card	Roiling Vortex
+460	card	Rootbound Crag
+461	card	Savage Lands
+462	card	Scapeshift
+463	card	Screaming Nemesis
+464	card	Shadowblood Ridge
+465	card	Sheoldred, the Apocalypse
+466	card	Skyshroud Claim
+467	card	Smoldering Marsh
+468	card	Solphim, Mayhem Dominus
+469	card	Sower of Discord
+470	card	Spiked Corridor
+471	card	Spinerock Knoll
+472	card	Splendid Reclamation
+473	card	Static Orb
+474	card	Stone Rain
+475	card	Sulfuric Vortex
+476	card	Szarel, Genesis Shepherd
+477	card	Tainted Peak
+478	card	Terminate
+479	card	The Lord of Pain
+480	card	The Meathook Massacre
+481	card	Thornspire Verge
+482	card	Through the Forest Gate
+483	card	Torment of Hailfire
+484	card	Toxic Deluge
+485	card	Troop of Ponies
+486	card	Uncivil Unrest
+487	card	Underworld Dreams
+488	card	Unholy Annex
+489	card	Valakut Exploration
+490	card	Valgavoth, Harrower of Souls
+491	card	Vein Ripper
+492	card	Vexing Devil
+493	card	Vial Smasher the Fierce
+494	card	Virtue of Persistence
+495	card	Virtue of Strength
+496	card	Walk-In Closet
+497	card	Wastewood Verge
+498	card	Windgrace's Judgment
+499	card	Witch's Clinic
+500	card	Woodland Cemetery
+501	card	Wrenn and Six
+502	card	Ziatora's Proving Ground
+503	card	Zo-Zu the Punisher
+504	card	face:Boom#1
+505	card	face:Ojer Axonil, Deepest Might#1
+506	card	face:Spiked Corridor#1
+507	card	face:Unholy Annex#1
+508	card	face:Virtue of Persistence#1
+509	card	face:Virtue of Strength#1
+510	card	face:Walk-In Closet#1
+511	card	room:Spiked Corridor#00
+512	card	room:Spiked Corridor#02
+513	card	room:Spiked Corridor#03
+514	card	room:Spiked Corridor#10
+515	card	room:Spiked Corridor#11
+516	card	room:Spiked Corridor#13
+517	card	room:Unholy Annex#00
+518	card	room:Unholy Annex#02
+519	card	room:Unholy Annex#03
+520	card	room:Unholy Annex#10
+521	card	room:Unholy Annex#11
+522	card	room:Unholy Annex#13
+523	card	room:Walk-In Closet#00
+524	card	room:Walk-In Closet#02
+525	card	room:Walk-In Closet#03
+526	card	room:Walk-In Closet#10
+527	card	room:Walk-In Closet#11
+528	card	room:Walk-In Closet#13
+529	token	b_6_6_demon_flying
+530	token	c_a_lander_sac_search
+531	token	g_2_2_cat_warrior_forestwalk
+532	token	r_1_1_devil_burn
+533	token	rg_5_5_elemental
+534	card	Amulet of Vigor
+535	card	Arcade Gannon
+536	card	Ash Barrens
+537	card	Ashaya, Soul of the Wild
+538	card	Assaultron Dominator
+539	card	Austere Command
+540	card	Automated Assembly Line
+541	card	Ba Sing Se
+542	card	Badgermole Cub
+543	card	Bala Ged Recovery
+544	card	Behemoth of Vault 0
+545	card	Beifong's Bounty Hunters
+546	card	Boseiju, Who Endures
+547	card	Bottle-Cap Blast
+548	card	Brotherhood Scribe
+549	card	Brotherhood Vertibird
+550	card	Buried Ruin
+551	card	C.A.M.P.
+552	card	Chord of Calling
+553	card	Clifftop Retreat
+554	card	Commercial District
+555	card	Crush Contraband
+556	card	Culling Ritual
+557	card	Curie, Emergent Intelligence
+558	card	Dakmor Salvage
+559	card	Dispatch
+560	card	Dr. Madison Li
+561	card	Earthbender Ascension
+562	card	Elder Owyn Lyons
+563	card	Eldritch Evolution
+564	card	Electrosiphon
+565	card	Endurance Bobblehead
+566	card	Everflowing Chalice
+567	card	Expert-Level Safe
+568	card	Exploration
+569	card	Famished Worldsire
+570	card	Ferrous Lake
+571	card	Field of the Dead
+572	card	Formidable Speaker
+573	card	Glacial Chasm
+574	card	Glacial Fortress
+575	card	Glimmer of Genius
+576	card	Green Sun's Zenith
+577	card	HELIOS One
+578	card	Insidious Fungus
+579	card	Intelligence Bobblehead
+580	card	Irrigated Farmland
+581	card	James, Wandering Dad
+582	card	Kona, Rescue Beastie
+583	card	Korvold, Fae-Cursed King
+584	card	Liberty Prime, Recharged
+585	card	Lotus Cobra
+586	card	Lotus Field
+587	card	Loyal Apprentice
+588	card	Lumra, Bellow of the Woods
+589	card	Mechanized Production
+590	card	Mind Stone
+591	card	Mirrorpool
+592	card	Moraug, Fury of Akoum
+593	card	Mystic Forge
+594	card	Mystic Monastery
+595	card	Nahiri's Lithoforming
+596	card	Natural Order
+597	card	Nerd Rage
+598	card	Nick Valentine, Private Eye
+599	card	Nissa, Resurgent Animist
+600	card	Nuka-Cola Vending Machine
+601	card	One with the Machine
+602	card	Open the Vaults
+603	card	Overencumbered
+604	card	Overgrown Tomb
+605	card	Paladin Danse, Steel Maverick
+606	card	Panharmonicon
+607	card	Plasma Caster
+608	card	Prairie Stream
+609	card	Raucous Theater
+610	card	Razortide Bridge
+611	card	Red Death, Shipwrecker
+612	card	Rex, Cyber-Hound
+613	card	Robobrain War Mind
+614	card	Rustvale Bridge
+615	card	Sakura-Tribe Elder
+616	card	Sentinel Sarah Lyons
+617	card	Sentry Bot
+618	card	Shaun, Father of Synths
+619	card	Shifting Woodland
+620	card	Silverbluff Bridge
+621	card	Six
+622	card	Skycloud Expanse
+623	card	Solemn Simulacrum
+624	card	Spelunking
+625	card	Spire Garden
+626	card	Spire of Industry
+627	card	Springheart Nantuko
+628	card	Squandered Resources
+629	card	Steel Overseer
+630	card	Strip Mine
+631	card	Sulfur Falls
+632	card	Sunscorched Desert
+633	card	Sylvan Safekeeper
+634	card	Synth Eradicator
+635	card	Synth Infiltrator
+636	card	T-45 Power Armor
+637	card	Tannuk, Memorial Ensign
+638	card	Tectonic Split
+639	card	Temple of Enlightenment
+640	card	Tezzeret, Cruel Captain
+641	card	The Boulder, Ready to Rumble
+642	card	The Gitrog Monster
+643	card	The Motherlode, Excavator
+644	card	The Prydwen, Steel Flagship
+645	card	Thirst for Knowledge
+646	card	Three Visits
+647	card	Tiller Engine
+648	card	Titania, Protector of Argoth
+649	card	Toph, Earthbending Master
+650	card	Toph, Hardheaded Teacher
+651	card	Treasure Vault
+652	card	Underground Mortuary
+653	card	Undergrowth Stadium
+654	card	Unexpected Windfall
+655	card	Urza's Cave
+656	card	Vault 112: Sadistic Simulation
+657	card	Vault 13: Dweller's Journey
+658	card	Vesuva
+659	card	Wake the Past
+660	card	Wayfarer's Bauble
+661	card	Worldly Tutor
+662	card	Zuran Orb
+663	card	face:Bala Ged Recovery#1
+664	card	face:James, Wandering Dad#1
+665	token	b_2_2_zombie
+666	token	c_3_3_a_robot
+667	token	c_a_junk_sac_exileplay
+668	token	g_1_1_insect
+669	token	g_5_3_elemental
+670	token	w_2_2_human_knight_artifact_pump
+671	card	Ambition's Cost
+672	card	Army of the Damned
+673	card	Ayara, First of Locthwain
+674	card	Bad Moon
+675	card	Barren Moor
+676	card	Bojuka Bog
+677	card	Bontu's Monument
+678	card	Carrion Feeder
+679	card	Castle Locthwain
+680	card	Cemetery Reaper
+681	card	Cemetery Recruitment
+682	card	Champion of the Perished
+683	card	Charcoal Diamond
+684	card	Commander's Sphere
+685	card	Consumed by Greed
+686	card	Consuming Corruption
+687	card	Cryptbreaker
+688	card	Death Baron
+689	card	Diregraf Colossus
+690	card	Endless Ranks of the Dead
+691	card	Eternal Taskmaster
+692	card	Fleshbag Marauder
+693	card	Geier Reach Sanitarium
+694	card	Ghoulcaller Gisa
+695	card	Go for the Throat
+696	card	God-Eternal Bontu
+697	card	Grave Titan
+698	card	Graveborn Muse
+699	card	Gravecrawler
+700	card	Gray Merchant of Asphodel
+701	card	Headless Rider
+702	card	Infernal Idol
+703	card	Josu Vess, Lich Knight
+704	card	Kalitas, Traitor of Ghet
+705	card	Liliana's Mastery
+706	card	Liliana's Reaver
+707	card	Lord of the Accursed
+708	card	Lord of the Undead
+709	card	Marchesa's Decree
+710	card	Memorial to Folly
+711	card	Midnight Reaper
+712	card	Mire Triton
+713	card	Moan of the Unhallowed
+714	card	Mutilate
+715	card	Necrotic Hex
+716	card	Night's Whisper
+717	card	Noxious Ghoul
+718	card	Open the Graves
+719	card	Oversold Cemetery
+720	card	Patchwork Banner
+721	card	Phyrexian Arena
+722	card	Razorlash Transmogrant
+723	card	Sign in Blood
+724	card	Soulless One
+725	card	Syphon Flesh
+726	card	Tendrils of Corruption
+727	card	Undead Augur
+728	card	Undead Butler
+729	card	Undead Warchief
+730	card	Vengeful Dead
+731	card	Wight of Precinct Six
+732	card	Witch's Cottage
+733	card	Withering Torment
+734	card	Zul Ashur, Lich Lord
+735	token	b_2_2_zombie_knight_menace
+736	card	Abzan Battle Priest
+737	card	Abzan Falconer
+738	card	Acclaimed Contender
+739	card	Adeline, Resplendent Cathar
+740	card	Alharu, Solemn Ritualist
+741	card	Arcane Sanctum
+742	card	Armorcraft Judge
+743	card	Arvad the Cursed
+744	card	Aryel, Knight of Windgrace
+745	card	Brawn
+746	card	Bretagard Stronghold
+747	card	Bright-Palm, Soul Awakener
+748	card	Canopy Vista
+749	card	Champion of Lambholt
+750	card	Chivalric Alliance
+751	card	Choked Estuary
+752	card	Conclave Mentor
+753	card	Conclave Sledge-Captain
+754	card	Conjurer's Mantle
+755	card	Constable of the Realm
+756	card	Corpse Knight
+757	card	Death-Greeter's Champion
+758	card	Despark
+759	card	Distant Melody
+760	card	Dromoka's Command
+761	card	Elenda and Azor
+762	card	Elite Scaleguard
+763	card	Emergent Woodwurm
+764	card	Enduring Scalelord
+765	card	Ethersworn Adjudicator
+766	card	Exsanguinator Cavalry
+767	card	Falkenrath Exterminator
+768	card	Fell the Mighty
+769	card	Fertilid
+770	card	Field of Ruin
+771	card	Flamerush Rider
+772	card	Flameshadow Conjuring
+773	card	Forgotten Ancient
+774	card	Fortified Village
+775	card	Foulmire Knight // Profane Insight
+776	card	Furycalm Snarl
+777	card	Gavony Township
+778	card	Generous Gift
+779	card	Genesis Hydra
+780	card	Good-Fortune Unicorn
+781	card	Guardian Scalelord
+782	card	Gyre Sage
+783	card	Haakon, Stromgald Scourge
+784	card	Hamza, Guardian of Arashin
+785	card	Heaven // Earth
+786	card	Herald of Hoofbeats
+787	card	Hero of Bladehold
+788	card	High Sentinels of Arashin
+789	card	Hindervines
+790	card	Incubation Druid
+791	card	Inscription of Abundance
+792	card	Inspiring Call
+793	card	Ion Storm
+794	card	Jungle Shrine
+795	card	Juniper Order Ranger
+796	card	Kalonian Hydra
+797	card	Kessig Wolf Run
+798	card	Knight Exemplar
+799	card	Knight of the Last Breath
+800	card	Knight of the White Orchid
+801	card	Knights of the Black Rose
+802	card	Knights' Charge
+803	card	Kodama's Reach
+804	card	Krenko, Tin Street Kingpin
+805	card	Krosan Verge
+806	card	Liliana's Standard Bearer
+807	card	Llanowar Reborn
+808	card	Locthwain Lancer
+809	card	Managorger Hydra
+810	card	Maul of the Skyclaves
+811	card	Mikaeus, the Lunarch
+812	card	Mindless Automaton
+813	card	Mirror-Style Master
+814	card	Mossfire Valley
+815	card	Mosswort Bridge
+816	card	Murderous Rider // Swift End
+817	card	Order of Midnight // Alter Fate
+818	card	Orzhov Signet
+819	card	Painful Truths
+820	card	Path of the Enigma
+821	card	Path of the Pyromancer
+822	card	Path to Exile
+823	card	Port Town
+824	card	Pridemalkin
+825	card	Promise of Loyalty
+826	card	Pull from Tomorrow
+827	card	Read the Bones
+828	card	Restoration Angel
+829	card	Return to Dust
+830	card	Return to Nature
+831	card	Rishkar, Peema Renegade
+832	card	Rogue's Passage
+833	card	Semester's End
+834	card	Shalai and Hallar
+835	card	Shineshadow Snarl
+836	card	Sidar Jabari of Zhalfir
+837	card	Sigiled Sword of Valeron
+838	card	Silverwing Squadron
+839	card	Slurrk, All-Ingesting
+840	card	Smitten Swordmaster // Curry Favor
+841	card	Strionic Resonator
+842	card	Sungrass Prairie
+843	card	Sunken Hollow
+844	card	Sunscorch Regent
+845	card	Syr Elenora, the Discerning
+846	card	Syr Konrad, the Grim
+847	card	Temple of Deceit
+848	card	Temple of Plenty
+849	card	Temple of Silence
+850	card	Temple of Triumph
+851	card	Temple of the False God
+852	card	Thriving Heath
+853	card	Thriving Isle
+854	card	Thriving Moor
+855	card	Time Wipe
+856	card	Together Forever
+857	card	Triskelion
+858	card	Unbreakable Formation
+859	card	Valiant Knight
+860	card	Vanquisher's Banner
+861	card	Vodalian Wave-Knight
+862	card	Vona, Butcher of Magan
+863	card	Wintermoor Commander
+864	card	Wood Elves
+865	card	Worthy Knight
+866	card	Xerex Strobe-Knight
+867	card	face:Foulmire Knight // Profane Insight#1
+868	card	face:Heaven // Earth#1
+869	card	face:Murderous Rider // Swift End#1
+870	card	face:Order of Midnight // Alter Fate#1
+871	card	face:Smitten Swordmaster // Curry Favor#1
+872	token	b_1_1_vampire_knight_lifelink
+873	token	g_3_3_elephant
+874	token	r_1_1_goblin
+875	token	w_1_1_human
+876	token	w_1_1_soldier
+877	token	w_1_1_spirit_flying
+878	token	w_2_2_knight_vigilance
+879	token	wb_1_1_spirit_flying
+880	token	wu_2_2_knight_vigilance
