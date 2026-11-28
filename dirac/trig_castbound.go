@@ -10,6 +10,9 @@ import "github.com/adams-shaun/gorge/dirac/kop"
 // specCtx(host), whose Resolve evaluates the bound against the host's own
 // chosen number and SVars. The entry being built, the kernel's default
 // context (ctxCur), is the spell cast.
+// A bare sharesCreatureTypeWith/sharesNameWith word shares with that same
+// source (Folk Hero's granted "a spell that shares a creature type with this
+// creature": the bearer), which the default context would read as the spell.
 
 // prepCastBound sets castBoundSrc: some SpellCast trigger's filter reads a
 // value.
@@ -36,9 +39,25 @@ func tableFilterDynamic(t *kop.Table, f kop.FilterID) bool {
 	return false
 }
 
+// filterSharesSource reports whether filter f (or an Or alternative) holds a
+// shared-with word whose referent is the reading source.
+func filterSharesSource(t *kop.Table, f kop.FilterID) bool {
+	for n := 0; f != 0 && int(f) < len(t.Filters) && n < 64; n++ {
+		if fl := &t.Filters[f]; fl.Pred == kop.PredProg {
+			for _, l := range t.FilterProgs[fl.PredN].Lits {
+				if (l.W == kop.FwSharesCr || l.W == kop.FwSharesName) && l.R == kop.RefSelf {
+					return true
+				}
+			}
+		}
+		f = t.Filters[f].Or
+	}
+	return false
+}
+
 // castFilterOK matches spell e against listener l's SpellCast filter f.
 func (s *State) castFilterOK(k *prep, f kop.FilterID, e *stackEntry, l trigListener) bool {
-	if (k.gen.castBoundSrc && featFilterDynamic(k, f) || filterNamedCard(k.t, f)) && !filterChosenType(k.t, f) {
+	if (k.gen.castBoundSrc && featFilterDynamic(k, f) || filterNamedCard(k.t, f) || filterSharesSource(k.t, f)) && !filterChosenType(k.t, f) {
 		cx := evalCtx{src: l.obj, srcSl: l.sl, ctrl: l.ctrl}
 		return s.matchCardGenAt(k, f, e.card, s.castOwner(k, f, e), l.ctrl, e.obj, &cx)
 	}
