@@ -1054,7 +1054,7 @@ func (e *Engine) finishCleanupStep() {
 		e.cleanupSBAHeld = e.pending != nil
 		return
 	}
-	performed := len(e.L.Events) > before || e.cleanupSBAHeld
+	performed := len(e.L.Events) > before && cleanupSBAPerformed(e.L.Events[before:]) || e.cleanupSBAHeld
 	e.cleanupSBAHeld = false
 	// A trigger waiting to be put on the stack gives the active player
 	// priority even when it is removed at once (a modal trigger with no
