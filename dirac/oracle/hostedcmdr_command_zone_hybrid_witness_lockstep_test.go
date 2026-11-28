@@ -30,6 +30,17 @@ const commandZoneHybridWitnessAt = 301
 // game through done.
 func hostedCmdrPodReplay(t *testing.T, name string, done func(g *GorgeSide)) Result {
 	t.Helper()
+	r, err := ReadRepro(filepath.Join("testdata", "repro", name+".repro.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return hostedCmdrPodReplayWith(t, name, &ScriptPolicy{Actions: r.Actions}, done)
+}
+
+// hostedCmdrPodReplayWith is hostedCmdrPodReplay answering by pol rather than
+// the recording's own script (the PickCtx it gets carries gorge's game).
+func hostedCmdrPodReplayWith(t *testing.T, name string, pol Policy, done func(g *GorgeSide)) Result {
+	t.Helper()
 	reg := synthReg(t)
 	r, err := ReadRepro(filepath.Join("testdata", "repro", name+".repro.json"))
 	if err != nil {
@@ -72,7 +83,7 @@ func hostedCmdrPodReplay(t *testing.T, name string, done func(g *GorgeSide)) Res
 	if err != nil {
 		t.Fatal(err)
 	}
-	res := LockstepLed(m, r.Seed, g, k, &ScriptPolicy{Actions: r.Actions}, rc)
+	res := LockstepLed(m, r.Seed, g, k, pol, rc)
 	done(g)
 	return res
 }
