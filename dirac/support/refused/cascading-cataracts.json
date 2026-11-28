@@ -1,0 +1,14 @@
+{
+  "card": "Cascading Cataracts",
+  "class": "projection-Cards.Pos",
+  "why": "the engines' state differs at projection Cards[].Pos; 4 games in the corpus",
+  "repro": {
+    "pool": "custom",
+    "surface": "full",
+    "seed": 1,
+    "pair": 0,
+    "policy": "random",
+    "mulligans": 0,
+    "file": "cascading_cataracts_hosted_cmdr_focus"
+  }
+}
