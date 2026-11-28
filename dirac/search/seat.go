@@ -383,6 +383,9 @@ func (sr *Searcher) lazyPoint(s *dirac.State, d *dirac.Decision, pt *point) bool
 			default:
 				return false
 			}
+			if sr.gorgeDeclinesX(s, d, d.Options[i]) {
+				return false // gorgevocab.go: the bot's answer decides whether d is a point
+			}
 		}
 		if !sr.priorityCands(s, d, 0, limit, pt) {
 			return false
@@ -404,7 +407,7 @@ func (sr *Searcher) lazyPoint(s *dirac.State, d *dirac.Decision, pt *point) bool
 		if o.ReactAim && kind == kindTarget && !opp {
 			return false // instkeys.go: ReactAim may narrow the seat's targets
 		}
-		sr.single(d, 0, limit, pt)
+		sr.single(s, d, 0, limit, pt)
 	}
 	if pt.n < 2 || pt.n > c {
 		return false

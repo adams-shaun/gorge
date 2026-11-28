@@ -558,6 +558,7 @@ func (p *searchMirrorPol) newKSearcher(limit int) *search.Searcher {
 	o.Limit = limit
 	o.Kinds = search.FullKinds()
 	o.OpponentNodes, o.OpponentMirror = true, true
+	o.GorgeVocab = true // azmcts's candidates (dirac/search/gorgevocab.go)
 	o.ClosedList = false
 	o.PriorTopK = 0
 	o.LazyPriors = false
