@@ -11,6 +11,8 @@
 # - Green: posts a success status. Red: re-runs only the failing items on main plus each prefix of the queue, and
 #   posts a failing `queue-precheck` status on the PR that breaks them. .mergify.yml's queue_conditions then
 #   dequeue that PR before its batch runs.
+# - After the healthy queue, and bounded by RETRY_N, merges the PRs an earlier run failed on this same head so a
+#   frozen failure is re-derived from a real merge: a green one earns a success and can queue again (11-28 #6204).
 # A run is never cancelled; a newer trigger waits as the one pending run (GitHub keeps the newest pending run of the
 # group). 11-21 batch #3045 went red on #2976 (a stale refusal in TestRefusedEntriesStillDiverge, in the replay set)
 # because no check ever finished on it: main moved in bursts every few minutes, each push cancelled the running
