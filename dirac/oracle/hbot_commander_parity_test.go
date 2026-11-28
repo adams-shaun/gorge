@@ -13,8 +13,9 @@ import (
 // TestHBotParityCommanderPods is TestHBotParityFourSeat's commander half, in
 // four-seat cmd5 pods: the native port reads its own commander in the
 // command zone as gorge's bot does (CR 903.8, 903.9a). Every priority
-// decision at which gorge offers that cast, and every commander-zone ask,
-// agrees.
+// decision at which gorge offers that cast, every commander-zone ask, and
+// every attacker and blocker declaration (the commander damage clock, CR
+// 903.10a) agrees.
 func TestHBotParityCommanderPods(t *testing.T) {
 	t.Parallel()
 
@@ -29,11 +30,12 @@ func TestHBotParityCommanderPods(t *testing.T) {
 		decks[i] = PoolDeck{Name: n}
 	}
 	mk := func(tbl *kop.Table) KernelBot { return hbot.New(HBotFactsSet(c.Reg, tbl, nil, set)) }
-	casts, offered, zones := 0, 0, 0
+	casts, offered, zones, attackers, blockers := 0, 0, 0, 0, 0
 	other := map[string][2]int{}
 	for i := range 12 {
 		p := PodAt(decks, i, 1, 4)
 		// commander marks the decisions this test holds, in record order
+		// (combat declarations are held by kind, below)
 		var commander []bool
 		observe := func(x *PickCtx, gorge []Canon) {
 			gd := x.G.E.Pending()
@@ -68,7 +70,8 @@ func TestHBotParityCommanderPods(t *testing.T) {
 			if r.Unoffered {
 				continue
 			}
-			if !commander[j] {
+			combat := r.Kind == "attackers" || r.Kind == "blockers"
+			if !commander[j] && !combat {
 				x := other[r.Kind]
 				x[0]++
 				if !r.Agree {
@@ -78,13 +81,20 @@ func TestHBotParityCommanderPods(t *testing.T) {
 				other[r.Kind] = x
 				continue
 			}
+			if r.Kind == "attackers" {
+				attackers++
+			} else if r.Kind == "blockers" {
+				blockers++
+			}
 			if !r.Agree {
 				t.Errorf("pod %d: %s", i, r.Where)
 			}
 		}
 	}
-	t.Logf("commander offered at %d decisions, cast at %d, %d commander-zone asks; elsewhere %v", offered, casts, zones, other)
-	if offered < 20 || casts < 10 || zones < 1 {
-		t.Fatalf("reach: commander offered at %d decisions, cast at %d, %d commander-zone asks", offered, casts, zones)
+	t.Logf("commander offered at %d decisions, cast at %d, %d commander-zone asks, %d attackers and %d blockers held; elsewhere %v",
+		offered, casts, zones, attackers, blockers, other)
+	if offered < 20 || casts < 10 || zones < 1 || attackers < 100 || blockers < 50 {
+		t.Fatalf("reach: commander offered at %d decisions, cast at %d, %d commander-zone asks, %d attackers and %d blockers held",
+			offered, casts, zones, attackers, blockers)
 	}
 }
