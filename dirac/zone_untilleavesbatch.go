@@ -71,7 +71,7 @@ func (s *State) holdClose(k *prep, r holdRec) {
 		if k.gen.anyBatch {
 			s.batchOpen()
 		}
-		parked = s.flushReturns(k, false)
+		parked = s.libPlaceDefers() || s.flushReturns(k, false) // act_libplace.go
 	}
 	if parked {
 		s.g.retHold, s.g.retOld, s.g.retStamp = true, old, r.ts
