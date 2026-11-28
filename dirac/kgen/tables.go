@@ -68,6 +68,12 @@ func tableOf(p *pool, poolName string, prev []idEntry) (*cardset.PoolData, cover
 		// Name is the pool key): CR 704.5j's legend rule groups by it
 		// (kop.Table.CardName, dirac/turn.go legendGroup)
 		d.Defs[i].FaceName = c.printed
+		if n, ok := strings.CutPrefix(c.Name, nameCardKey); ok && c.printed == "" {
+			// an override's name card (gen.go nameCard) prints its name, so a
+			// renamed permanent and a card printing that name are one name
+			// (gorge compares the strings; a copy's NewName$, lower_clonename.go)
+			d.Defs[i].FaceName = n
+		}
 		for _, s := range bs[i].subs {
 			d.CardSubs[i] = d.CardSubs[i].With(int(s))
 		}
