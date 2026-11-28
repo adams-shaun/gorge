@@ -1991,7 +1991,7 @@ func (s *State) filtScript(k *prep, a Action, p uint8, apply bool) bool {
 		g0, o0 := fs.gaps, fs.other
 		fs.gaps, fs.other = s.gapSpendableMask(k, fs.gaps, &d), s.gapSpendableMask(k, fs.other, &d)
 		fs.dead = g0.andNot(fs.gaps).or(o0.andNot(fs.other))
-		fs.deadFunds = fs.dead.any() && s.deadFundsGate(k, a, fs.dead)
+		fs.deadFunds = s.deadFundsGate(k, a, fs.dead)
 		if !fs.gaps.any() && !fs.other.any() {
 			return false
 		}

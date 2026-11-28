@@ -20,8 +20,11 @@ package dirac
 // the dead gaps tapped: only a play that walk still lists may use them. Where
 // it does not (Hydraulic Helper beside two Omni-Cheese Pizzas and one Island,
 // for Lightning Strike's {1}{R}), gorge proves the play insufficient and the
-// dead gaps keep funding nothing.
+// dead gaps keep funding nothing. With no dead gap the gate stays shut.
 func (s *State) deadFundsGate(k *prep, a Action, dead slotMask) bool {
+	if !dead.any() {
+		return false
+	}
 	t := s.fork()
 	defer s.unfork()
 	for b := dead; b.any(); b = b.rest() {
