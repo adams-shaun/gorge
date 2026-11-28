@@ -541,6 +541,7 @@ func run() int {
 			return 1
 		}
 		o := sweepOpts{features: *features, lead: *lead, surface: surfaceName, workers: *workers, out: *out, timeout: *gameLimit, absolute: *absolute, reach: reach, mulligans: *mulligans, seats: *seats, search: searchCfg, playInteractionRefused: *playInter}
+		dirac.PlayPastInitStall = *playInter // the kernel starts the inert table too, not a stall at decision 0
 		if *synth == "" && *firstPair == 0 && *pairs == oracle.SynthPairs && *seed == oracle.EvidenceSeed {
 			o.minGames = oracle.GateMinGames[*setName]
 			if sliced {
