@@ -339,10 +339,10 @@ func (s *State) czallFirstSeat(in *kop.Instr) uint8 {
 	return 0
 }
 
-// czallPend collects the library-bound cards of a two-zone sweep per owner
-// across both zones, so they are placed once in move order (gorge
-// libraryOrderPlacement: zone-major moves, then the rest), not
-// per zone, which would leave the second zone's cards on top.
+// czallPend collects a library-bound sweep's cards per owner, across both
+// zones of a two-zone sweep, so they are placed once at the sweep's tail in
+// move order (gorge libraryOrderPlacement: zone-major moves, then the rest),
+// not per zone or per owner, which would leave a later group on top too early.
 type czallPend struct {
 	list [MaxSeats][2 * MaxDeck]Obj
 	from [MaxSeats][2 * MaxDeck]kop.Zone

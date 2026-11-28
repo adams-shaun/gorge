@@ -2125,7 +2125,7 @@ func (s *State) execChangeZoneAll(k *prep, in *kop.Instr, resume bool) (done boo
 	var eb entBatch
 	stamp := s.ts
 	var rid sweepRiders           // MvEntryRiders (zone_sweepriders.go)
-	var pend czallPend            // a two-zone sweep into the library places once, in move order
+	var pend czallPend            // a library-bound sweep's groups, placed at the tail in move order
 	var owners czallShuffleOwners // CzShuffleOwners (Survive): the receiving libraries
 	owners.load(&s.g.pre)         // the parked prefix's libraries, in placement order
 	if mv&kop.MvEntryRiders != 0 && z == kop.ZoneBattlefield {
