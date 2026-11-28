@@ -563,7 +563,7 @@ func (e *Engine) drawStepTurnAction() bool {
 		// path (the kernel's answered draw -> Advance -> priorityRound), so the emit below must not grant it twice.
 		// A replacement choice's answer grants it through the mark
 		// (replacement_turndraw.go).
-		markTurnDrawChoice(e.pending, e.replChoices)
+		markTurnDrawChoice(e.pending, e.replChoices, e.legendBatch, e.choosing == chooseLegend)
 		return true
 	}
 	return false
@@ -1585,7 +1585,7 @@ func (e *Engine) handle(d *decision.Decision, in decision.Intent) {
 		if turnDrawPriorityDue(turnDraw, e.G.Over, e.pending) {
 			e.emit(events.Event{Kind: events.Priority, Player: e.G.Active})
 		} else if turnDraw && !e.G.Over {
-			markTurnDrawChoice(e.pending, e.replChoices)
+			markTurnDrawChoice(e.pending, e.replChoices, e.legendBatch, e.choosing == chooseLegend)
 		}
 	case decision.KChoose:
 		e.handleChoose(d, in)
@@ -1827,7 +1827,15 @@ func (e *Engine) handleChoose(d *decision.Decision, in decision.Intent) {
 		// further duplicate set, are the Submit tail's next checkStateBased
 		// pass; there is no drain to resume: the ask comes from the SBA pass,
 		// never from inside a resolution, so e.resume is necessarily nil here.
+		// A choice the draw step's turn draw parked also grants the step's
+		// priority (replacement_turndraw.go).
+		turnDraw := e.legendBatch != nil && e.legendBatch.turnDraw
 		e.legendAnswer(d, in)
+		if turnDrawPriorityDue(turnDraw, e.G.Over, e.pending) {
+			e.emit(events.Event{Kind: events.Priority, Player: e.G.Active})
+		} else if turnDraw && !e.G.Over {
+			markTurnDrawChoice(e.pending, e.replChoices, e.legendBatch, e.choosing == chooseLegend)
+		}
 	case chooseTokenReplace:
 		// The chosen-copy CreateToken replacement's election (engine/rules/
 		// replacement.go's poseChosenTokenReplacement park) was answered: the

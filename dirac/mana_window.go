@@ -4063,7 +4063,7 @@ func (s *State) manaStep(k *prep) bool {
 				s.reverseActivation(k, &saved, hostSl, sl, selfUntapped)
 				return true
 			}
-		case s.waterbendManualPay(k, e, &saved):
+		case s.waterbendManualPay(k, e, &saved, &cost):
 			if !s.waterbendAbilityPay(k, e, &cost, &saved, hostSl, sl, selfUntapped) {
 				return true
 			}

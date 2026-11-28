@@ -492,6 +492,7 @@ type legendBatch struct {
 	acts     []events.Event
 	counters []events.Event
 	before   *triggerSnapshot
+	turnDraw bool // parked by the draw step's turn-based draw: the answer grants the step's priority (replacement_turndraw.go)
 }
 
 // firstLegendGroup is the first duplicate set whose controller is still in the
