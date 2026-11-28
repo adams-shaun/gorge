@@ -416,11 +416,27 @@ func ObjectPhrase(part CostPart, defNoun string) string {
 		// creature", "this artifact"); only an explicit count > 1 needs the
 		// number in front of it.
 		if part.N != 1 && !part.Announced {
-			return count + part.Desc
+			return count + countedDesc(part.Desc)
 		}
 		return part.Desc
 	}
 	return count + SpecNoun(part.Spec, defNoun)
+}
+
+// countedDesc drops a singular determiner from an embedded description that a
+// count now leads: a folded Sac<X/Creature.Other/another creature> with X = 2
+// reads "2 other creature", not "2 another creature".
+func countedDesc(desc string) string {
+	lower := strings.ToLower(desc)
+	switch {
+	case strings.HasPrefix(lower, "another "):
+		return "other " + desc[len("another "):]
+	case strings.HasPrefix(lower, "an "):
+		return desc[len("an "):]
+	case strings.HasPrefix(lower, "a "):
+		return desc[len("a "):]
+	}
+	return desc
 }
 
 // SpecNoun derives a readable noun from a cost spec's leading type word
