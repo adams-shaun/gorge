@@ -162,3 +162,26 @@ func containsString(haystack []string, needle string) bool {
 	}
 	return false
 }
+
+// validateTablesBotPolicy checks -tables-bot-policy once -bot-policy is
+// resolved. Empty is -bot-policy, already checked. Otherwise it must be
+// registered and not read opponents' decklists (t1 may seat people, and
+// AddTable seats nobody beside such a policy), and under dirac it must be
+// one dirac can seat. AddTable checks the format and seat count per table.
+func (c config) validateTablesBotPolicy() error {
+	name := c.tablesBotPolicy
+	if name == "" {
+		return nil
+	}
+	entry, ok := bots.Lookup(name)
+	if !ok {
+		return fmt.Errorf("-tables-bot-policy: unknown bot policy %q (known: %s)", name, strings.Join(bots.Names(), ", "))
+	}
+	if entry.ReadsDecklists() {
+		return fmt.Errorf("-tables-bot-policy %q reads opponents' decklists", name)
+	}
+	if c.diracOn() && len(seatablePolicies([]string{name})) == 0 {
+		return fmt.Errorf("-tables-bot-policy %q searches, which dirac cannot seat", name)
+	}
+	return nil
+}

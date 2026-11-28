@@ -71,6 +71,18 @@ func TestK8sManifestArgs(t *testing.T) {
 		"site-name":            "master-edh.net",
 		"metrics":              "true",
 
+		// A vs-bot game defaults to the closed-list max^n search, guessing its
+		// opponents' lists from the image's own decks over five reused deals
+		// a decision (operator, 11-28). The always-on spectator tables and the
+		// draft events keep lethal-pressure: sixteen searching seats would
+		// queue every human's bot behind them on the pod's two cores.
+		"bot-policy":        "az-closed-maxn",
+		"pod-bot-decks":     "/app/decks",
+		"pod-bot-sims":      "64",
+		"pod-bot-worlds":    "5",
+		"tables-bot-policy": "lethal-pressure",
+		"events-bot-policy": "lethal-pressure",
+
 		// Bot tables prune old finished matches: without it the local pod kept
 		// 9.8 GB of them and ran out of its 2 GiB at startup (11-28).
 		"keep-matches": "200",

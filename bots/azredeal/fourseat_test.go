@@ -117,6 +117,13 @@ func watchThisGoroutine(t *testing.T, f func(azmcts.Diag)) {
 // playPod plays the pod game with az-redeal (Hosted() plus tune) at azSeat.
 func playPod(t *testing.T, gameSeed uint64, azSeat int, tune func(*azmcts.SeatConfig)) podRun {
 	t.Helper()
+	return playPodTurns(t, gameSeed, azSeat, tune, podMaxTurns)
+}
+
+// playPodTurns is playPod stopped after maxTurns game turns (a cost sample;
+// the outcome then reads stalled).
+func playPodTurns(t *testing.T, gameSeed uint64, azSeat int, tune func(*azmcts.SeatConfig), maxTurns int) podRun {
+	t.Helper()
 	reg := testutil.CorpusRegistry(t)
 	names, decks, commanders, err := testutil.CommanderAcceptanceDecks(reg)
 	if err != nil {
@@ -150,7 +157,7 @@ func playPod(t *testing.T, gameSeed uint64, azSeat int, tune func(*azmcts.SeatCo
 
 	var live *rules.Engine
 	run.cfg = cfg
-	out, e, err := bench.PlayGame(cfg, seats, podMaxTurns, podMaxIntents, bench.Hooks{
+	out, e, err := bench.PlayGame(cfg, seats, maxTurns, podMaxIntents, bench.Hooks{
 		EnvSeats: true, HonestRoot: true,
 		Setup: func(e *rules.Engine) { live = e },
 		Decision: func(i int, d *decision.Decision, _ decision.Intent, _ *botpolicy.Board) error {

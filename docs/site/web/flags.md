@@ -61,6 +61,7 @@ The table is generated from the flag set of the `cmd/gorged` binary; `TestFlagsD
 | `-perpetual` | `true` | start a new match when one ends |
 | `-pod-bot-decks` | none | enable the az-closed-maxn bot policy: the directory of deck JSON files (e.g. draftsim -decks-out) it guesses an opponent's list from. A closed-list max^n search for Commander pods of up to four seats, offered to tables, draft events (-events-bot-policy) and as a paired bot; it never reads an opponent's real list. Off when empty |
 | `-pod-bot-sims` | `64` | with -pod-bot-decks: simulations per searched decision of az-closed-maxn (>= 1) |
+| `-pod-bot-worlds` | `0` | with -pod-bot-decks: worlds dealt per searched decision of az-closed-maxn; simulation i walks world i mod N (>= 0; 0 deals a fresh world per simulation) |
 | `-pprof` | `false` | serve Go runtime profiles at /debug/pprof/ on the main listener; refused unless -addr is loopback, and anything proxied to that port can reach them (prefer -pprof-addr) |
 | `-pprof-addr` | none | serve Go runtime profiles at /debug/pprof/ on this separate loopback address (e.g. 127.0.0.1:6060), never on the main listener; a non-loopback address is refused. Empty is off |
 | `-prewarm` | `true` | prewarm the card-art cache for every card in every dealt deck at startup (disable with -prewarm=false) |
@@ -78,6 +79,7 @@ The table is generated from the flag set of the `cmd/gorged` binary; `TestFlagsD
 | `-site-name` | `gorge` | the name in the served page's title |
 | `-spectator` | `public` | spectator visibility: public (default, every hand hidden) or omniscient (every hand visible) |
 | `-tables` | `4` | number of tables |
+| `-tables-bot-policy` | none | bot policy of the numbered startup tables (-tables); empty uses -bot-policy. Must be registered and not read opponents' decklists |
 | `-trusted-proxy-header` | none | request header a trusted reverse proxy sets to the client's address (e.g. CF-Connecting-IP); the rate limiter keys on it. Empty keys on the connection's remote address. Set it only when every request arrives through that proxy |
 | `-vsbot` | `false` | arm the on-demand play-vs-bot flow (landing page seats a human against a bot via POST /api/games) |
 | `-vsbot-spectator` | `public` | spectator visibility of on-demand play-vs-bot tables: public or omniscient |

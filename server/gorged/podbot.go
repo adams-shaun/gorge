@@ -28,13 +28,20 @@ func (c config) enablePodBot(reg *cards.Registry) error {
 	if c.podBotSims < 1 {
 		return fmt.Errorf("-pod-bot-sims %d, want >= 1", c.podBotSims)
 	}
+	if c.podBotWorlds < 0 {
+		return fmt.Errorf("-pod-bot-worlds %d, want >= 0 (0 deals a fresh world per simulation)", c.podBotWorlds)
+	}
 	belief, err := loadBelief(reg, c.podBotDecks, "", "-pod-bot-decks", "-pod-bot-decks")
 	if err != nil {
 		return err
 	}
-	if err := azredeal.EnableClosedMaxN(belief, c.podBotSims); err != nil {
+	if err := azredeal.EnableClosedMaxNWorlds(belief, c.podBotSims, c.podBotWorlds); err != nil {
 		return fmt.Errorf("-pod-bot-decks: %w", err)
 	}
-	log.Printf("bot policy %s: %d simulations a decision, guessing opponents' lists from %s", azredeal.PolicyClosedMaxN, c.podBotSims, c.podBotDecks)
+	deals := "a fresh deal per simulation"
+	if c.podBotWorlds > 0 {
+		deals = fmt.Sprintf("%d deals", c.podBotWorlds)
+	}
+	log.Printf("bot policy %s: %d simulations a decision over %s, guessing opponents' lists from %s", azredeal.PolicyClosedMaxN, c.podBotSims, deals, c.podBotDecks)
 	return nil
 }
