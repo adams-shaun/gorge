@@ -490,3 +490,11 @@ func (s *State) restrFreeTapColour(k *prep, sl Slot, col int) bool {
 	}
 	return s.filtRestrMask(k, sl)&(1<<uint(col)) != 0
 }
+
+// madnessFiltDefers: a filter of f leaves gorge's census unable to prove the
+// madness cast unpayable, so the cast is priced on the potential bound
+// (madnessCastable): a hybrid fee (filtHybIn) or a repeatable fee-only one
+// (filtRepeatIn), neither of which the census relaxes.
+func (s *State) madnessFiltDefers(k *prep, f slotMask) bool {
+	return s.filtHybIn(k, f) || s.filtRepeatIn(k, f)
+}
