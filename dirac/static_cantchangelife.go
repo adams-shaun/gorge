@@ -4,7 +4,7 @@ import "github.com/adams-shaun/gorge/dirac/kop"
 
 // StatCantChangeLife: "your life total can't change" (CR 119.7, 119.8;
 // Teferi's Protection's emblem, kgen lower_effectcantchangelife.go). It binds
-// its controller (kop.StBanYou), the opponents (StBanOpp) or every player. While
+// its controller (kop.StRaiseYou on this kind), the opponents (StBanOpp) or every player. While
 // it functions:
 //
 //   - no life is gained: playerBanned reads it as a StatCantGainLife ban
@@ -40,7 +40,7 @@ func (s *State) lifeLocked(k *prep, p uint8) bool {
 	s.eachStatic(k, func(st statSrc) bool {
 		if st.a.Kind == kop.AbStatic && st.a.Static.Kind == kop.StatCantChangeLife &&
 			(st.a.Static.StFlags&kop.StBanOpp == 0 || st.ctrl != p) &&
-			(st.a.Static.StFlags&kop.StBanYou == 0 || st.ctrl == p) &&
+			(st.a.Static.StFlags&kop.StRaiseYou == 0 || st.ctrl == p) &&
 			s.statCond(k, st) {
 			hit = true
 			return false

@@ -45,7 +45,7 @@ func init() {
 			if fl != "BanYou" {
 				return nil, fmt.Errorf("CantChangeLife flag %q", fl)
 			}
-			st.StFlags |= kop.StBanYou
+			st.StFlags |= kop.StRaiseYou // read as "binds only its controller" (static_cantchangelife.go)
 		}
 		return nil, nil
 	})
