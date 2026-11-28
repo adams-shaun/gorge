@@ -288,13 +288,16 @@ done
 if [ -n "$dirac_changed" ]; then
 	echo "== 5 instructions (perf stat instructions:u, GOGC=off, (N500k-N100k)/400000; core $INSTR_CORE)"
 	# perf stat exits with the bench's status: a bench that panics part-way prints nothing, never a
-	# truncated count.
+	# truncated count. The run must also print the bench's result line (stdout, kept apart from perf's
+	# rows on stderr): a renamed or dropped bench matches nothing and exits 0, leaving only the
+	# process start-up counted.
 	instr() {
 		local out rc
-		out=$(cd "$2" && GOGC=off GOMEMLIMIT=3GiB GOMAXPROCS=1 taskset -c "$INSTR_CORE" perf stat -x, -e instructions:u "$1" -test.run XXX -test.bench "^$3\$" -test.benchtime "${4}x" 2>&1 >/dev/null)
+		out=$(cd "$2" && GOGC=off GOMEMLIMIT=3GiB GOMAXPROCS=1 taskset -c "$INSTR_CORE" perf stat -x, -e instructions:u "$1" -test.run XXX -test.bench "^$3\$" -test.benchtime "${4}x" 2>&1 >"$S/instr.out")
 		rc=$?
 		[ "$rc" -eq 0 ] || return 0
 		grep -qE '^(panic:|fatal error:|--- FAIL|FAIL)' <<<"$out" && return 0
+		grep -qE "^$3(-[0-9]+)?[[:space:]]+[0-9]+[[:space:]]" "$S/instr.out" || return 0
 		awk -F, '$3 ~ /^instructions/ && $1 ~ /^[0-9]+$/ {print $1}' <<<"$out"
 	}
 	per_op() {
