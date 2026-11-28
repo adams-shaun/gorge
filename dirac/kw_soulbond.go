@@ -109,6 +109,10 @@ func (s *State) pairControlChanged(sl Slot) { s.pairClear(sl) }
 // pairSBA ends the pairing of each paired permanent that is no longer a
 // creature (CR 702.95e; gorge unpairNoncreatures). A phased-out permanent is
 // not on the kernel's battlefield mask and keeps its pairing, as in gorge.
+// The unpair is a performed action of the pass (gorge's batch holds its Pair
+// event), so it touches the permanent: in a cleanup step it gives the active
+// player priority and the step repeats (CR 514.3a-b), as when an animated
+// land's "until end of turn" ends while it is paired.
 func (s *State) pairSBA(k *prep) {
 	if coldPair.of(s) == nil {
 		return
@@ -117,6 +121,7 @@ func (s *State) pairSBA(k *prep) {
 		sl := m.first()
 		if s.pairOf(sl) != NoObj && !s.isCreature(k, sl) {
 			s.pairClear(sl)
+			s.touchSl(sl)
 		}
 	}
 }
