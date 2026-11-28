@@ -1,0 +1,19 @@
+# DB$ Clone whose becomer is a land source (CR 707.2, 613.2a): Shore Leave
+# Planet beside creatures to copy (one legendary, artifact creatures),
+# artifacts, removal and basics (dirac/oracle/clonesource_lockstep_test.go)
+Shore Leave Planet
+Ornithopter
+Bottle Gnomes
+Juggernaut
+Mind Stone
+Isamaru, Hound of Konda
+Grizzly Bears
+Serra Angel
+Llanowar Elves
+Doom Blade
+Shock
+Island
+Swamp
+Mountain
+Forest
+Plains
