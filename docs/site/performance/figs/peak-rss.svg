@@ -12,15 +12,15 @@
 </g>
 <text x="177.0" y="61.0" text-anchor="start">15.7</text>
 <text x="112.0" y="87.0" text-anchor="end">gorge</text>
-<g><title>gorge: peak RSS 116-124 MB over its rows</title><rect class="s1" x="120.0" y="74.0" width="284.4" height="18" rx="2" style="stroke:none"/>
-<line class="mz-axis" x1="396.9" y1="83.0" x2="404.4" y2="83.0" style="stroke-width:2"/><line class="mz-axis" x1="404.4" y1="77.0" x2="404.4" y2="89.0"/>
+<g><title>gorge: peak RSS 120-128 MB over its rows</title><rect class="s1" x="120.0" y="74.0" width="287.1" height="18" rx="2" style="stroke:none"/>
+<line class="mz-axis" x1="400.7" y1="83.0" x2="408.0" y2="83.0" style="stroke-width:2"/><line class="mz-axis" x1="408.0" y1="77.0" x2="408.0" y2="89.0"/>
 </g>
-<text x="410.4" y="87.0" text-anchor="start">124</text>
+<text x="414.0" y="87.0" text-anchor="start">127</text>
 <text x="112.0" y="113.0" text-anchor="end">dirac</text>
-<g><title>dirac: peak RSS 137-141 MB over its rows</title><rect class="s3" x="120.0" y="100.0" width="296.5" height="18" rx="2" style="stroke:none"/>
-<line class="mz-axis" x1="415.7" y1="109.0" x2="418.9" y2="109.0" style="stroke-width:2"/><line class="mz-axis" x1="418.9" y1="103.0" x2="418.9" y2="115.0"/>
+<g><title>dirac: peak RSS 139-141 MB over its rows</title><rect class="s3" x="120.0" y="100.0" width="298.1" height="18" rx="2" style="stroke:none"/>
+<line class="mz-axis" x1="417.3" y1="109.0" x2="418.9" y2="109.0" style="stroke-width:2"/><line class="mz-axis" x1="418.9" y1="103.0" x2="418.9" y2="115.0"/>
 </g>
-<text x="424.9" y="113.0" text-anchor="start">138</text>
+<text x="424.9" y="113.0" text-anchor="start">140</text>
 <text x="112.0" y="139.0" text-anchor="end">Forge</text>
 <g><title>Forge: peak RSS 606-606 MB over its rows</title><rect class="c4" x="120.0" y="126.0" width="463.6" height="18" rx="2" style="stroke:none"/>
 <line class="mz-axis" x1="583.6" y1="135.0" x2="583.6" y2="135.0" style="stroke-width:2"/><line class="mz-axis" x1="583.6" y1="129.0" x2="583.6" y2="141.0"/>
