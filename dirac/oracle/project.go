@@ -661,7 +661,7 @@ func grantedTriggerAt(m *Matchup, g *state.Game, o *state.Object, ab uint8) bool
 	if n := rootTriggerCount(g, o); n >= 0 && int(ab&0x7F) < n {
 		return false // printed on the copy basis's face: a copiable value, the kernel lists it under the copied card
 	}
-	if printsTriggersOf(m, o.Face()) {
+	if !copyRenamed(g, o) && printsTriggersOf(m, o.Face()) { // clonename_root.go
 		return false // a plain copy of a card that prints its triggers (Mirror Image as Herald of the Host): the kernel lists them under the copied card
 	}
 	return grantedTriggerOf(g, o, ab) || copyGrantedTriggerAt(m, o, int(ab&0x7F))

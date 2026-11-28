@@ -27,7 +27,11 @@ func rootTriggerCount(g *state.Game, o *state.Object) int {
 	if !ok {
 		return -1
 	}
-	return len(g.NameUniverse.Card(ord).Faces[fi].Triggers)
+	pf := g.NameUniverse.Card(ord).Faces[fi]
+	if n, ok := renamedRootTriggerCount(g, o.Face(), pf); ok {
+		return n
+	}
+	return len(pf.Triggers)
 }
 
 // cloneKeptTriggerOf reports whether trigger i of o's face is one a Clone's

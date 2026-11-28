@@ -446,7 +446,7 @@ func (s *State) walkName(k *prep, sl Slot) (CardID, bool) {
 	var fx [maxLfx]lfx
 	var nf int
 	c := s.charsFx(k, sl, upTo4, &fx, &nf)
-	nc := uint16(0)
+	nc := s.copyExcName(k, sl) // layer 1: a copy's name exception (copy_excname.go)
 	for i := 0; i < nf; i++ {
 		e := &fx[i]
 		if e.o == nil || e.o.NameCard == 0 {
