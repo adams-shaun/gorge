@@ -97,7 +97,7 @@ func (s *State) shockOptions(k *prep, d *Decision) {
 	n := s.shockCardAmount(k, s.shockCard())
 	d.Sub = ChGenPayMode
 	d.add(MakeAction(AkChoose, 0, 0, 0)) // decline
-	if n > 0 && (DebugShockFree || int(s.pl[d.Player].life) >= n) {
+	if n > 0 && (DebugShockFree || s.payLife(k, d.Player) >= n) {
 		d.add(MakeAction(AkChoose, 0, 0, 1)) // pay N life
 	}
 }
@@ -127,7 +127,7 @@ func (s *State) shockAt(k *prep, sl Slot, c CardID, ab uint8, in *kop.Instr, pc 
 	if s.g.pre.state == 2 && s.g.pre.kind == akPayLife && s.g.pre.obj == s.perms[sl].obj {
 		paid := s.g.pre.val == 1
 		s.g.pre.state = 0
-		if paid && (DebugShockFree || int(s.pl[ctrl].life) >= n) {
+		if paid && (DebugShockFree || s.payLife(k, ctrl) >= n) {
 			s.loseLife(k, ctrl, n) // the payment: lifeLost and its triggers (CR 118.3)
 			return shockApply, skip
 		}
@@ -195,7 +195,7 @@ func (s *State) shockAnswer(k *prep, ask askRec, a Action) {
 	skip := int(in.C>>4) & 0x7ff
 	next := pc + 1
 	ctrl := s.perms[ask.sl].ctrl
-	if a.Mode() == 1 && n > 0 && (DebugShockFree || int(s.pl[ctrl].life) >= n) {
+	if a.Mode() == 1 && n > 0 && (DebugShockFree || s.payLife(k, ctrl) >= n) {
 		s.loseLife(k, ctrl, n)
 		next += skip
 	} else if ask.ts&askUntapWins != 0 {

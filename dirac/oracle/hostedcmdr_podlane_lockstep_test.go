@@ -31,6 +31,13 @@ var hostedCmdrPodLaneRepros = []struct {
 	// goes to the graveyard in the next state-based check, after that check's
 	// commander-zone ask, not in the check that makes the loss.
 	{"curse_on_a_player_lost_this_pass_waits_for_the_next_four_seat_pod", 2596},
+	// CR 601.2g, 602.2b, 117.1a: Swiftfoot Boots' equip and Ghalta under
+	// Manabarbs (lands Taps-deferred) with Valgavoth out. The prefix search's
+	// pass resolves a Manabarbs trigger and Valgavoth's life-loss trigger
+	// takes its place: the stack, pool and tapped lands match the node before
+	// the pass, so a visited key without the payer's life cut the line and
+	// gorge left both plays unoffered; the kernel's pain units listed them.
+	{"taps_deferred_prefix_keys_payer_life_four_seat_pod", 1762},
 }
 
 func TestHostedCmdrPodLaneLockstep(t *testing.T) {

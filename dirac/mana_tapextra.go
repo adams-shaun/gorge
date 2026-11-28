@@ -1557,6 +1557,14 @@ func (s *State) gatedExtraSources(k *prep, p uint8) slotMask {
 			if !s.matchPermGen(k, a.Filter, sl, st.ctrl, st.sl, layerFull) {
 				return true
 			}
+			// The gate holds only while the condition does (addGatedExtra):
+			// Rikala's extra is live at three tide counters only, so below
+			// three the Island is no gap and adding it would reorder the
+			// payment plan beside a gate that adds nothing (the repro's
+			// regenerate taps Orzhova on both engines on main).
+			if a.Cond2 != 0 && !s.condEval(k, a.Cond2, evalCtx{src: s.perms[st.sl].obj, srcSl: st.sl, ctrl: st.ctrl}) {
+				return true
+			}
 			found = true
 			return false // stop at the first extra the tap brings
 		})

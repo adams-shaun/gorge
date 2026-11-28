@@ -28,5 +28,9 @@ func potentialSubCounterBounded(pp potentialPricer, py pay.Engine, p state.Playe
 	if bound < 0 {
 		bound = 0
 	}
-	return pay.ManaAbilityWithSubX(ma, bound), true
+	var svars map[string]string
+	if o := py.Game().Obj(id); o != nil && o.Face() != nil {
+		svars = o.Face().SVars
+	}
+	return pay.ManaAbilityWithSubX(py, id, p, ma, bound, svars), true
 }

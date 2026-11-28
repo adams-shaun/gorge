@@ -73,7 +73,7 @@ func (k *prep) deferAb(c CardID) *kop.Ability {
 // payable at the life total or less (CR 119.4).
 func (s *State) deferLifeOK(k *prep, p uint8, sl Slot) bool {
 	a := k.deferAb(s.cardAt(sl))
-	return a == nil || a.Cost.Flags&kop.CostPayLife == 0 || int(s.pl[SeatIx(p)].life) >= lifeCostOwed(&a.Cost)
+	return a == nil || a.Cost.Flags&kop.CostPayLife == 0 || s.payLife(k, SeatIx(p)) >= lifeCostOwed(&a.Cost)
 }
 
 // deferLifeSurvives: the deferred source at sl can pay its life cost and leave
@@ -83,7 +83,7 @@ func (s *State) deferLifeOK(k *prep, p uint8, sl Slot) bool {
 // gap), while the mana window keeps deferLifeOK (a payment to 0 is payable).
 func (s *State) deferLifeSurvives(k *prep, p uint8, sl Slot) bool {
 	a := k.deferAb(s.cardAt(sl))
-	return a == nil || a.Cost.Flags&kop.CostPayLife == 0 || int(s.pl[SeatIx(p)].life) > lifeCostOwed(&a.Cost)
+	return a == nil || a.Cost.Flags&kop.CostPayLife == 0 || s.payLife(k, SeatIx(p)) > lifeCostOwed(&a.Cost)
 }
 
 // floatDeferred adds the deferred source sl's mana to p's pool and remembers

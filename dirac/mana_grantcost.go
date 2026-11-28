@@ -475,9 +475,9 @@ func grantCostLife(pc *pcard) uint8 {
 // grantCostPayable: p can pay pc's life now (CR 119.4: life at least N; no
 // life to pay is always payable, so a player at 0 or less life under Herald
 // of Eternal Dawn still taps a granted source that costs none).
-func (s *State) grantCostPayable(p uint8, pc *pcard) bool {
+func (s *State) grantCostPayable(k *prep, p uint8, pc *pcard) bool {
 	n := grantCostLife(pc)
-	return n == 0 || int(s.pl[SeatIx(p)].life) >= int(n)
+	return n == 0 || s.payLife(k, SeatIx(p)) >= int(n)
 }
 
 // grantAlts counts the granted abilities of sl a "choose a mana ability" ask
@@ -485,7 +485,7 @@ func (s *State) grantCostPayable(p uint8, pc *pcard) bool {
 func (s *State) grantAlts(k *prep, p uint8, sl Slot, gi *[maxGrants]int16, ng int) int {
 	n := 0
 	for i := 0; i < ng; i++ {
-		if s.grantCostPayable(p, s.grantView(k.gen, gi[i], sl)) {
+		if s.grantCostPayable(k, p, s.grantView(k.gen, gi[i], sl)) {
 			n++
 		}
 	}
@@ -671,7 +671,7 @@ func (s *State) grantCostApply(k *prep, p uint8, st *grantStep) {
 // pay (CR 119.4), else &noManaPC.
 func (s *State) windowPayableGrant(k *prep, sl Slot, gi *[maxGrants]int16, n int) *pcard {
 	for i := 0; i < n; i++ {
-		if g := s.grantView(k.gen, gi[i], sl); s.grantCostPayable(s.perms[sl].ctrl, g) {
+		if g := s.grantView(k.gen, gi[i], sl); s.grantCostPayable(k, s.perms[sl].ctrl, g) {
 			return g
 		}
 	}
@@ -692,7 +692,7 @@ func (s *State) windowGrantYield(k *prep, sl Slot, pc *pcard, col int) uint8 {
 	d := s.payDescNow(NoObj)
 	n := s.grantsAdmitted(k, sl, &gi, s.grantIdxs(k, sl, &gi), &d)
 	for i := 0; i < n; i++ {
-		if g := s.grantView(k.gen, gi[i], sl); s.srcMaskAt(g, sl)&(1<<col) != 0 && s.grantCostPayable(s.perms[sl].ctrl, g) {
+		if g := s.grantView(k.gen, gi[i], sl); s.srcMaskAt(g, sl)&(1<<col) != 0 && s.grantCostPayable(k, s.perms[sl].ctrl, g) {
 			return g.manaN
 		}
 	}
@@ -718,7 +718,7 @@ func (s *State) windowGrantAnswer(k *prep, sl Slot, col int, pc *pcard) *pcard {
 		if n = s.grantsAdmitted(k, sl, &gi, n, &d); n > 0 {
 			for i := 0; i < n; i++ {
 				g := s.grantView(k.gen, gi[i], sl)
-				if s.srcMaskAt(g, sl)&(1<<uint(col)) != 0 && s.grantCostPayable(s.perms[sl].ctrl, g) {
+				if s.srcMaskAt(g, sl)&(1<<uint(col)) != 0 && s.grantCostPayable(k, s.perms[sl].ctrl, g) {
 					return g
 				}
 			}
@@ -743,7 +743,7 @@ func (s *State) windowGrantLife(k *prep, sl Slot, pc *pcard, col int) uint8 {
 	least, found := uint8(0), false
 	for i, n := 0, s.grantIdxs(k, sl, &gi); i < n; i++ {
 		g := s.grantView(k.gen, gi[i], sl)
-		if s.srcMaskAt(g, sl)&(1<<col) == 0 || !s.grantCostPayable(s.perms[sl].ctrl, g) {
+		if s.srcMaskAt(g, sl)&(1<<col) == 0 || !s.grantCostPayable(k, s.perms[sl].ctrl, g) {
 			continue
 		}
 		if l := grantCostLife(g); !found || l < least {

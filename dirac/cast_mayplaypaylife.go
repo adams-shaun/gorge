@@ -57,7 +57,7 @@ func (s *State) payLifeOfferable(k *prep, p uint8, o Obj) bool {
 	if ac := spellAddCost(k, c); ac.Flags&kop.CostPayLife != 0 {
 		own = lifeCostOwed(ac)
 	}
-	return payLifeOwed(k, c)+own <= int(s.pl[p].life)
+	return payLifeOwed(k, c)+own <= s.payLife(k, p)
 }
 
 // payMayPlayLife pays the cast being built's mana value in life.

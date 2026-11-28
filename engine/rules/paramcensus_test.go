@@ -1580,6 +1580,13 @@ var effectStaticLineReaders = map[string]string{
 // each entry is "pkg:func:param" with its justification. Anything not listed
 // here AND not called with a `.Params`/alias argument fails the rot guard.
 var stringMapParams = map[string]string{
+	// engine/rules/pay/manacostsubcounter.go ManaAbilityWithSubX: svars is the
+	// activation's face SVar table, read by the NAME an Amount$ spells (Kyren
+	// Toy's Amount$ Y -> SVar$X/Plus.1 -> Count$xPaid) -- an SVar-body lookup,
+	// not a card Params map.
+	"rules:manaAmountFromPaidX:svars":  "SVars table lookup by an Amount$ name, not a card Params map",
+	"rules:manaChainWithAmountX:svars": "SVars table lookup by an Amount$ name, not a card Params map",
+	"rules:svarReadsXPaid:svars":       "SVars table lookup along an Amount$ SVar$ chain, not a card Params map",
 	// engine/rules/raise_cost_extra.go resolveRaiseCostText / raiseAnnounceName:
 	// svars is the RaiseCost static's source-face SVar table, read by the
 	// NAME a Cost$ token's count field spells (Sac<X/...>'s X, the March

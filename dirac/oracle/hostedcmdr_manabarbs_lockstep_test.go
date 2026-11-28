@@ -31,6 +31,10 @@ var manabarbsPods = []struct {
 }{
 	{"taps_deferred_turn_up_planner_first_tier_four_seat_pod", 1756, "Arcane Signet"},
 	{"taps_deferred_filter_prefix_stops_at_plain_planner_four_seat_pod", 1250, "Exotic Orchard"},
+	// Cavern of Souls' plain {C} keeps it a gap of Grim Tutor's prefix (gorge's
+	// scriptSpendableGaps reads every ability; the restricted one cannot pay a
+	// sorcery, CR 106.6): pod 5 of the 400-pod full-surface run, seed 4599576931449550808.
+	{"taps_deferred_prefix_keeps_restricted_any_source_plain_gap_four_seat_pod", 1014, "Cavern of Souls"},
 }
 
 func TestHostedCmdrManabarbsLockstep(t *testing.T) {

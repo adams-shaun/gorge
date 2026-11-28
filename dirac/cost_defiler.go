@@ -115,7 +115,7 @@ func (s *State) defilerOptions(k *prep, d *Decision) bool {
 		v := vs[b.defN]
 		b.defN++
 		if (s.buildCost(k).Pips[v.col] == 0 && !DebugDefilerNoPipGate) ||
-			int(s.pl[e.ctrl].life) < s.defilerOwnLife(k)+int(b.defLife)+int(v.life) {
+			s.payLife(k, e.ctrl) < s.defilerOwnLife(k)+int(b.defLife)+int(v.life) {
 			continue
 		}
 		b.defPend, b.defCol, b.defAsk = true, v.col, v.life
@@ -194,7 +194,7 @@ func (s *State) defilerOfferCost(k *prep, p uint8, c CardID, o Obj, raw *kop.Man
 	if n == 0 {
 		return priced, false
 	}
-	budget := int(s.pl[p].life) - own
+	budget := s.payLife(k, p) - own
 	left := raw.Pips
 	took := false
 	for _, v := range vs[:n] {

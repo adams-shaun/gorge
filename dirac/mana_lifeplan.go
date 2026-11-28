@@ -21,7 +21,7 @@ const availLife uint16 = 512
 // may spend together: each one's cost counted against the payer's life, the
 // plan's sum staying below it.
 func (s *State) availLifeGaps(k *prep, p uint8, a *avail) {
-	life := int(s.pl[SeatIx(p)].life)
+	life := s.payLife(k, SeatIx(p))
 	pain := 0
 	for b := s.lifeGapMask(k, p); b.any(); b = b.rest() {
 		sl := b.first()

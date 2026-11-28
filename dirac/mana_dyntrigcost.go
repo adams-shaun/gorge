@@ -146,7 +146,7 @@ func (s *State) dynSourceAdmits(k *prep, p uint8, sl Slot, j int, a *kop.Ability
 	if a.Cost.Flags&kop.CostOncePerGame != 0 && s.onceBlocked(k, sl, a) {
 		return false
 	}
-	if a.Cost.Flags&kop.CostPayLife != 0 && int(s.pl[SeatIx(p)].life) < lifeCostOwed(&a.Cost) {
+	if a.Cost.Flags&kop.CostPayLife != 0 && s.payLife(k, SeatIx(p)) < lifeCostOwed(&a.Cost) {
 		return false
 	}
 	if k.gen.anyCantAct && s.actForbidden(k, sl, true) {
