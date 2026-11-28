@@ -68,7 +68,7 @@ func (s *State) caMask(k *prep, sl Slot) kop.ColorMask {
 // The once-each-turn bit is CostOncePerTurn (perm.actUsed, caTap sets it).
 func (s *State) caGapLive(k *prep, p uint8, sl Slot, a *kop.Ability) bool {
 	pm := &s.perms[sl]
-	if s.pickedForMana(pm.obj) || s.genLost(k, sl) || s.unlessCensusSkips(a) ||
+	if s.pickedForMana(pm.obj) || s.genLost(k, sl) ||
 		k.gen.anyCantAct && s.actForbidden(k, sl, true) {
 		return false
 	}

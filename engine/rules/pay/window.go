@@ -104,6 +104,12 @@ type WindowAlt struct {
 	// must not follow this alternative with a no-tap sacrifice Extra
 	// (cast_window.go's castWindowTryAlternative).
 	SelfSac bool
+	// Orig is the compiled ability a colour-pinned Ma was copied from, set
+	// only where the copy must keep its activation-limit identity (the
+	// unless census's once-each-turn arm, turnLimitedManaAlts): resolving Ma
+	// against Orig records the activation the limit counts. nil: Ma is the
+	// identity.
+	Orig *cards.SA
 }
 
 // Fee is the alt's activation fee as one mana count, generic and coloured.
