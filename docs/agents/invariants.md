@@ -290,7 +290,8 @@ and BLB slices, the size bar, allocations and instructions per transition),
 `TestStateSize`. The whole of `dirac/oracle` runs about every 2 hours on `main`
 ([`oracle.yml`](../../.github/workflows/oracle.yml)). A rule-cited gorge change
 that breaks lockstep is refused, not reverted: `scripts/refuse-on-red.sh` (run by
-`scripts/pr-precheck.sh`) writes the refusals before the push, and the oracle
+`scripts/pr-precheck.sh`) reports the refusals before the push (it commits them
+only under `REFUSE_ON_RED=apply`), and the oracle
 workflow's bisect opens a refusal pull request first
 (`scripts/oracle-refuse-instead.sh`), falling back to a revert only when the
 refusals do not turn the failing tests green.
