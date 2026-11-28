@@ -1,7 +1,6 @@
 package kgen
 
 import (
-	"github.com/adams-shaun/gorge/dirac/kop"
 	"github.com/adams-shaun/gorge/engine/cards"
 	"strings"
 )
@@ -169,7 +168,7 @@ func (lc *lowerCtx) copySpell(ps *params) error {
 		return lc.copyStackValid(ps, strings.TrimSpace(spec))
 	}
 	tr := lc.ab.Trigger
-	if tr != nil && tr.Event == "AbilityCast" && ps.str("Defined") == "TriggeredSpellAbility" && tr.AbClass == kop.TrigAbCastAny {
+	if tr != nil && tr.Event == "AbilityCast" && ps.str("Defined") == "TriggeredSpellAbility" {
 		return lc.copyTriggeringAbility(ps)
 	}
 	if tr == nil || tr.Event != "SpellCast" || ps.str("Defined") != "TriggeredSpellAbility" {
