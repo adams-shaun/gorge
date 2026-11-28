@@ -278,3 +278,81 @@ def test_the_gate_runs_on_main_pushes_only():
     assert "mergify" not in on and "pull_request" not in on
     assert "schedule:" in on  # the floor
     assert re.search(r"^concurrency:\n  group: queue-precheck\n  cancel-in-progress: false$", wf, re.M)
+
+
+def test_a_previously_failed_pr_is_rechecked_and_can_earn_a_success():
+    # 11-28 #6204: dequeued 22:06Z, `@mergifyio requeue` at 22:14:16Z, then Mergify `waiting` forever because its
+    # queue-precheck FAILURE was frozen for the head. A later run must merge it like any other PR; a green merge is a
+    # success, never an assertion that main is now green.
+    failed = {"queue-precheck": ("FAILURE", "2026-11-28T22:06:00Z")}
+    prs = [pr(6204, head="pr/agent-20261128T134213Z-ebf5a538", extra=failed)]
+    assert qp.queued(prs, REPO) == []                       # not in the healthy queue...
+    retry = qp.retryable(prs, REPO)                         # ...but re-checked on the next run
+    assert [p["number"] for p in retry] == [6204]
+    merged = qp.merge_queue([], 0, retry, lambda p: True)   # a real merge of its head onto the main of now
+    assert [p["number"] for p in merged] == [6204]
+    assert [(p["number"], s) for p, s, _ in qp.statuses(merged, {}, [], "abcd1234", red=False)] == [(6204, "success")]
+
+
+def test_a_previously_failed_pr_that_still_breaks_an_item_keeps_its_failure():
+    failed = {"queue-precheck": ("FAILURE", "2026-11-28T22:06:00Z")}
+    retry = qp.retryable([pr(6204, extra=failed)], REPO)
+    merged = qp.merge_queue([], 0, retry, lambda p: True)
+    item = ("test", "./dirac/oracle", "TestReproManifest1")
+    blame = qp.attribute([item], merged, lambda items: [], lambda k, items: items)
+    assert blame == {6204: [item]}
+    # the failure is posted afresh, so its age reflects this re-check rather than a stale earlier run
+    assert [(p["number"], s) for p, s, _ in qp.statuses(merged, blame, [], "abcd1234", red=True)] == [(6204, "failure")]
+
+
+def test_retries_are_bounded_and_merge_after_the_healthy_queue():
+    failed = {"queue-precheck": ("FAILURE", "2026-11-28T22:06:00Z")}
+    stale = [pr(n, extra=failed) for n in range(100, 130)]  # far more than one run may re-check
+    retry = qp.retryable(stale, REPO)
+    assert 0 < qp.RETRY_N < len(stale) and len(retry) == qp.RETRY_N
+    healthy = qp.queued([pr(1), pr(2)], REPO)
+    order = qp.head_order([], healthy, 20)
+    calls = []
+    merged = qp.merge_queue(order, 2, retry, lambda p: calls.append(p["number"]) or True)
+    assert calls[:2] == [1, 2]                              # the healthy queue first and unaltered
+    assert calls[2:] == [p["number"] for p in retry]        # then the bounded stale set
+    assert [p["number"] for p in merged] == [1, 2] + [p["number"] for p in retry]
+
+
+def test_a_run_with_no_previously_failed_pr_is_unchanged():
+    passed = {"queue-precheck": ("SUCCESS", "2026-11-21T10:00:00Z")}
+    prs = [pr(1, extra=passed), pr(2)]
+    assert qp.retryable(prs, REPO) == []
+    est = qp.queued(prs, REPO)
+    assert [p["number"] for p in est] == [1, 2]
+    merged = qp.merge_queue(qp.head_order([], est, 20), 2, [], lambda p: True)
+    assert [p["number"] for p in merged] == [1, 2]
+    assert [s for _, s, _ in qp.statuses(merged, {}, [], "abcd1234", red=False)] == ["success", "success"]
+
+
+def test_retryable_is_queueable_failed_prs_only_stalest_first():
+    def fail_at(at):
+        return {"queue-precheck": ("FAILURE", at)}
+    ok = {"queue-precheck": ("SUCCESS", "2026-11-28T22:00:00Z")}
+    conflict = pr(4, extra=fail_at("2026-11-28T22:00:00Z"))
+    conflict["mergeable"] = "CONFLICTING"
+    prs = [pr(1, draft=True, extra=fail_at("2026-11-28T22:00:00Z")),
+           pr(2, repo="fork/gorge", extra=fail_at("2026-11-28T22:00:00Z")),
+           pr(3, fast=("FAILURE", "x"), extra=fail_at("2026-11-28T22:00:00Z")),
+           conflict,
+           pr(5, head="mergify/merge-queue/a", extra=fail_at("2026-11-28T22:00:00Z")),
+           pr(6, extra=ok),
+           pr(7, extra=fail_at("2026-11-28T22:10:00Z")),
+           pr(8, extra={"queue-precheck": ("ERROR", "2026-11-28T21:00:00Z")})]
+    # only queueable FAILURE/ERROR PRs, oldest status first so a PR that keeps failing rotates to the back:
+    assert [p["number"] for p in qp.retryable(prs, REPO)] == [8, 7]
+
+
+def test_an_unattributable_red_still_clears_nobody():
+    # a rule this change must not weaken: a red that cannot be re-run against a prefix (a go test timeout, a panic, a
+    # dead binary) posts no success, so no PR is waiting on a lie. A named culprit is still failed.
+    merged = [pr(1), pr(2)]
+    build = [("build", "./dirac/oracle", "")]
+    assert qp.statuses(merged, {}, build, "abcd1234", red=True) == []
+    got = qp.statuses(merged, {2: [("test", "./x", "TestY")]}, build, "abcd1234", red=True)
+    assert [(p["number"], s) for p, s, _ in got] == [(2, "failure")]
