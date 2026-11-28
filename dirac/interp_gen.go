@@ -2125,8 +2125,9 @@ func (s *State) execChangeZoneAll(k *prep, in *kop.Instr, resume bool) (done boo
 	var eb entBatch
 	stamp := s.ts
 	var rid sweepRiders           // MvEntryRiders (zone_sweepriders.go)
-	var pend czallPend            // a two-zone sweep into the library places once, in move order
+	var pend czallPend            // a library-bound sweep's groups, placed at the tail in move order
 	var owners czallShuffleOwners // CzShuffleOwners (Survive): the receiving libraries
+	owners.load(&s.g.pre)         // the parked prefix's libraries, in placement order
 	if mv&kop.MvEntryRiders != 0 && z == kop.ZoneBattlefield {
 		rid = s.sweepRidersOf(k, in)
 	}
@@ -2255,18 +2256,19 @@ func (s *State) execChangeZoneAll(k *prep, in *kop.Instr, resume bool) (done boo
 					// The detached library-bound cards before the commander
 					// stay in their destination library across the answer; the
 					// re-run cannot recover them from the source zone. Place
-					// them now (gorge moved them before the ask) and carry the
-					// per-owner prefix so the re-run keeps move order.
+					// every pending group now (gorge moved them before the ask)
+					// and carry the per-owner prefix so the re-run keeps move
+					// order. A group placed before the park is still at the
+					// bottom, as gorge's move leaves it.
 					carry.bottom = true // zone_changezoneall.go: gorge's cards sit at the bottom until the answer
-					if nz == 2 {
-						pend.place(s, &carry)
-						pend = czallPend{}
-					}
+					pend.place(s, &carry)
+					pend = czallPend{}
 					if nl > 0 {
 						s.czallPlace(list[:nl], listFrom[:nl], &carry)
 					}
 					carry.store(&s.g.pre)
-					return false // a CR 903.9b commander move parked before it happens
+					owners.store(&s.g.pre) // the receiving libraries' order across the answer
+					return false           // a CR 903.9b commander move parked before it happens
 				}
 				from := s.detach(o)
 				if mv&kop.MvRemember != 0 {
@@ -2332,11 +2334,13 @@ func (s *State) execChangeZoneAll(k *prep, in *kop.Instr, resume bool) (done boo
 				}
 			}
 			if nl > 0 {
-				if nz == 2 {
-					pend.add(p, list[:nl], listFrom[:nl])
-				} else {
-					s.czallPlace(list[:nl], listFrom[:nl], &carry)
-				}
+				// Gorge moves every card to the bottom of its destination
+				// library in the sweep and lifts each owner's group once, in
+				// the tail. A commander's CR 903.9b answer parks the sweep
+				// mid-move, so an owner's group placed before the answer must
+				// still wait for the tail; placing it early shows it on top at
+				// the parked projection (and reorders the later shuffle).
+				pend.add(p, list[:nl], listFrom[:nl])
 			}
 		}
 	}

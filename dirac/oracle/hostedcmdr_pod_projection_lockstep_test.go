@@ -28,6 +28,29 @@ var hostedCmdrProjectionRepros = []struct {
 	{"face_down_land_return_takes_no_creature_counter", 1259, faceDownReturnOf("Temple of the False God")},
 	// CR 305.6: the same pod later, where that land funds a filter's fee.
 	{"face_down_forest_funds_a_filter_fee", 1850, faceDownReturnOf("Temple of the False God")},
+	// CR 903.9b, 608.2c: a graveyard-to-library sweep parks on a commander's
+	// answer; cards moved before the park sit at the bottom until the tail.
+	{"commander_park_keeps_sweep_library_order", 1922, commanderParkBetweenSweepMoves},
+}
+
+// commanderParkBetweenSweepMoves reports that a graveyard-to-library sweep had
+// moved cards before a commander's CR 903.9b answer: the parked sweep's earlier
+// cards stayed at the bottom of their libraries until the sweep's tail.
+func commanderParkBetweenSweepMoves(g *GorgeSide) bool {
+	movedToLibrary := false
+	for i := range g.E.L.Events {
+		e := &g.E.L.Events[i]
+		if e.Kind != events.MoveZone {
+			continue
+		}
+		switch {
+		case e.From == state.ZGraveyard && e.To == state.ZLibrary:
+			movedToLibrary = true
+		case movedToLibrary && e.From == state.ZGraveyard && e.To == state.ZCommand:
+			return true
+		}
+	}
+	return false
 }
 
 // hostedCmdrCardName is the printed name of gorge's object id.
