@@ -197,10 +197,15 @@ func (e *Engine) prioMemoLookup(p state.PlayerID) *prioMemoEnt {
 // no pool comparison beyond this emptiness check, which also keeps a
 // direct write to a pool (a test floating mana without an event) from being
 // served stale. Tallies (snow, typed, persistent, combat) never exceed
-// the pool they describe.
+// the pool they describe. A seat that left the game is skipped: no step
+// boundary empties its pool (CR 800.4a), and the walk reads only the
+// asking seat's pool, never a left seat's.
 func (e *Engine) prioPoolsIdle() bool {
 	for i := range e.G.Players {
 		pl := &e.G.Players[i]
+		if pl.Lost {
+			continue
+		}
 		if pl.Pool != (state.Mana{}) || pl.PersistentMana != (state.Mana{}) || pl.CombatMana != (state.Mana{}) {
 			return false
 		}
