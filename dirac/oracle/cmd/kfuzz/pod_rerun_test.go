@@ -84,17 +84,19 @@ func podsAttempted(stdout string) int {
 }
 
 // TestPodRerunHintKeepsPods: a pod run's rerun line keeps the run's -pods and
-// appends -first-pair P -pairs 1, so pasting it replays that one pod under the
-// same pod configuration. The appended -pairs caps the pods (the test above),
-// so the hint is not the 400-pod run again.
+// -cmd-mini and appends -first-pair P -pairs 1, so pasting it replays that one
+// pod under the same pod configuration. The appended -pairs caps the pods (the
+// test above), so the hint is not the 400-pod run again.
 func TestPodRerunHintKeepsPods(t *testing.T) {
 	saved := os.Args
 	t.Cleanup(func() { os.Args = saved })
-	os.Args = []string{"kfuzz", "-kernel", "hosted-cmdr", "-seats", "4", "-pods", "400",
+	os.Args = []string{"kfuzz", "-kernel", "hosted-cmdr", "-seats", "4", "-pods", "400", "-cmd-mini", "60",
 		"-first-pair", "0", "-pairs", "400", "-seed", "1", "-policy", "heuristic"}
 	got := rerunCmd(5)
-	if !strings.Contains(got, "-pods 400") {
-		t.Errorf("rerunCmd dropped -pods: %q", got)
+	for _, want := range []string{"-pods 400", "-cmd-mini 60"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("rerunCmd dropped %q: %q", want, got)
+		}
 	}
 	if !strings.HasSuffix(got, "-first-pair 5 -pairs 1") {
 		t.Errorf("rerunCmd does not end at the one pod's range: %q", got)
