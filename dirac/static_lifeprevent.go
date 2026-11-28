@@ -12,7 +12,7 @@ import "github.com/adams-shaun/gorge/dirac/kop"
 // a real restriction (a CantGainLife static with A 0, an Effect's lock)
 // forbids is gorge's before any replacement and is no competition.
 func (s *State) lifePreventCompetes(k *prep, p uint8) bool {
-	if k.gen.anyRepl&(rbDblLife|rbPlusLife) == 0 || s.pl[p].mark&pmNoGain != 0 {
+	if k.gen.anyRepl&(rbDblLife|rbPlusLife) == 0 || s.pl[p].mark&pmNoGain != 0 || s.lifeLocked(k, p) {
 		return false
 	}
 	repl, restr := false, false

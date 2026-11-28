@@ -236,7 +236,7 @@ func (s *State) canPayAtom(k *prep, p uint8, sl Slot, src Obj, at *kop.CostAtom,
 		}
 		return have >= n
 	case kop.CostAtomPayLife:
-		return int(s.pl[p].life) >= n
+		return s.payLife(k, p) >= n
 	case kop.CostAtomSubCounter:
 		return onBF && s.perms[sl].ctrN(s, int(at.Ctr)) >= n
 	case kop.CostAtomAddCounter, kop.CostAtomExert, kop.CostAtomReturn:

@@ -38,12 +38,12 @@ func (s *State) sacRidersAt(k *prep) (in *kop.Instr, life, draw int, ok bool) {
 // sacRidersPayable is the offer gate's rider half (gorge unlessComponentsPayable
 // prices every part together): the payer holds the life, and a draw part names
 // a positive count. b is the instruction's B.N; any other value has no riders.
-func (s *State) sacRidersPayable(p uint8, b int16) bool {
+func (s *State) sacRidersPayable(k *prep, p uint8, b int16) bool {
 	if !kop.IsPaySacRidersB(b) {
 		return true
 	}
 	life, _ := kop.PaySacRidersFrom(b)
-	return int(s.pl[p].life) >= life
+	return s.payLife(k, p) >= life
 }
 
 // payRidersLife charges the life part once the Sac picks are settled and

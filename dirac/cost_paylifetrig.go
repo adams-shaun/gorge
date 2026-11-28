@@ -24,7 +24,7 @@ const payKindLifeX = 27
 func (s *State) execTrigLifeX(k *prep, p uint8, skip uint16, cap int) bool {
 	s.g.pickF = skip
 	s.g.pickZ = payKindLifeX
-	s.g.pickLeft = uint8(max(0, min(cap, trigXCap, int(s.pl[SeatIx(p)].life))))
+	s.g.pickLeft = uint8(max(0, min(cap, trigXCap, s.payLife(k, SeatIx(p)))))
 	s.g.pickP = p
 	s.res.ask, s.res.askP = raTrigX, p
 	return false

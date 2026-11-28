@@ -24,7 +24,7 @@ func (s *State) millRevealPayable(k *prep, p uint8, src Obj, c *kop.Cost) bool {
 // parts): the life cost owes lifeCostOwed, and a LifeIdent part the payer's
 // commanders' colour count (cost_lifeident.go).
 func (s *State) costTokenPartsPayable(k *prep, p uint8, src Obj, c *kop.Cost) bool {
-	return !(c.Flags&kop.CostPayLife != 0 && int(s.pl[p].life) < lifeCostOwed(c)) &&
+	return !(c.Flags&kop.CostPayLife != 0 && s.payLife(k, p) < lifeCostOwed(c)) &&
 		s.lifeIdentPayable(k, p, c) &&
 		s.millRevealPayable(k, p, src, c)
 }

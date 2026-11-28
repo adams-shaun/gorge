@@ -134,6 +134,12 @@ const StHandDelta = StRaiseYou
 // player is any seat other than it). Neither kind reads an IncreaseCost flag.
 const StBanOpp = StRaiseOpp
 
+// StBanYou is StRaiseYou read on a StatCantChangeLife: the static binds only
+// its controller (ValidPlayer$ You, Teferi's Protection's "your life total
+// can't change"; dirac static_cantchangelife.go). The kind reads no
+// IncreaseCost flag.
+const StBanYou = StRaiseYou
+
 // StReduceAny is StRaiseOpp read on a StatReduceCost: the reduction applies to
 // the spells of either player (a ReduceCost with no Activator$, Helm of
 // Awakening), where a ReduceCost with Activator$ You reduces its controller's.

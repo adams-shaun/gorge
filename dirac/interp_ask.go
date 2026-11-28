@@ -39,7 +39,7 @@ func (s *State) canPayGenCapped(k *prep, p uint8, kind int, amt int, pips int16,
 func (s *State) canPayGenMode(k *prep, p uint8, kind int, amt int, pips int16, f kop.FilterID, capped bool) bool {
 	switch kind {
 	case kop.PayMana:
-		if l := kop.PayManaLife(f); l != 0 && int(s.pl[p].life) < l {
+		if l := kop.PayManaLife(f); l != 0 && s.payLife(k, p) < l {
 			return false // a trigger's own mana-and-life cost: F carries the life
 		}
 		c := s.numTimesCost(k, amt, pips)
@@ -94,9 +94,9 @@ func (s *State) canPayGenMode(k *prep, p uint8, kind int, amt int, pips int16, f
 		if pips == kop.PayBSubBlight {
 			return s.countPermMatch(k, p, f, s.resSrcSlot(k), false) >= 1 // a Blight: one creature, source included
 		}
-		return s.countSac(k, p, f, s.resSrcSlot(k)) >= amt && s.sacRidersPayable(p, pips) // "another": not the source; an UnlessCost$ with life and draw riders (cost_unlesssacriders.go)
+		return s.countSac(k, p, f, s.resSrcSlot(k)) >= amt && s.sacRidersPayable(k, p, pips) // "another": not the source; an UnlessCost$ with life and draw riders (cost_unlesssacriders.go)
 	case kop.PayLife:
-		return int(s.pl[p].life) >= amt
+		return s.payLife(k, p) >= amt
 	case kop.PayEnergy:
 		return int(s.g.energy[SeatIx(p)]) >= amt
 	case kop.PayReturn:
@@ -357,7 +357,7 @@ func (s *State) trigCostPotentialPays(k *prep, p uint8, kind int, skip uint16, a
 	if kind != kop.PayMana || skip&pfModes != 0 || s.res.e.kind != seTrigger {
 		return false
 	}
-	if l := kop.PayManaLife(life); l != 0 && int(s.pl[SeatIx(p)].life) < l {
+	if l := kop.PayManaLife(life); l != 0 && s.payLife(k, SeatIx(p)) < l {
 		return false
 	}
 	c := s.numTimesCost(k, amt, pips)
@@ -1779,7 +1779,7 @@ func (s *State) resolveWardLife(k *prep) {
 		return
 	}
 	n := int(-e.trigAmt)
-	if int(s.pl[e.trigPl].life) < n {
+	if s.payLife(k, e.trigPl) < n {
 		s.wardCounterAt(k, idx)
 		s.finishResolve(k, false)
 		return

@@ -79,7 +79,7 @@ func (s *State) resolveWardManaLife(k *prep) {
 	var av avail
 	s.availWindowFor(k, e.trigPl, &av)
 	c := kop.ManaCost{Generic: uint8(n)}
-	if av.affords(&c, 0, 0) && int(s.pl[e.trigPl].life) >= l || k.gen != nil {
+	if av.affords(&c, 0, 0) && s.payLife(k, e.trigPl) >= l || k.gen != nil {
 		s.res.ask = raGeneric // pay (1) or not (0)
 		s.res.askP = e.trigPl
 		s.res.left = 1
@@ -100,7 +100,7 @@ func (s *State) applyWardManaLife(k *prep, a Action) {
 	n, l := wardML(r.e.trigAmt)
 	p := r.e.trigPl
 	c := kop.ManaCost{Generic: uint8(n)}
-	pay := a.Mode() == 1 && int(s.pl[p].life) >= l
+	pay := a.Mode() == 1 && s.payLife(k, p) >= l
 	var stall uint8
 	if pay && k.gen != nil {
 		ok := s.affordsFor(k, p, &c) || s.anyDifferentOpen(k, p)

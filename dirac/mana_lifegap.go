@@ -55,7 +55,7 @@ func (s *State) lifeGapSource(k *prep, sl Slot) (*kop.Ability, bool) {
 // not part of the filter search's state key.
 func (s *State) lifeGapAt(k *prep, p uint8, sl Slot) (*kop.Ability, bool) {
 	a, ok := s.lifeGapSource(k, sl)
-	if !ok || int(s.pl[SeatIx(p)].life) < int(a.Cost.N) {
+	if !ok || s.payLife(k, SeatIx(p)) < int(a.Cost.N) {
 		return nil, false
 	}
 	return a, true
@@ -76,7 +76,7 @@ func (s *State) isLifeGapAt(k *prep, p uint8, sl Slot) bool {
 // sacrifice) and the search offers no play only that payment funds.
 func (s *State) lifeGapSurvives(k *prep, p uint8, sl Slot) bool {
 	a, ok := s.lifeGapAt(k, p, sl)
-	return ok && int(s.pl[SeatIx(p)].life) > int(a.Cost.N)
+	return ok && s.payLife(k, SeatIx(p)) > int(a.Cost.N)
 }
 
 // lifeGapPlanCost is the payment plan's life arm (mana.go plan): a unit whose
@@ -291,7 +291,7 @@ func (s *State) lifeGapPriced(k *prep, p uint8, o Obj) bool {
 	}
 	for b := life; b.any(); b = b.rest() {
 		a, _ := s.lifeGapSource(k, b.first())
-		if int(s.pl[SeatIx(p)].life) <= int(a.Cost.N) {
+		if s.payLife(k, SeatIx(p)) <= int(a.Cost.N) {
 			return false
 		}
 	}

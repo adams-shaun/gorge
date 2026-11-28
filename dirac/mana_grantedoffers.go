@@ -687,7 +687,7 @@ func (s *State) varManaEmpty(k *prep, sl Slot, c CardID) bool {
 func (s *State) windowGrantMask(k *prep, sl Slot) (mask uint8) {
 	var gi [maxGrants]int16
 	for i, n := 0, s.grantIdxs(k, sl, &gi); i < n; i++ {
-		if g := s.grantView(k.gen, gi[i], sl); s.grantCostPayable(s.perms[sl].ctrl, g) {
+		if g := s.grantView(k.gen, gi[i], sl); s.grantCostPayable(k, s.perms[sl].ctrl, g) {
 			mask |= s.srcMaskAt(g, sl) // a life its controller cannot pay activates nothing (CR 119.4)
 		}
 	}
@@ -1960,7 +1960,7 @@ func (g *grantSrch) gapAbilities(t *State, i int, sl Slot, grants, fok, tx bool,
 			gi := g.gi[i][j]
 			pc := t.grantView(g.k.gen, gi, sl)
 			mask := t.srcMaskAt(pc, sl)
-			if !t.grantCostPayable(g.p, pc) {
+			if !t.grantCostPayable(g.k, g.p, pc) {
 				continue // its life cannot be paid (CR 119.4)
 			}
 			// gorge's search taps a granted census gap whether or not the play may

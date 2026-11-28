@@ -1719,8 +1719,8 @@ func (s *State) fireDamage(k *prep, src Slot, amt int16, toPlayer, combat bool, 
 }
 
 func (s *State) loseLife(k *prep, p uint8, n int) {
-	if n <= 0 {
-		return
+	if n <= 0 || s.lossLocked(k, p) {
+		return // static_cantchangelife.go: CR 119.8
 	}
 	if k.gen != nil && k.gen.anyRepl&rbDblLoss != 0 {
 		n = s.replLoss(k, p, n) // repl_lifelossdouble.go

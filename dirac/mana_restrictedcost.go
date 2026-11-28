@@ -65,7 +65,7 @@ func (s *State) payUnitPain(k *prep, sl Slot, p uint8, ty *utype) {
 // CR 119.4); a record with no life cost is payable.
 func (s *State) restrLifePayable(k *prep, p uint8, rec *restrRec) bool {
 	n := k.gen.rs.views[rec.view].restrLife
-	return n == 0 || int(s.pl[SeatIx(p)].life) > int(n)
+	return n == 0 || s.payLife(k, SeatIx(p)) > int(n)
 }
 
 // restrLifeOn: some restricted unit pays life, so the planner's lethal guard
@@ -87,7 +87,7 @@ func restrLifeLast(pc *pcard) bool {
 // 120.3). used is the life the payment's earlier restricted units charged.
 // It reports false when the unit leaves no life for the plan to spend.
 func (s *State) restrLifeCharge(k *prep, p uint8, t *avail, n int, used *int) bool {
-	if int(s.pl[SeatIx(p)].life)-*used-n < 1 {
+	if s.payLife(k, SeatIx(p))-*used-n < 1 {
 		return false
 	}
 	*used += n

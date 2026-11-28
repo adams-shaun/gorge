@@ -59,7 +59,7 @@ func (s *State) lifeXClamp(k *prep, cost *kop.ManaCost, mx int) int {
 	if !s.lifeXBuilding(k) {
 		return mx
 	}
-	life := int(s.pl[SeatIx(s.bld().e.ctrl)].life)
+	life := s.payLife(k, SeatIx(s.bld().e.ctrl))
 	life = max(0, min(life, 255))
 	if cost.X == 0 {
 		if mx < 0 {

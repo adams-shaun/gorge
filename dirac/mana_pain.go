@@ -1267,7 +1267,7 @@ func (s *State) loweredWindowOK(k *prep, p uint8, cost *kop.ManaCost, anyType, a
 //
 //go:noinline
 func (s *State) availExt(k *prep, p uint8, a *avail) {
-	a.life = s.pl[p].life
+	a.life = int16(s.payLife(k, p))
 	if k.painMana {
 		s.painTight(k, p, a)
 	}

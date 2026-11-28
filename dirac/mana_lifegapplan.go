@@ -34,5 +34,5 @@ func (s *State) lifeGapPlanPrices(k *prep, a Action, p uint8, life slotMask) boo
 		}
 		paid += int(ab.Cost.N)
 	}
-	return paid < int(s.pl[SeatIx(p)].life)
+	return paid < s.payLife(k, SeatIx(p))
 }

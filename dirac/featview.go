@@ -1112,7 +1112,7 @@ func (s *State) affordsUngrantedAv(k *prep, p uint8, cost *kop.ManaCost, ex Slot
 func (s *State) ungrAvail(k *prep, p uint8, ex Slot, av *avail, ms *modalSet, skip slotMask) {
 	pl := &s.pl[SeatIx(p)]
 	if k.phyMana {
-		av.life = pl.life // a Phyrexian pip's two-life face (CR 107.4f; availExt)
+		av.life = int16(s.payLife(k, p)) // a Phyrexian pip's two-life face (CR 107.4f; availExt)
 	}
 	for i := 0; i < kop.NumManaKinds; i++ {
 		if pl.pool[i] > 0 {
