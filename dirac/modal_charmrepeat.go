@@ -16,20 +16,7 @@ import "github.com/adams-shaun/gorge/dirac/kop"
 func (s *State) charmRepeatModes(k *prep, a *kop.Ability, d *Decision) int {
 	e := &s.bld().e
 	picked := a.ModesPicked(e.mode)
-	spent := a.PawSpent(e.mode)
-	n := 0
-	var feas [4]bool
-	if picked < int(a.ModesPick) {
-		for m := 0; m < int(a.NModes); m++ {
-			if a.RepMax[m] == 0 || a.RepBudget != 0 && spent+int(a.RepCost[m]) > int(a.RepBudget) {
-				continue
-			}
-			if s.modeFeasible(k, a, m) {
-				feas[m] = true
-				n++
-			}
-		}
-	}
+	feas, n := s.repeatModesOpen(k, a, e.mode)
 	need := charmMin(a)
 	if picked >= int(a.ModesPick) || n == 0 && picked == 0 && need == 0 {
 		s.bld().modesN = 255
@@ -49,6 +36,26 @@ func (s *State) charmRepeatModes(k *prep, a *kop.Ability, d *Decision) int {
 		d.add(MakeAction(AkDone, 0, 0, 0))
 	}
 	return cmPosed
+}
+
+// repeatModesOpen is the census charmRepeatModes offers: the feasible modes
+// a repeatable charm whose counts so far are mode can still take (none at
+// the maximum).
+func (s *State) repeatModesOpen(k *prep, a *kop.Ability, mode uint8) (feas [4]bool, n int) {
+	if a.ModesPicked(mode) >= int(a.ModesPick) {
+		return feas, 0
+	}
+	spent := a.PawSpent(mode)
+	for m := 0; m < int(a.NModes); m++ {
+		if a.RepMax[m] == 0 || a.RepBudget != 0 && spent+int(a.RepCost[m]) > int(a.RepBudget) {
+			continue
+		}
+		if s.modeFeasible(k, a, m) {
+			feas[m] = true
+			n++
+		}
+	}
+	return feas, n
 }
 
 // charmRepeatEnter is OpCharm's repeat form: it reports whether instance r of
