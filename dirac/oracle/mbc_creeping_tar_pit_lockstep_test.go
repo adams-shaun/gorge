@@ -2,39 +2,55 @@ package oracle
 
 import (
 	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/adams-shaun/gorge/dirac/cardset"
 )
 
-const creepingTarPitRepro = "creeping_tar_pit_paid_filter_chain"
-
 // Creeping Tar Pit's {1}{U}{B} animation, its own {T} already spent on {U} for
 // the first one, beside a Swamp wearing Urban Utopia (printed {B}, granted
-// "any colour") and Nomadic Elf's repeatable "{1}{G}: Add one mana of any
-// color" (tail-44 focus pair 6, decision 589). gorge's prefix search taps the
-// granted-ability Swamp first, and the Elf's generic fee then spends that
-// floating {B} (WUBRG order), so no path pays the activation within 22 nodes
-// and it is not offered; the kernel's granted-mana and repeatable-filter
-// search funds the Elf from the Forests first and offers it. Mirroring the
-// two searches' interleave on this board is well over 200 lines (grantSrch
-// beside filtSearch), so the card is refused by name and the recorded game
-// still shows the divergence with it implicated.
+// "{T}: Add one mana of any color") and Nomadic Elf's repeatable "{1}{G}: Add
+// one mana of any color" (tail-44 focus pair 6, decision 589). gorge's plain
+// prefix search reaches the Elf's colour ask after two Forests fund its fee,
+// and its fee-only ask prune (scriptSearch.feeOnlyAskPrune's second cut,
+// feeOnlyFreeTapColour) drops the {U} answer: the Swamp's granted bare tap
+// can make {U}, so the swapped line dominates it. The 22-node budget runs out
+// before that swapped line, and the activation is not offered. The kernel's
+// mirror of the cut (filtFreeTapColourOwn) read only the Swamp's printed {B}
+// and walked the Elf's {U} to a payment; it now reads the granted abilities
+// too (grantFreeTapColour), and the recorded game replays in lockstep.
 func TestMBCCreepingTarPitReprosLockstep(t *testing.T) {
+	t.Parallel()
 	entries, err := cardset.ReadRefused(os.DirFS(moduleRootFromOracle))
 	if err != nil {
 		t.Fatal(err)
 	}
 	for i := range entries {
-		e := &entries[i]
-		if e.Card != "Creeping Tar Pit" {
-			continue
+		if entries[i].Card == "Creeping Tar Pit" {
+			t.Fatalf("Creeping Tar Pit is still refused (class %s): the kernel follows gorge's fee-only ask prune now", entries[i].Class)
 		}
-		if e.Repro.Pool != "custom" || e.Repro.File != creepingTarPitRepro {
-			t.Fatalf("Creeping Tar Pit's entry replays %s/%s, want custom/%s", e.Repro.Pool, e.Repro.File, creepingTarPitRepro)
-		}
-		checkRefusedRepro(t, e)
-		return
 	}
-	t.Fatal("Creeping Tar Pit has no dirac/support/refused entry: gorge's prefix search floats the granted Swamp's {B} for Nomadic Elf's fee to spend and the kernel's does not")
+	r, err := ReadRepro(filepath.Join("testdata", "repro", "creeping_tar_pit_paid_filter_chain.repro.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The precondition: the recorded script reaches decision 589, where the
+	// kernel offered the activation gorge withholds.
+	if len(r.Actions) < 589 {
+		t.Fatalf("the recording holds %d actions, want at least 589 (decision 589 is the divergence)", len(r.Actions))
+	}
+	res, _, err := replayOnOwnCards(t, r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Div != nil {
+		t.Fatalf("the recorded game diverges: %+v\nref %v\nker %v", res.Div, res.Div.RefOptions, res.Div.KerOptions)
+	}
+	if res.StallUnmodelled {
+		t.Fatal("the recorded game stalls unmodelled")
+	}
+	if res.Decisions < len(r.Actions) {
+		t.Fatalf("the replay ended at decision %d of %d recorded", res.Decisions, len(r.Actions))
+	}
 }

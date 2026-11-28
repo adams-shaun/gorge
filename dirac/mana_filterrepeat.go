@@ -356,7 +356,7 @@ func (s *State) filtFreeTapColourOwn(k *prep, p uint8, skip, own Slot, col int) 
 		if k.gen != nil && k.gen.anyCantAct && s.actForbidden(k, sl, true) {
 			continue
 		}
-		if s.restrFreeTapColour(k, sl, col) {
+		if s.restrFreeTapColour(k, sl, col) || s.grantFreeTapColour(k, sl, col) {
 			return true
 		}
 		var pc *pcard
@@ -369,6 +369,32 @@ func (s *State) filtFreeTapColourOwn(k *prep, p uint8, skip, own Slot, col int) 
 			continue
 		}
 		if s.srcMaskAt(pc, sl)&(1<<uint(col)) != 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// grantFreeTapColour reports whether an effect grants sl a bare-tap mana
+// ability that can make col: Urban Utopia's "{T}: Add one mana of any color"
+// on a Swamp is a free {U} beside the Swamp's printed {B}. gorge's
+// scriptSearch.feeOnlyFreeTapColour reads every available mana ability of the
+// source, granted ones included (appendAvailableManaAbilitiesGate, CR 613.1f),
+// so it drops Nomadic Elf's {U} answer there and the kernel's second cut must
+// too (tail-44 focus pair 6, decision 589: Creeping Tar Pit's {1}{U}{B}). A
+// granted view that also sacrifices the source or pays life is not the class
+// (the swap would lose that other use), as for the source's own ability.
+func (s *State) grantFreeTapColour(k *prep, sl Slot, col int) bool {
+	if k.gen == nil || len(k.gen.grantPC) == 0 || !s.manaGrantMay(k, sl) {
+		return false
+	}
+	var gi [maxGrants]int16
+	for i, n := 0, s.grantIdxs(k, sl, &gi); i < n; i++ {
+		g := s.grantView(k.gen, gi[i], sl)
+		if g.manaAb < 0 || !g.manaTap || g.manaSac || g.grantSac || g.painLife || !s.canTapForManaPC(k, sl, g) {
+			continue
+		}
+		if s.srcMaskAt(g, sl)&(1<<uint(col)) != 0 {
 			return true
 		}
 	}
