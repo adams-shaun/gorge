@@ -131,7 +131,7 @@ engine/rules/legal.go	1
 engine/rules/legal_activation.go	2
 engine/rules/legal_walk_alt.go	1
 engine/rules/legal_walk_battlefield.go	4
-engine/rules/legal_walk_hand.go	2
+engine/rules/legal_walk_hand.go	1
 engine/rules/life_draw_dredge_kernel_test.go	1
 engine/rules/madness_discard_trigger_test.go	1
 engine/rules/madness_granted_test.go	1

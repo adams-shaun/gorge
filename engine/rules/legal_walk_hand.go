@@ -106,7 +106,7 @@ func (w *legalWalk) handWalk() {
 						Label: "Play " + back.Name, Obj: id, Mode: "modal_land"})
 				}
 			}
-			// CR 702.37a/702.168a/702.169a: a LAND printed with the Morph/
+			// CR 702.37a/702.37b/702.168a: a LAND printed with the Morph/
 			// Megamorph/Disguise keyword is ALSO castable face down for {3}
 			// (Zoetic Cavern, Branch of Vitu-Ghazi).  That cast is a creature
 			// SPELL, not a land play: it does not consume the land drop and
@@ -291,7 +291,7 @@ func (w *legalWalk) handWalk() {
 		// printed-cost-less-{2} fallback, which IS the granted foretell cost
 		// ("its foretell cost is equal to its mana cost reduced by {2}").
 		// "During your turn" is the timing gate (deliberately NO
-		// instant/sorcery-speed check, unlike Suspend -- CR 702.126a's action
+		// instant/sorcery-speed check, unlike Suspend -- CR 702.143a's action
 		// text names only the turn, and a special action needs only priority,
 		// never the ability to cast an instant), widened by a static
 		// `Mode$ ForetellAnyTurn` (Cosmos Charger). The block sits BEFORE the front-face timing gate: the
@@ -398,7 +398,7 @@ func (w *legalWalk) handWalk() {
 		// condition: the kicked/surged/flashback/miracle offers below set
 		// Mode, and beginCast skips the fold for those.
 		// convokeBase is the offer gate's composed RAW base: the printed mana
-		// cost with CR 702.51 Convoke and CR 702.66 Improvise's generic credits.
+		// cost with CR 702.51 Convoke and CR 702.126 Improvise's generic credits.
 		// castOfferBase is the shared recipe so the plain and mayflash offers
 		// cannot drift (the mayflash branch above uses it too).
 		convokeBase := e.castOfferBase(p, id)
@@ -674,7 +674,7 @@ func (w *legalWalk) handWalk() {
 					Label: "Cast " + f.Name + " (" + label + ")", Obj: id, Mode: blitz.mode})
 			}
 		}
-		// Morph / Megamorph / Disguise (CR 702.37a/702.168a/702.169a), from
+		// Morph / Megamorph / Disguise (CR 702.37a/702.37b/702.168a), from
 		// the hand: each family becomes its own "cast" mode option paying
 		// the fixed {3} face-down cost in place of the mana cost. The
 		// face-down spell has no targets and no printed spell abilities
