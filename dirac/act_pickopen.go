@@ -262,8 +262,15 @@ func (s *State) multiSacAtomLeft(prog []kop.CostAtom) int {
 // KChoose, Min=Max the excess: the pick after which no more than the cap's
 // count is left tapped closes it.
 func (s *State) genAskPickKeepsOpen(k *prep, a Action) bool {
-	if a.Kind() != AkChoose || s.drawBodyAsked() {
+	if a.Kind() != AkChoose {
 		return false
+	}
+	if s.drawBodyAsked() {
+		// a parked draw body's Dig ask runs the resolution's ask walk
+		// (drawBodyAnswer -> applyResolve), so its picks keep it open exactly
+		// as a resolving Dig's do: the rest's arrange is one gorge KArrange,
+		// not one decision per arranged card (resolvePickKeepsOpen)
+		return s.resolvePickKeepsOpen(k, a)
 	}
 	if !s.g.untapOn {
 		// the frozen combat walk's sacrifice body (replBodyCombatAnswer), as
