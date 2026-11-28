@@ -4,11 +4,17 @@
 # package list before any split entry.
 #
 # Shards are balanced on measured time: scripts/ci-pkg-times.tsv holds each package's seconds from a CI run
-# (scripts/ci-pkg-times.sh <run-id> refreshes it). Packages go heaviest first to the least-loaded shard; on equal
-# load, to the shard with fewer entries (then lower index, then import path), so a 0 s package's process launch is
-# counted and the split is deterministic on every runner. A package with no measurement weighs DEFAULT_WEIGHT
-# seconds. 11-16: the old split (two heavy packages pinned, the rest by hash) gave shards of 72 s to 269 s of package
-# time; the slowest shard sets the PR's wall time.
+# (scripts/ci-pkg-times.sh <run-id> refreshes it). A shard's cost is the wall its go test calls take, and the
+# largest single call sets a floor the rest cannot parallelize past on the runner:
+#   cost = largest_entry + (load - largest_entry) / PARALLEL
+# PARALLEL is 3: the runner has 4 vCPUs, the largest call (a solo `go test`) holds one for its duration, and the
+# shard's other packages share the remaining three. This is the model that tracks the measured shard walls: over
+# 66 shard-runs (11 green 11-28 merge-queue batches) it correlates at 0.90 with the wall, against 0.0 for summed
+# package time -- which is equal by construction and so could not see the largest-call floor that made shard 0,
+# holder of engine/rules' ~135 s whole call, the pole. Packages go heaviest first to the shard with the lowest
+# resulting cost; ties go to fewer entries (then lower index, then import path). A 0 s package costs only a
+# process launch, not CPU, so it goes to the fewest-entry shard even when projected costs differ. A package with
+# no measurement weighs DEFAULT_WEIGHT seconds. The split is deterministic on every runner.
 #
 # `ci_shard.sh all <count>` prints every entry with its shard, and scripts/
 # ci-shard-check.sh (a step in ci.yml's prepare job) asserts every package in
@@ -50,19 +56,26 @@ printf '%s\n' "$pkgs" | awk -F'\t' -v idx="$idx" -v count="$count" -v def="${DEF
 		for (i = 2; i <= n; i++) { k = o[i]; j = i - 1
 			while (j >= 1 && (wt[o[j]] < wt[k] || (wt[o[j]] == wt[k] && p[o[j]] > p[k]))) { o[j + 1] = o[j]; j-- }
 			o[j + 1] = k }
-		for (s = 0; s < count; s++) { load[s] = 0; cnt[s] = 0 }
-		for (i = 1; i <= n; i++) { k = o[i]; b = 0
-			# A 0 s package costs only a process launch, not CPU, so place it on the shard with the
-			# fewest entries even when the CPU loads are no longer exactly equal: a refreshed weight
-			# set rarely sums to an exact multiple of the shard count, and comparing load first would
-			# then make the unique lightest shard collect every 0 s package (11-27: 64 entries against
-			# 21 on the rest). A measured package goes to the least CPU load, then the fewest entries.
-			for (s = 1; s < count; s++) {
-				if (wt[k] == 0) {
-					if (cnt[s] < cnt[b] || (cnt[s] == cnt[b] && load[s] < load[b])) b = s
-				} else if (load[s] < load[b] || (load[s] == load[b] && cnt[s] < cnt[b])) b = s
+		par = 3
+		for (s = 0; s < count; s++) { load[s] = 0; mx[s] = 0; cnt[s] = 0 }
+		for (i = 1; i <= n; i++) { k = o[i]; b = 0; bc = 0
+			# Cost = the largest single call in the shard (a `go test` that cannot split) plus its remaining
+			# packages sharing `par` cores, per the header. Put each entry where the resulting cost is
+			# lowest: this gives the shard pinned by the largest call less parallel work, instead of
+			# filling every shard to the same summed time (which cannot lower the shard the big call
+			# sets). A 0 s package costs only a process launch, not CPU, so place it on the shard with
+			# the fewest entries even when projected costs differ (11-27: comparing cost first made the
+			# unique lightest shard collect 64 entries against 21 on the rest); on a tie it takes the
+			# lower cost. Ties elsewhere go to the fewest entries, then the lower index.
+			for (s = 0; s < count; s++) {
+				nm = (mx[s] > wt[k]) ? mx[s] : wt[k]
+				c = nm + (load[s] + wt[k] - nm) / par
+				if (s == 0) { b = 0; bc = c }
+				else if (wt[k] == 0) {
+					if (cnt[s] < cnt[b] || (cnt[s] == cnt[b] && c < bc)) { b = s; bc = c }
+				} else if (c < bc || (c == bc && cnt[s] < cnt[b])) { b = s; bc = c }
 			}
-			load[b] += wt[k]; cnt[b]++; sh[k] = b }
+			load[b] += wt[k]; if (wt[k] > mx[b]) mx[b] = wt[k]; cnt[b]++; sh[k] = b }
 		for (i = 1; i <= n; i++) {
 			if (idx == "all") print sh[i], p[i]
 			else if (sh[i] == idx) print p[i]
