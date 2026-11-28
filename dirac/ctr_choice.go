@@ -98,17 +98,24 @@ func (s *State) deferETBToEntryCounters(k *prep, sl Slot, n0 uint8) bool {
 }
 
 // deferredETBFire fires the enters triggers an answered as-enters counter
-// pick or Devour held back, once the rest of the entering program has run; a later ask
-// of the same program (asks n0 onwards) carries them on instead.
+// pick, Devour or election held back, once the rest of the entering program has
+// run; a later ask of the same program (asks n0 onwards) carries them on
+// instead. A deferred land play's answer runs the play's walk
+// (repl_electionetb.go).
 func (s *State) deferredETBFire(k *prep, ask askRec, n0 uint8) {
 	for i := n0; i < s.g.nask; i++ {
 		if s.g.ask[i].sl == ask.sl {
-			s.g.ask[i].ts |= askETBDeferred
+			s.g.ask[i].ts |= ask.ts & askETBDeferredAll
 			return
 		}
 	}
 	o := s.perms[ask.sl].obj
-	if s.objs[o].zone == kop.ZoneBattlefield && (s.anyETB(k) || k.anyOffGrant) {
+	if s.objs[o].zone != kop.ZoneBattlefield {
+		return
+	}
+	if ask.ts&askETBLandPlayed != 0 {
+		s.landPlayedWalk(k, ask.sl, o, s.perms[ask.sl].ctrl, kop.Zone(ask.ts&askETBFromMask>>askETBFromShift))
+	} else if s.anyETB(k) || k.anyOffGrant {
 		s.fireObj(k, kop.TrigETB, ask.sl, o, s.perms[ask.sl].ctrl, 0)
 	}
 }

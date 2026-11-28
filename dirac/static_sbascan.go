@@ -87,9 +87,8 @@ func (s *State) sbaScan(k *prep, r *sbaMasks) (busy bool) {
 			// -- a lost seat cannot stay enchanted (CR 800.4a) and an
 			// Aura whose own Enchant spec no longer admits the seat
 			// (a control change moved a YouCtrl line) goes to the
-			// graveyard like any illegal attachment. The player-keyword
-			// protection grant gorge's playerProtectedFrom reads has no
-			// kernel arm: no supported table grants one beside a curse.
+			// graveyard like any illegal attachment, as does an Aura on a
+			// seat protected from it (static_plprot.go).
 			if !s.playerAuraLegal(k, sl) {
 				gy = gy.with(sl)
 				aur = aur.with(sl)

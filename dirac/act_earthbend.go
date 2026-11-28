@@ -160,13 +160,15 @@ func (s *State) earthbendLeft(k *prep, o Obj) {
 
 // earthbendReturn resolves the return trigger: the card in a graveyard or
 // exile (whatever its incarnation) returns to the battlefield tapped under
-// its owner's control; a card elsewhere does nothing.
+// its owner's control; a card elsewhere does nothing, and an instant or
+// sorcery card (a modal double-faced card's front face, CR 712.8a) can't
+// enter, so it stays (CR 400.4a).
 //
 //go:noinline
 func (s *State) earthbendReturn(k *prep, e *stackEntry) {
 	o := e.trigObj // the land; e.obj is the source, what created the promise (CR 603.7d)
 	ob := &s.objs[o]
-	if ob.zone != kop.ZoneGraveyard && ob.zone != kop.ZoneExile {
+	if ob.zone != kop.ZoneGraveyard && ob.zone != kop.ZoneExile || k.t.Cards[ob.card].Types&(kop.TInstant|kop.TSorcery) != 0 {
 		return
 	}
 	if s.earthbendReturnPark(k, o) {

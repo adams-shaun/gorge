@@ -1767,6 +1767,7 @@ func (s *State) answerQueuedAsk(k *prep, a Action) {
 	p := &s.perms[ask.sl]
 	s.touchSl(ask.sl)
 	if ask.kind == akPayLife || ask.kind == akReveal || ask.kind == akRevPick {
+		n0 := s.g.nask
 		if ask.kind == akPayLife {
 			s.shockAnswer(k, ask, a) // repl_shockland.go
 		} else if !s.revealAnswer(k, ask, a) { // repl_revealland.go
@@ -1778,6 +1779,9 @@ func (s *State) answerQueuedAsk(k *prep, a Action) {
 		if ask.ts&askLandPlay != 0 {
 			// a played land's election: the answer completes the play
 			s.pl[s.perms[ask.sl].ctrl].landsPlayed++
+		}
+		if ask.ts&askETBDeferred != 0 {
+			s.deferredETBFire(k, ask, n0) // the entry's checks see the tap (ctr_choice.go)
 		}
 		return
 	}

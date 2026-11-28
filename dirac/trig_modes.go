@@ -58,7 +58,18 @@ func (s *State) fireKwActObj(k *prep, ev kop.TrigEvent, who uint8, amt int16, to
 //
 //go:noinline
 func (s *State) enterLandPlayed(k *prep, o Obj, p uint8, from kop.Zone) {
+	n0 := s.g.nask
 	sl := s.enterNF(k, o, p, false, from, 0)
+	if s.deferLandPlayedToElection(k, sl, n0, from) {
+		return // the answer walks them (repl_electionetb.go)
+	}
+	s.landPlayedWalk(k, sl, o, p, from)
+}
+
+// landPlayedWalk is enterLandPlayed's walk over the entered land at sl.
+//
+//go:noinline
+func (s *State) landPlayedWalk(k *prep, sl Slot, o Obj, p uint8, from kop.Zone) {
 	etb := s.anyETB(k) && !(k.gen.anyDisETB && s.etbDisabled(k, sl))
 	var ord [MaxPerm]Slot
 	n := s.listenerOrder(s.occ, &ord)
