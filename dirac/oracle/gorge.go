@@ -2394,10 +2394,13 @@ func (g *GorgeSide) maxSpeedOrdinal(id state.ObjID, sv string) (int, bool) {
 }
 
 // copyGrantedAbility reports whether ability i of object id's face is one a
-// copy effect's AddAbilities$ added (CR 707.9b): the fold marks it
-// (cards.SA.IsCopyGranted), which no printed A: line is, whatever its text.
+// copy effect appended: an AddAbilities$ the fold marks (cards.SA.IsCopyGranted,
+// which no printed A: line is, whatever its text), or a Clone's
+// GainThisAbility$ kept past the copied face's printed abilities (CR 707.9b,
+// 113.7a; cloneKeptAbilityOf).
 func (g *GorgeSide) copyGrantedAbility(id state.ObjID, i int) bool {
-	return copyGrantedAbilityOf(g.E.G.Obj(id), i)
+	o := g.E.G.Obj(id)
+	return copyGrantedAbilityOf(o, i) || cloneKeptAbilityOf(g.E.G, o, i)
 }
 
 // copyGrantedTriggerOf reports whether trigger i of o's face is the Myriad
