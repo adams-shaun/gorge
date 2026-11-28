@@ -218,7 +218,7 @@ def main():
     ap.add_argument("--also-refuse", metavar="CARD", action="append", default=[], help="count this card as refused too (repeatable)")
     ap.add_argument("--emit-cards", metavar="PATH", help="write the CSV's card names (kgen -card-list input) and exit")
     ap.add_argument("--from-decks", metavar="DIR", help="gorge deck JSONs instead of a CSV")
-    ap.add_argument("--label", choices=["17lands", "sim", "mtggoldfish", "mtgjson"], default="17lands")
+    ap.add_argument("--label", choices=["17lands", "sim", "mtggoldfish", "mtgjson", "decksample"], default="17lands")
     args = ap.parse_args()
     SET = args.set
     if SET != SET.upper() or not SET:
