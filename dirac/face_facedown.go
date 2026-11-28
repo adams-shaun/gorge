@@ -454,6 +454,7 @@ func (s *State) turnFaceUp(k *prep, o Obj, p uint8, proc ...uint8) {
 		} else {
 			s.tapForTurnUp(k, p, &c0, sp, o)
 		}
+		s.flushTurnUpTaps(k)
 		if !s.turnUpOffered(k, p, &cost, sp, sl, kw) {
 			return
 		}
@@ -473,6 +474,21 @@ func (s *State) turnFaceUp(k *prep, o Obj, p uint8, proc ...uint8) {
 		return // face_morphpick.go: the pick part's ask parks the turn-up
 	}
 	s.settleTurnUp(k, o, p, mode, 0)
+}
+
+// flushTurnUpTaps places the triggers the turn-up's payment taps queued below
+// the action: gorge answers each tap as its own decision, so its priority
+// round puts that tap's triggers on the stack before the turn-face-up is taken
+// (CR 603.3b), and the TurnFaceUp triggers go above them. Two or more from one
+// tap take the order gorge's script answers.
+func (s *State) flushTurnUpTaps(k *prep) {
+	if s.npend == 0 {
+		return
+	}
+	s.flushPrefixPending(k, true)
+	if s.npend != 0 {
+		s.resolvePrefixStack(k, s.sp, false)
+	}
 }
 
 // turnUpCost prices the turn-up procedure mode at sl (the offer and the
