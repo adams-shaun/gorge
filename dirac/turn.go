@@ -918,7 +918,7 @@ func (s *State) umbraWalk(mask slotMask, umbra *umbraOrder, out []Slot, n int) i
 func (s *State) playerAuraLegal(k *prep, sl Slot) bool {
 	p := &s.perms[sl]
 	q := s.atchSeat(k, sl) - 1
-	if q >= s.nSeats() || s.pl[q].lost && s.pl[q].mark&pmLostPass == 0 {
+	if q >= s.nSeats() || s.pl[q].lost && s.pl[q].mark&pmLostPass == 0 || s.plProtectsFromPerm(k, q, p.ctrl) {
 		return false
 	}
 	if f := k.t.Cards[s.cardAt(sl)].Enchant.Filter; f != 0 {

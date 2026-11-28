@@ -49,6 +49,15 @@ func prepPlProtAll(t *kop.Table, g *genPrep) {
 	}
 }
 
+// plProtectsFromPerm reports whether player p is protected from a permanent
+// controlled by srcCtrl: protection from everything, or from each opponent for
+// an opponent's (gorge playerProtectedFrom; CR 702.16c, the state-based
+// action of CR 704.5m on a player Aura).
+func (s *State) plProtectsFromPerm(k *prep, p, srcCtrl uint8) bool {
+	return s.plProtAll(k, p) ||
+		k.gen != nil && k.gen.anyRepl&rbPlProt != 0 && srcCtrl != p && s.replN(k, p, rbPlProt) > 0
+}
+
 // plProtAll reports whether player p carries a functioning
 // StatPlayerProtAll static (a runtime emblem of p's).
 func (s *State) plProtAll(k *prep, p uint8) bool {

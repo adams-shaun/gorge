@@ -26,7 +26,8 @@
 #               Commander cards the fdc-gaps lowerings add, played 2-seat as -kernel fdn -set cmd5
 #               (its verdict line reads cmd5:, see run_kernel in scripts/dirac-first-refusals.py)
 #   the pods    a run named pod-<pool> (POOLS="pod-cmd5 pod-edh") plays <pool>'s decks as
-#               four-seat pods, PODS pods (one game each, 0: 1500) cut to CMD_MINI cards: its
+#               four-seat pods, PODS pods (one game each, 0: 1500) cut to CMD_MINI cards (0: the
+#               full decks), answered by kfuzz -policy POD_POLICY (unset: random): its
 #               -evidence rows carry the seat count, which scripts/dirac-first-refusals.py
 #               evidence --pools pod-<pool> copies into dirac/support/evidence, and its
 #               evidence-games row carries the clean pod games; a pod run writes no coverage,
@@ -64,9 +65,12 @@ for pool in $pools; do
 	case $pool in
 	std-* | dr-* | tail-*) what=(-synth "$pool") ;;
 	fx-*) what=(-synth "std-${pool#fx-}" -focus "$top/dirac/support/focus/$pool.txt") ;;
-	pod-*) what=(-kernel "${pool#pod-}" -seats 4 -pods "${PODS:-1500}")
-		# CMD_MINI=0 plays the full precons: kfuzz refuses an explicit zero.
-		if cm=${CMD_MINI:-60}; [ "$cm" != 0 ]; then what+=(-cmd-mini "$cm"); fi ;;
+	pod-*)
+		what=(-kernel "${pool#pod-}" -seats 4 -pods "${PODS:-1500}")
+		# CMD_MINI=0 plays the full decks: kfuzz refuses an explicit -cmd-mini 0
+		[ "${CMD_MINI:-60}" = 0 ] || what+=(-cmd-mini "${CMD_MINI:-60}")
+		[ -z "${POD_POLICY:-}" ] || what+=(-policy "$POD_POLICY")
+		;;
 	fdc-gaps) what=(-kernel fdn -set cmd5 -decks "$top/dirac/support/pools/fdc-gaps/decks" -allow-unverified) ;;
 	*) what=(-kernel "$pool") ;;
 	esac

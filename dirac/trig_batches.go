@@ -124,7 +124,7 @@ func (s *State) fireEntries(k *prep, b *entBatch) {
 	}
 	for i := 0; i < b.n; i++ {
 		sl, o := b.sl[i], b.o[i]
-		if s.occ.has(sl) && s.perms[sl].obj == o {
+		if s.occ.has(sl) && s.perms[sl].obj == o && !s.deferETBToElection(k, sl, 0) { // an unanswered election's entrant fires on its answer (repl_electionetb.go)
 			s.fireObj(k, kop.TrigETB, sl, o, s.perms[sl].ctrl, 0)
 		}
 		s.storyGrant(k) // gorge grants on each entrant's own emit tail, so a later entrant's triggers see an earlier entrant's grant (kw_storied.go)
