@@ -42,6 +42,14 @@ stale=$(mktemp -d)
 # unrefuses nothing, and the pins go on.
 if "${cap[@]}" env DIRAC_UNREFUSE_STALE="$stale" go test -timeout 20m -run '^TestRefusedEntriesStillDiverge[0-9]+$' ./dirac/oracle; then
   scripts/unrefuse-stale.sh "$stale" || { rm -rf "$stale"; echo "regen-main: unrefuse-stale failed"; exit 1; }
+  # unrefuse-stale.sh rewrites a test-side expected-refusal list that named a card it unrefused;
+  # stage those paths into this commit so the regen PR is self-consistent (a stale list turned
+  # every merge-queue batch carrying the regen red: 11-28, fdcRefused in fdc_pods_mp_test.go).
+  if [ -f "$stale/register-updated.txt" ]; then
+    while IFS= read -r reg; do
+      if [ -n "$reg" ]; then files+=("$reg"); fi
+    done < "$stale/register-updated.txt"
+  fi
 else
   echo "regen-main: TestRefusedEntriesStillDiverge0..7 failed; unrefusing nothing this run"
 fi
