@@ -724,7 +724,16 @@ func (s *State) flushPrefixTriggers(k *prep) { s.flushPrefixPending(k, false) }
 // removed, before the next gap is activated): an order choice is then only
 // the triggers one tapped source queued (pendTapCount), not every trigger
 // the whole path queued (pendDropsAll).
+//
+// Its answers are the script's, which gorge answers beneath the surface
+// (the oracle's Stats.Internal): State.Decisions does not count them.
 func (s *State) flushPrefixPending(k *prep, perTap bool) {
+	n := s.Decisions
+	s.flushPrefixPendingRaw(k, perTap)
+	s.Decisions = n
+}
+
+func (s *State) flushPrefixPendingRaw(k *prep, perTap bool) {
 	for s.npend != 0 {
 		p := s.active
 		n := s.pendCount(p)
@@ -922,7 +931,16 @@ func (s *State) playNeedsEmptyStack(k *prep, a Action) bool {
 // lists Min == Max == 1's answers with the yes first, askTriggerOptional),
 // so the kernel answers it here and lets the resolution finish. Any other
 // ask is not the search's to answer: the play waits above it, as before.
+//
+// Its answers are the script's, which gorge answers beneath the surface
+// (the oracle's Stats.Internal): State.Decisions does not count them.
 func (s *State) resolvePrefixStack(k *prep, sp0 uint8, resolve bool) {
+	n := s.Decisions
+	s.resolvePrefixStackRaw(k, sp0, resolve)
+	s.Decisions = n
+}
+
+func (s *State) resolvePrefixStackRaw(k *prep, sp0 uint8, resolve bool) {
 	resolved := false // the loop resolved a stack item: the SBA pass follows (CR 704.3)
 	for !s.over {
 		switch s.ctl {

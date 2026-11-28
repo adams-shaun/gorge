@@ -177,14 +177,18 @@ func (s *State) optDiscardAccept(k *prep) bool {
 // optaskLeft reports whether another unpicked pick exists for the live
 // optional ask (gorge's repose re-offers every unpicked candidate; when
 // none remains the answer commits).
-func (s *State) optaskLeft(k *prep) bool {
+func (s *State) optaskLeft(k *prep) bool { return s.optaskLeftBut(k, NoObj) }
+
+// optaskLeftBut is optaskLeft with o counted as picked too: before a pick
+// of o, whether the pick leaves the ask open (searchapi.go pickKeepsOpen).
+func (s *State) optaskLeftBut(k *prep, but Obj) bool {
 	r := &s.res
 	switch r.ask {
 	case raOptDisc:
 		pl := &s.pl[r.chosen]
 		for i := 0; i < int(pl.handN); i++ {
 			o := pl.hand[i]
-			if !s.optaskPicked(o) && s.discardOK(k, o) {
+			if o != but && !s.optaskPicked(o) && s.discardOK(k, o) {
 				return true
 			}
 		}
@@ -193,7 +197,7 @@ func (s *State) optaskLeft(k *prep) bool {
 		in := &s.prog(k)[r.pc]
 		for m := s.ctrlM[r.askP]; m.any(); m = m.rest() {
 			sl := m.first()
-			if !s.optaskPicked(s.perms[sl].obj) && s.sacMatch(k, in.F, sl, r.askP, s.resSrcSlot(k)) {
+			if o := s.perms[sl].obj; o != but && !s.optaskPicked(o) && s.sacMatch(k, in.F, sl, r.askP, s.resSrcSlot(k)) {
 				return true
 			}
 		}

@@ -109,8 +109,7 @@ func (s *State) tapPowerOptions(k *prep, d *Decision) bool {
 	nc, rest := 0, 0
 	for m := s.ctrlM[e.ctrl]; m.any(); m = m.rest() {
 		sl := m.first()
-		if s.picked(s.perms[sl].obj) || s.perms[sl].flags&pfTapped != 0 ||
-			sl == src && pc.Flags&kop.CostTap != 0 || !s.matchPerm(k, pc.Filter, sl, e.ctrl, src) {
+		if !s.tapXAnnCand(k, pc, sl, src) {
 			continue
 		}
 		cand[nc] = sl

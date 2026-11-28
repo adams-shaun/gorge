@@ -1069,39 +1069,25 @@ func (s *State) buildStep(k *prep, d *Decision) bool {
 				s.nextStage(k)
 				continue
 			}
-			pick := a.ModesPick
-			if k.teamwork {
-				if tw := s.twModes(k); tw != 0 {
-					pick = tw // the teamworked cast's "choose both" (kw_teamwork.go)
-				}
+			pick, entwineNone, dyn := s.modesPick(k, a)
+			if entwineNone {
+				// an entwined cast with no mode that has a target is no legal
+				// announcement (gorge castModeAsk: CR 733.1 reversal)
+				s.reverseCast(k)
+				return false
 			}
-			if k.entwine {
-				if n, ok := s.entwineModes(k); ok {
-					if n == 0 {
-						// an entwined cast with no mode that has a target is no legal
-						// announcement (gorge castModeAsk: CR 733.1 reversal)
-						s.reverseCast(k)
-						return false
-					}
-					pick = n // every feasible mode (kw_entwine.go)
+			if dyn && pick == 0 {
+				// CharmNum$ over a dynamic count of zero: choose up to zero:
+				// a trigger with no mode is removed (CR 603.3c), a spell
+				// announces none
+				if e.kind == seTrigger {
+					s.sp--
+					s.ctl = ctlPlaceTriggers
+					return false
 				}
-			}
-			if k.gen != nil && k.gen.anyCharmV {
-				if c, dyn := s.charmCap(k); dyn {
-					pick = c // CharmNum$ over a dynamic count (modal_charmcmp.go)
-					if c == 0 {
-						// choose up to zero: a trigger with no mode is
-						// removed (CR 603.3c), a spell announces none
-						if e.kind == seTrigger {
-							s.sp--
-							s.ctl = ctlPlaceTriggers
-							return false
-						}
-						s.bld().modesN = 255
-						s.nextStage(k)
-						continue
-					}
-				}
+				s.bld().modesN = 255
+				s.nextStage(k)
+				continue
 			}
 			if s.bld().modesN >= max8(pick, 1) || e.kind == seAbility && s.modalActAtResolution(a, pick) {
 				if k.gen != nil && k.gen.anyDilemma {
@@ -1519,6 +1505,35 @@ func (s *State) modeTargetFeasible(k *prep, t *kop.TargetSpec) bool {
 		return ok
 	}
 	return s.hasTarget(k, t, e.ctrl, s.srcSlot(), e.obj)
+}
+
+// modesPick is the number of modes the build's ability a picks at bsModes:
+// its own ModesPick, a teamworked cast's "choose both" (kw_teamwork.go), an
+// entwined cast's every feasible mode (kw_entwine.go; entwineNone: no mode
+// has a target), or CharmNum$ over a dynamic count (dyn;
+// modal_charmcmp.go). buildStep's mode stage and pickKeepsOpen
+// (searchapi.go) both read it.
+func (s *State) modesPick(k *prep, a *kop.Ability) (pick uint8, entwineNone, dyn bool) {
+	pick = a.ModesPick
+	if k.teamwork {
+		if tw := s.twModes(k); tw != 0 {
+			pick = tw
+		}
+	}
+	if k.entwine {
+		if n, ok := s.entwineModes(k); ok {
+			if n == 0 {
+				return 0, true, false
+			}
+			pick = n
+		}
+	}
+	if k.gen != nil && k.gen.anyCharmV {
+		if c, isDyn := s.charmCap(k); isDyn {
+			return c, false, true
+		}
+	}
+	return pick, false, false
 }
 
 // modeFeasible: mode m's mandatory targets have candidates (and, for a marked
