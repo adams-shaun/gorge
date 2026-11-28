@@ -11,8 +11,8 @@ import (
 // sacSourceReflTableRepro is a four-seat hosted-cmdr pod (kfuzz -kernel
 // hosted-cmdr -seats 4 -policy heuristic -mulligans 1, pod 355 of the slice
 // before it dropped the "Name Sticker" Goblin): the Rakdos seat holds two
-// untapped Swamps, a Treasure, Cavern of Souls and Skirk Prospector beside
-// three Goblins, so only a sacrificed Goblin pays Rakdos, the Muscle
+// untapped Swamps, a Treasure, Cavern of Souls and three Goblins, Skirk
+// Prospector among them, so only a sacrificed Goblin pays Rakdos, the Muscle
 // {2}{B}{B}{R} from the command zone (CR 601.2g). The pool's table holds
 // reflected mana cards, none on this board, and the kernel handed the board to
 // its reflected search, which activates no sacrifice source: the cast was not
