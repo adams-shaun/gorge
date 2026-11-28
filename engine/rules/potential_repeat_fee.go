@@ -117,21 +117,60 @@ func addPotentialSacRepeat(pp potentialPricer, pe pay.Engine, out *state.Mana, p
 // or restricted production is already unbounded in this fold.
 func addPotentialTapRepeat(pp potentialPricer, pe pay.Engine, out *state.Mana, p state.PlayerID, id state.ObjID, ma *cards.SA) {
 	cost := pp.manaAbilityCC(p, id, ma).Cost
-	if !tapOnlyManaCost(cost) {
+	if !tapOnlyManaCost(cost) || !fixedRepeatableMana(ma) {
 		return
 	}
-	if _, limited := ma.Param(cards.PKActivationLimit); limited {
+	for range max(tapRepeatBound(pe, p, id, cost)-1, 0) {
+		pp.addPotentialManaOf(out, ma)
+	}
+}
+
+// addPotentialCounterRepeat repeats a counter-removal mana ability's
+// production in the bound once per further N counters on its source. An
+// ability whose whole cost is one literal SubCounter<N/Kind> part on the
+// source itself (Iceberg's "Remove an ice counter from Iceberg: Add {C}") has
+// no {T}, so the payer activates it again while the source still holds N
+// counters of the kind (CR 605.3a, 601.2g), where the fixpoint admits it once:
+// Iceberg holding two ice counters funds {C}{C}. The kernel prices the same
+// repeats (dirac ctr_removerepeat.go ctrRemoveRepeatUnits). A limited,
+// restricted or open production folds nothing more, as addPotentialTapRepeat.
+func addPotentialCounterRepeat(pp potentialPricer, pe pay.Engine, out *state.Mana, p state.PlayerID, id state.ObjID, ma *cards.SA) {
+	cost := pp.manaAbilityCC(p, id, ma).Cost
+	if len(cost.SubCounter) != 1 {
 		return
+	}
+	part := cost.SubCounter[0]
+	want := costvocab.Cost{SubCounter: cost.SubCounter}
+	if !cost.Equal(&want) || part.Announced || part.Dyn != "" || part.N <= 0 ||
+		!costvocab.SubCounterTargetsSource(part.Target) || !fixedRepeatableMana(ma) {
+		return
+	}
+	o := pe.Game().Obj(id)
+	if o == nil {
+		return
+	}
+	for range max(pay.SubCounterAvailable(o, part.Spec)/part.N-1, 0) {
+		pp.addPotentialManaOf(out, ma)
+	}
+}
+
+// fixedRepeatableMana reports whether mana ability ma's production may be
+// folded once per further activation: no activation limit, no spending
+// restriction, a determinate amount, and only fixed colours (an open
+// production is already unbounded in the fold).
+func fixedRepeatableMana(ma *cards.SA) bool {
+	if _, limited := ma.Param(cards.PKActivationLimit); limited {
+		return false
 	}
 	if _, gameLimited := ma.Param(cards.PKGameActivationLimit); gameLimited {
-		return
+		return false
 	}
 	mp := effects.ManaOf(ma)
 	if mp.RestrictValid != "" {
-		return
+		return false
 	}
 	if _, indeterminate := potentialAmount(mp); indeterminate {
-		return
+		return false
 	}
 	faces := potentialProducedStrip.Replace(mp.Produced)
 	if faces == "" {
@@ -141,12 +180,10 @@ func addPotentialTapRepeat(pp potentialPricer, pe pay.Engine, out *state.Mana, p
 		switch r {
 		case 'W', 'U', 'B', 'R', 'G', 'C':
 		default:
-			return // an open production: the fold is already unbounded
+			return false
 		}
 	}
-	for range max(tapRepeatBound(pe, p, id, cost)-1, 0) {
-		pp.addPotentialManaOf(out, ma)
-	}
+	return true
 }
 
 // addPotentialRepeatable lifts to potentialUnbounded each colour a
