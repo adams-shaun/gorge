@@ -1441,28 +1441,25 @@ jobs:
         if: steps.webcache.outputs.cache-hit != 'true'
         run: npm ci
         working-directory: web
-      - name: Install Chromium's system libraries
-        # security.ubuntu.com has stopped answering GitHub's runners; the Azure archive mirror
-        # carries the same -security pocket. apt reaches a network mirror, so it is retried
-        # once: one transient mirror/DNS blip in this step failed a whole merge-queue batch
-        # (46025989080, 11-27) while every adjacent batch passed it. A second consecutive
-        # failure still fails the job — only one retry, so a real break is not hidden.
-        run: |
-          sudo grep -rl security.ubuntu.com /etc/apt/ | xargs -r sudo sed -i 's#http://security.ubuntu.com/ubuntu#http://azure.archive.ubuntu.com/ubuntu#g'
-          npx playwright install-deps chromium || {
-            echo "::warning::install-deps failed once (transient apt/mirror); retrying"
-            sleep 15
-            npx playwright install-deps chromium
-          }
-        working-directory: web
       - name: Run the browser gate
+        # speed-S6: scripts/smoke.sh now owns the Chromium system-library install (the mirror swap
+        # and one retry moved with it), running it in the background under the client/tables/binary
+        # builds instead of as a ~25 s serial step in front of them. SMOKE_PARALLEL runs the
+        # Playwright suite as two concurrent invocations over disjoint servers (the two wire servers
+        # + the dirac picker, versus the spectator/seated/fixture servers), halving its wall.
+        env:
+          SMOKE_PARALLEL: "1"
+          SMOKE_INSTALL_DEPS: "1"
         run: make smoke
       - name: Keep the failures' traces
         if: failure()
         uses: actions/upload-artifact@v4
         with:
+          # speed-S6: each Playwright invocation writes its own output dir.
           name: browser-test-results
-          path: web/test-results
+          path: |
+            web/test-results-wire
+            web/test-results-rest
           if-no-files-found: ignore
       - name: Save npm's cache, the installed client and the browser
         # Save must use the restore step's exact key and paths, or the next
