@@ -511,6 +511,11 @@ type ContinuousEffect struct {
 	// S:-static scan so the two routes cannot disagree about the value's
 	// grammar (rules' handSizeValue).
 	SetMaxHandSize string
+	// RaiseMaxHandSize is the same route's RaiseMaxHandSize$ delta (Inspired
+	// Idea's "your maximum hand size is reduced by three for the rest of the
+	// game" is -3): added to the affected players' CR 514.1 maximum after any
+	// set value, never below zero (CR 402.2). Zero when the effect has none.
+	RaiseMaxHandSize int
 
 	// MayPlayIgnoreColor marks the grant's MayPlayIgnoreColor$ True rider:
 	// "you may spend mana as though it were mana of any color to cast it"
