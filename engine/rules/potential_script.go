@@ -2364,12 +2364,16 @@ func scriptManaAbilityCostsPayer(pe pay.Engine, p state.PlayerID, source state.O
 }
 
 // scriptStateKey identifies a payer state for the search's dedup: every
-// pool unit, each own permanent's tapped bit and counters, and the zone
-// sizes a sacrifice or a return changes.
+// pool unit, the payer's life, each own permanent's tapped bit and counters,
+// and the zone sizes a sacrifice or a return changes. The life tells apart
+// a pass whose resolved trigger queued another in its place (Manabarbs'
+// damage firing Valgavoth's life-loss trigger): the stack, pool and tapped
+// lands are the node before the pass, but the line has moved on, and keying
+// it as visited cut the only line to an empty stack (CR 601.2g, 602.2b).
 func scriptStateKey(c *Engine, p state.PlayerID, play decision.PotentialAction) string {
 	var b strings.Builder
 	pl := c.G.Players[p]
-	fmt.Fprintf(&b, "%v|%v|%v|", pl.Pool, pl.Snow, pl.ManaUnits())
+	fmt.Fprintf(&b, "%v|%v|%v|%d|", pl.Pool, pl.Snow, pl.ManaUnits(), pl.Life)
 	for _, id := range c.G.Zone(state.ZBattlefield, p) {
 		o := c.G.Obj(id)
 		fmt.Fprintf(&b, "%d:%t:%v;", id, o.Tapped, o.Counters)
