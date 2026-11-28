@@ -1,5 +1,5 @@
-<svg class="mzc" viewBox="0 0 760 240" role="img" aria-label="Range plot: HEAD's CPU per turn as a multiple of the b78e4c8b1 baseline, per row" xmlns="http://www.w3.org/2000/svg">
-<text x="16.0" y="20.0" class="mz-title" text-anchor="start">HEAD against the baseline: CPU per turn, HEAD ÷ b78e4c8b1</text>
+<svg class="mzc" viewBox="0 0 760 240" role="img" aria-label="Range plot: e3f21c8fe9's CPU per turn as a multiple of the b6db453064 baseline, per row" xmlns="http://www.w3.org/2000/svg">
+<text x="16.0" y="20.0" class="mz-title" text-anchor="start">e3f21c8fe9 against the baseline: CPU per turn, e3f21c8fe9 ÷ b6db453064</text>
 <line class="mz-grid" x1="160.0" y1="44" x2="160.0" y2="200"/>
 <text x="160.0" y="215.0" class="mz-muted" text-anchor="middle">×0.95</text>
 <line class="mz-ref" x1="240.0" y1="44" x2="240.0" y2="200"/>
@@ -18,19 +18,19 @@
 <text x="720.0" y="215.0" class="mz-muted" text-anchor="middle">×1.30</text>
 <text x="244.0" y="54.0" class="mz-muted" text-anchor="start">no change</text>
 <text x="152.0" y="69.0" text-anchor="end">random -autopay</text>
-<g><title>random -autopay: HEAD costs ×1.24-1.25 the baseline's CPU per turn</title><rect class="s2" x="620.0" y="59.0" width="24.0" height="12" rx="6" style="stroke:none"/></g>
-<text x="650.0" y="69.0" text-anchor="start">×1.24-1.25</text>
+<g><title>random -autopay: e3f21c8fe9 costs ×1.00-1.06 the baseline's CPU per turn</title><rect class="s2" x="236.0" y="59.0" width="104.0" height="12" rx="6" style="stroke:none"/></g>
+<text x="346.0" y="69.0" text-anchor="start">×1.00-1.06</text>
 <text x="152.0" y="99.0" text-anchor="end">random</text>
-<g><title>random: HEAD costs ×1.11-1.13 the baseline's CPU per turn</title><rect class="s2" x="412.0" y="89.0" width="40.0" height="12" rx="6" style="stroke:none"/></g>
-<text x="458.0" y="99.0" text-anchor="start">×1.11-1.13</text>
+<g><title>random: e3f21c8fe9 costs ×1.08-1.10 the baseline's CPU per turn</title><rect class="s2" x="364.0" y="89.0" width="40.0" height="12" rx="6" style="stroke:none"/></g>
+<text x="410.0" y="99.0" text-anchor="start">×1.08-1.10</text>
 <text x="152.0" y="129.0" text-anchor="end">bot -autopay</text>
-<g><title>bot -autopay: HEAD costs ×1.12-1.13 the baseline's CPU per turn</title><rect class="s2" x="428.0" y="119.0" width="24.0" height="12" rx="6" style="stroke:none"/></g>
-<text x="458.0" y="129.0" text-anchor="start">×1.12-1.13</text>
+<g><title>bot -autopay: e3f21c8fe9 costs ×1.01-1.10 the baseline's CPU per turn</title><rect class="s2" x="252.0" y="119.0" width="152.0" height="12" rx="6" style="stroke:none"/></g>
+<text x="410.0" y="129.0" text-anchor="start">×1.01-1.10</text>
 <text x="152.0" y="159.0" text-anchor="end">bot</text>
-<g><title>bot: HEAD costs ×1.06-1.08 the baseline's CPU per turn</title><rect class="s2" x="332.0" y="149.0" width="40.0" height="12" rx="6" style="stroke:none"/></g>
-<text x="378.0" y="159.0" text-anchor="start">×1.06-1.08</text>
+<g><title>bot: e3f21c8fe9 costs ×1.01-1.08 the baseline's CPU per turn</title><rect class="s2" x="252.0" y="149.0" width="120.0" height="12" rx="6" style="stroke:none"/></g>
+<text x="378.0" y="159.0" text-anchor="start">×1.01-1.08</text>
 <text x="152.0" y="189.0" text-anchor="end">Burn mirror</text>
-<g><title>Burn mirror: HEAD costs ×1.05-1.10 the baseline's CPU per turn</title><rect class="s2" x="316.0" y="179.0" width="88.0" height="12" rx="6" style="stroke:none"/></g>
-<text x="410.0" y="189.0" text-anchor="start">×1.05-1.10</text>
-<text x="440.0" y="234.0" class="mz-muted" text-anchor="middle">ratio of CPU per turn, three ABBA reps per row, pinned core, 2026-11-05 (right of the dashed line = slower)</text>
+<g><title>Burn mirror: e3f21c8fe9 costs ×1.03-1.13 the baseline's CPU per turn</title><rect class="s2" x="284.0" y="179.0" width="168.0" height="12" rx="6" style="stroke:none"/></g>
+<text x="458.0" y="189.0" text-anchor="start">×1.03-1.13</text>
+<text x="440.0" y="234.0" class="mz-muted" text-anchor="middle">ratio of CPU per turn, ABBA reps per row, pinned core, 2026-11-28, load 7-12 (right of the dashed line = slower)</text>
 </svg>

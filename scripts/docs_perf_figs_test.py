@@ -27,6 +27,12 @@ class PerfFigsTest(unittest.TestCase):
     def test_render_is_deterministic(self):
         self.assertEqual(docs_perf_figs.render(), docs_perf_figs.render())
 
+    def test_figure_labels_take_their_dates_from_the_data(self):
+        """No measurement date or commit is written into the script: a re-measure edits perf.json only."""
+        with open(docs_perf_figs.__file__) as f:
+            src = f.read()
+        self.assertEqual(re.findall(r"20\d\d-\d\d-\d\d", src), [])
+
     def test_every_referenced_figure_exists_and_every_figure_is_used(self):
         used = set()
         for page in ("index.md", "engine.md", "bots.md", "methodology.md"):

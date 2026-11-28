@@ -8,12 +8,12 @@ verdict rests on is on [Each bot in detail](catalogue.md).
 
 | Bot | What it does | Engines | Seats | Cost per decision | Fair or clairvoyant |
 |---|---|---|---|---|---|
-| `bot` | The default. Hand-written rules, a two-ply combat simulation on auto-pay tables, Forge's mulligan rule | gorge, dirac | any, human or bot | 29.7 µs | fair: sees only its redacted view |
+| `bot` | The default. Hand-written rules, a two-ply combat simulation on auto-pay tables, Forge's mulligan rule | gorge, dirac | any, human or bot | 34.1 µs (auto-pay, measured 2026-11-28) | fair: sees only its redacted view |
 | `forge-heuristic` | `bot` plus rules re-expressed from Forge's AI: targeting, removal timing, attachments, gang blocks | gorge, dirac | any, human or bot | not measured | fair |
 | `forge-heuristic-hold` | `forge-heuristic` with `hold-instant` on: keeps instants back outside response windows | gorge, dirac | any, human or bot | not measured | fair |
 | `lethal-pressure` | The older heuristic: an attack-into-lethal rule, no combat simulation, a coin-flip mulligan | gorge, dirac | any, human or bot | not measured | fair |
 | `sb-tactical` | SpellBench's scored tactical heuristic, pricing plays through a redealt root | gorge, dirac | bot-only, 2 seats | not measured | fair on hidden cards, but reads every seat's decklist |
-| `az-redeal` | AlphaZero-style tree search, 100 simulations per decision, no network | gorge only | bot-only, up to 4 seats | 106 ms per searched decision (2-seat, measured); 247 ms mean (4-seat pod, declared) | fair on hidden cards (determinised redeal), but reads every seat's decklist |
+| `az-redeal` | AlphaZero-style tree search, 100 simulations per decision, no network | gorge only | bot-only, up to 4 seats | 141 ms per searched decision (2-seat, measured 2026-11-28); 247 ms mean (4-seat pod, declared) | fair on hidden cards (determinised redeal), but reads every seat's decklist |
 | `az-redeal-maxn` | `az-redeal` with the opponents' decision points in its tree, each opponent maximising its own value there (max^n), not all of them ganging up | gorge only | bot-only, up to 4 seats | as `az-redeal` (declared) | fair on hidden cards (determinised redeal), but reads every seat's decklist |
 | `cast-profile` | `bot` playing from a cast profile; the embedded default is intent-identical to `bot` | gorge | any, human or bot | as `bot` (declared) | fair: sees only its redacted view |
 | `sb-first` | SpellBench's first-option builtin | gorge | bot-only, 2 seats | negligible (declared) | fair on hidden cards, but reads every seat's decklist |

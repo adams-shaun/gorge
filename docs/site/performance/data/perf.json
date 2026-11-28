@@ -1,116 +1,125 @@
 {
-  "_about": "Measured results the performance pages report, transcribed from the pages as of land 8302470328 (engines, kernel_workloads and commander_pods re-measured 2026-11-25); scripts/docs_perf_figs.py draws every figure from this file. Ranges are [min, max] over the runs of a row.",
+  "_about": "Measured results the performance pages report; scripts/docs_perf_figs.py draws every figure from this file. gorge and dirac rows re-measured 2026-11-28 at e3f21c8fe9 on the owned gate box (Ryzen 9 9950X); XMage and Forge rows 2026-11-25 at b6db453064; mtg-kernel 2026-10-20; dirac search rows 2026-10-31. Every row names its date and sha (the gorge checkout; mtg-kernel's own commit for its rows) and, where measured here, the 1-minute load range [min, max] over its runs. Ranges are [min, max] over the runs of a row.",
   "engines": {
-    "_source": "index.md, The numbers: FDN pairs A and B pooled, median of six runs, every engine 2026-11-25 at gorge b6db453064 on the owned gate box (Ryzen 9 9950X) (scripts/xengine-bench.sh, cores 26 28 30).",
+    "_source": "index.md, The numbers: FDN pairs A and B pooled, median of six runs (scripts/xengine-bench.sh, cores 26 28 30, SECS=20). gorge and dirac 2026-11-28 at e3f21c8fe9, 1-minute load 7-9; XMage and Forge 2026-11-25 at b6db453064, load 8-40.",
     "rows": [
-      {"engine": "dirac", "policy": "random", "kind": "random", "games": [1120, 953, 1300], "ms_game": 0.908, "us_turn": [37.1, 33.9, 40.5], "us_decision": 7.32, "turns": 24, "rss": 137, "date": "2026-11-25"},
-      {"engine": "gorge", "policy": "random (auto-pay)", "kind": "random", "games": [59.1, 55.3, 64.1], "ms_game": 17.0, "us_turn": [689, 685, 700], "us_decision": 29.1, "turns": 25, "rss": 124, "date": "2026-11-25"},
-      {"engine": "gorge", "policy": "random (manual)", "kind": "random", "games": [68.9, 67.2, 72.8], "ms_game": 14.5, "us_turn": [352, 346, 357], "us_decision": 12.9, "turns": 41, "rss": 124, "date": "2026-11-25"},
-      {"engine": "XMage", "policy": "random", "kind": "random", "games": [1.82, 1.69, 2.02], "ms_game": 550, "us_turn": [17300, 15200, 18900], "us_decision": 651, "turns": 32, "rss": 947, "date": "2026-11-25"},
-      {"engine": "dirac", "policy": "heuristic bot", "kind": "ai", "games": [1250, 1210, 1290], "ms_game": 0.801, "us_turn": [45.1, 43.5, 47.0], "us_decision": 8.77, "turns": 18, "rss": 138, "date": "2026-11-25"},
-      {"engine": "gorge", "policy": "bot (auto-pay)", "kind": "ai", "games": [70.3, 67.3, 72.4], "ms_game": 14.2, "us_turn": [796, 781, 821], "us_decision": 32.2, "turns": 18, "rss": 123, "date": "2026-11-25"},
-      {"engine": "gorge", "policy": "bot (manual)", "kind": "ai", "games": [85.6, 83.4, 89.5], "ms_game": 11.7, "us_turn": [648, 623, 671], "us_decision": 23.3, "turns": 18, "rss": 123, "date": "2026-11-25"},
-      {"engine": "XMage", "policy": "simple AI", "kind": "ai", "games": [16.0, 13.6, 18.4], "ms_game": 63.6, "us_turn": [934, 796, 1080], "us_decision": 59.2, "turns": 68, "rss": 933, "date": "2026-11-25"},
-      {"engine": "XMage", "policy": "mad AI", "kind": "ai", "games": [0.82, 0.552, 0.975], "ms_game": 1220, "us_turn": [73000, 63600, 99600], "us_decision": 3400, "turns": 17, "rss": 1100, "date": "2026-11-25"},
-      {"engine": "Forge", "policy": "Forge AI", "kind": "ai", "games": [1.29, 1.1, 1.47], "ms_game": 773, "us_turn": [42500, 37700, 49200], "us_decision": null, "turns": 18, "rss": 606, "date": "2026-11-25"}
+      {"engine": "dirac", "policy": "random", "kind": "random", "games": [1180, 1040, 1310], "ms_game": 0.85, "us_turn": [35.2, 33.5, 37.0], "us_decision": 6.93, "turns": 24, "rss": 139, "date": "2026-11-28", "sha": "e3f21c8fe9", "load": [7, 8]},
+      {"engine": "gorge", "policy": "random (auto-pay)", "kind": "random", "games": [54.8, 51.4, 59.9], "ms_game": 18.3, "us_turn": [743, 735, 747], "us_decision": 31.2, "turns": 25, "rss": 128, "date": "2026-11-28", "sha": "e3f21c8fe9", "load": [8, 8]},
+      {"engine": "gorge", "policy": "random (manual)", "kind": "random", "games": [60.8, 58.2, 64.7], "ms_game": 16.4, "us_turn": [401, 389, 408], "us_decision": 14.6, "turns": 41, "rss": 128, "date": "2026-11-28", "sha": "e3f21c8fe9", "load": [8, 9]},
+      {"engine": "XMage", "policy": "random", "kind": "random", "games": [1.82, 1.69, 2.02], "ms_game": 550, "us_turn": [17300, 15200, 18900], "us_decision": 651, "turns": 32, "rss": 947, "date": "2026-11-25", "sha": "b6db453064"},
+      {"engine": "dirac", "policy": "heuristic bot", "kind": "ai", "games": [1320, 1280, 1360], "ms_game": 0.758, "us_turn": [42.8, 41.9, 43.5], "us_decision": 8.3, "turns": 18, "rss": 141, "date": "2026-11-28", "sha": "e3f21c8fe9", "load": [7, 8]},
+      {"engine": "gorge", "policy": "bot (auto-pay)", "kind": "ai", "games": [67.6, 64.0, 70.2], "ms_game": 14.8, "us_turn": [828, 804, 864], "us_decision": 33.6, "turns": 18, "rss": 127, "date": "2026-11-28", "sha": "e3f21c8fe9", "load": [8, 9]},
+      {"engine": "gorge", "policy": "bot (manual)", "kind": "ai", "games": [88.2, 80.5, 94.2], "ms_game": 11.3, "us_turn": [636, 595, 683], "us_decision": 22.8, "turns": 18, "rss": 128, "date": "2026-11-28", "sha": "e3f21c8fe9", "load": [8, 9]},
+      {"engine": "XMage", "policy": "simple AI", "kind": "ai", "games": [16.0, 13.6, 18.4], "ms_game": 63.6, "us_turn": [934, 796, 1080], "us_decision": 59.2, "turns": 68, "rss": 933, "date": "2026-11-25", "sha": "b6db453064"},
+      {"engine": "XMage", "policy": "mad AI", "kind": "ai", "games": [0.82, 0.552, 0.975], "ms_game": 1220, "us_turn": [73000, 63600, 99600], "us_decision": 3400, "turns": 17, "rss": 1100, "date": "2026-11-25", "sha": "b6db453064"},
+      {"engine": "Forge", "policy": "Forge AI", "kind": "ai", "games": [1.29, 1.1, 1.47], "ms_game": 773, "us_turn": [42500, 37700, 49200], "us_decision": null, "turns": 18, "rss": 606, "date": "2026-11-25", "sha": "b6db453064"}
     ]
   },
   "kernel_workloads": {
-    "_source": "index.md, A second workload: random rows only; median of three runs. 2026-11-25 rows at gorge b6db453064 on the owned gate box (Ryzen 9 9950X); mtg-kernel 2026-10-20.",
+    "_source": "index.md, A second workload: random rows only; median of three runs. gorge and dirac 2026-11-28 at e3f21c8fe9 (Pair A load 7-9, Burn SECS=15 load 12-14); XMage 2026-11-25 at b6db453064; mtg-kernel 2026-10-20 at its 058d075e3.",
     "rows": [
-      {"workload": "Pair A", "engine": "dirac", "policy": "random", "games": 1290, "us_turn": 34.0, "turns": 23, "rss": 141, "date": "2026-11-25"},
-      {"workload": "Pair A", "engine": "gorge", "policy": "random (auto-pay)", "games": 62.7, "us_turn": 694, "turns": 23, "rss": 124, "date": "2026-11-25"},
-      {"workload": "Pair A", "engine": "gorge", "policy": "random (manual)", "games": 67.7, "us_turn": 353, "turns": 42, "rss": 124, "date": "2026-11-25"},
-      {"workload": "Pair A", "engine": "mtg-kernel", "policy": "random", "games": 18.6, "us_turn": 3075, "turns": 17, "rss": 15.7, "date": "2026-10-20"},
-      {"workload": "Pair A", "engine": "XMage", "policy": "random", "games": 1.73, "us_turn": 18700, "turns": 30, "rss": 945, "date": "2026-11-25"},
-      {"workload": "Burn", "engine": "gorge", "policy": "random (auto-pay)", "games": 109, "us_turn": 369, "turns": 25, "rss": 117, "date": "2026-11-25"},
-      {"workload": "Burn", "engine": "gorge", "policy": "random (manual)", "games": 132, "us_turn": 218, "turns": 35, "rss": 116, "date": "2026-11-25"},
-      {"workload": "Burn", "engine": "mtg-kernel", "policy": "random", "games": 174, "us_turn": 367, "turns": 16, "rss": 10.9, "date": "2026-10-20"},
-      {"workload": "Burn", "engine": "XMage", "policy": "random", "games": 2.88, "us_turn": 11800, "turns": 29, "rss": 952, "date": "2026-11-25"}
+      {"workload": "Pair A", "engine": "dirac", "policy": "random", "games": 1310, "us_turn": 33.5, "turns": 23, "rss": 140, "date": "2026-11-28", "sha": "e3f21c8fe9", "load": [7, 8]},
+      {"workload": "Pair A", "engine": "gorge", "policy": "random (auto-pay)", "games": 59.1, "us_turn": 744, "turns": 23, "rss": 127, "date": "2026-11-28", "sha": "e3f21c8fe9", "load": [8, 8]},
+      {"workload": "Pair A", "engine": "gorge", "policy": "random (manual)", "games": 58.6, "us_turn": 407, "turns": 42, "rss": 126, "date": "2026-11-28", "sha": "e3f21c8fe9", "load": [8, 9]},
+      {"workload": "Pair A", "engine": "mtg-kernel", "policy": "random", "games": 18.6, "us_turn": 3075, "turns": 17, "rss": 15.7, "date": "2026-10-20", "sha": "058d075e3"},
+      {"workload": "Pair A", "engine": "XMage", "policy": "random", "games": 1.73, "us_turn": 18700, "turns": 30, "rss": 945, "date": "2026-11-25", "sha": "b6db453064"},
+      {"workload": "Burn", "engine": "gorge", "policy": "random (auto-pay)", "games": 111, "us_turn": 364, "turns": 25, "rss": 120, "date": "2026-11-28", "sha": "e3f21c8fe9", "load": [13, 14]},
+      {"workload": "Burn", "engine": "gorge", "policy": "random (manual)", "games": 133, "us_turn": 217, "turns": 35, "rss": 120, "date": "2026-11-28", "sha": "e3f21c8fe9", "load": [12, 12]},
+      {"workload": "Burn", "engine": "mtg-kernel", "policy": "random", "games": 174, "us_turn": 367, "turns": 16, "rss": 10.9, "date": "2026-10-20", "sha": "058d075e3"},
+      {"workload": "Burn", "engine": "XMage", "policy": "random", "games": 2.88, "us_turn": 11800, "turns": 29, "rss": 952, "date": "2026-11-25", "sha": "b6db453064"}
     ]
   },
   "commander_pods": {
-    "_source": "index.md, Four-player Commander pods: scripts/xengine-bench.sh PAIRS='fdc fdc-sub', median of three runs, 2026-11-25 at gorge b6db453064 on the owned gate box (Ryzen 9 9950X); fdc-sub replaces the 26 FDC cards dirac does not play with basics (dirac/cmd/dpod). The fdc-sub dirac hbot row is from a separate run, 2026-11-28 at gorge 8e32c4738d on locked cores 8 10 12 at a 1-minute load of 41-45; that run's fdc-sub dirac random row was 27.8 games/core-s, 646 us/turn, 92.0 us/decision.",
+    "_source": "index.md, Four-player Commander pods: scripts/xengine-bench.sh PAIRS='fdc fdc-sub', median of three runs, gorge and dirac 2026-11-28 at e3f21c8fe9 on cores 26 28 30 at a 1-minute load of 8-12; fdc-sub replaces the 2 FDC card copies dirac does not play with basics (dirac/cmd/dpod). Forge rows 2026-11-25 at b6db453064.",
     "rows": [
-      {"workload": "fdc", "engine": "gorge", "policy": "random (auto-pay)", "games": 2.79, "us_turn": 5110, "us_decision": 100, "turns": 70, "rss": 198, "date": "2026-11-25"},
-      {"workload": "fdc", "engine": "gorge", "policy": "random (manual)", "games": 3.54, "us_turn": 2150, "us_decision": 43.0, "turns": 131, "rss": 179, "date": "2026-11-25"},
-      {"workload": "fdc", "engine": "gorge", "policy": "bot (auto-pay)", "games": 8.79, "us_turn": 3140, "us_decision": 70.6, "turns": 36, "rss": 204, "date": "2026-11-25"},
-      {"workload": "fdc", "engine": "gorge", "policy": "bot (manual)", "games": 8.99, "us_turn": 3010, "us_decision": 61.0, "turns": 37, "rss": 204, "date": "2026-11-25"},
-      {"workload": "fdc", "engine": "Forge", "policy": "Forge AI", "games": 0.0714, "us_turn": 360000, "us_decision": null, "turns": 39, "rss": 722, "date": "2026-11-25"},
-      {"workload": "fdc-sub", "engine": "dirac", "policy": "random", "games": 47.2, "us_turn": 387, "us_decision": 54.9, "turns": 55, "rss": 184, "date": "2026-11-25"},
-      {"workload": "fdc-sub", "engine": "dirac", "policy": "hbot", "games": 38.4, "us_turn": 675, "us_decision": 101, "turns": 39, "rss": 182, "date": "2026-11-28"},
-      {"workload": "fdc-sub", "engine": "gorge", "policy": "random (auto-pay)", "games": 3.83, "us_turn": 3720, "us_decision": 72.8, "turns": 71, "rss": 200, "date": "2026-11-25"},
-      {"workload": "fdc-sub", "engine": "gorge", "policy": "random (manual)", "games": 4.48, "us_turn": 1800, "us_decision": 36.0, "turns": 121, "rss": 184, "date": "2026-11-25"},
-      {"workload": "fdc-sub", "engine": "gorge", "policy": "bot (auto-pay)", "games": 8.94, "us_turn": 2990, "us_decision": 66.9, "turns": 37, "rss": 204, "date": "2026-11-25"},
-      {"workload": "fdc-sub", "engine": "gorge", "policy": "bot (manual)", "games": 9.67, "us_turn": 2750, "us_decision": 55.2, "turns": 38, "rss": 172, "date": "2026-11-25"},
-      {"workload": "fdc-sub", "engine": "Forge", "policy": "Forge AI", "games": 0.0536, "us_turn": 480000, "us_decision": null, "turns": 39, "rss": 713, "date": "2026-11-25"}
+      {"workload": "fdc", "engine": "gorge", "policy": "random (auto-pay)", "games": 3.28, "us_turn": 4440, "us_decision": 86.7, "turns": 69, "rss": 201, "date": "2026-11-28", "sha": "e3f21c8fe9", "load": [10, 12]},
+      {"workload": "fdc", "engine": "gorge", "policy": "random (manual)", "games": 3.43, "us_turn": 2240, "us_decision": 44.9, "turns": 130, "rss": 189, "date": "2026-11-28", "sha": "e3f21c8fe9", "load": [10, 10]},
+      {"workload": "fdc", "engine": "gorge", "policy": "bot (auto-pay)", "games": 8.26, "us_turn": 3340, "us_decision": 75.1, "turns": 36, "rss": 198, "date": "2026-11-28", "sha": "e3f21c8fe9", "load": [9, 10]},
+      {"workload": "fdc", "engine": "gorge", "policy": "bot (manual)", "games": 8.39, "us_turn": 3220, "us_decision": 65.4, "turns": 37, "rss": 198, "date": "2026-11-28", "sha": "e3f21c8fe9", "load": [9, 9]},
+      {"workload": "fdc", "engine": "Forge", "policy": "Forge AI", "games": 0.0714, "us_turn": 360000, "us_decision": null, "turns": 39, "rss": 722, "date": "2026-11-25", "sha": "b6db453064"},
+      {"workload": "fdc-sub", "engine": "dirac", "policy": "random", "games": 83.0, "us_turn": 218, "us_decision": 31.1, "turns": 55, "rss": 203, "date": "2026-11-28", "sha": "e3f21c8fe9", "load": [8, 8]},
+      {"workload": "fdc-sub", "engine": "dirac", "policy": "hbot", "games": 99.4, "us_turn": 259, "us_decision": 38.6, "turns": 39, "rss": 201, "date": "2026-11-28", "sha": "e3f21c8fe9", "load": [8, 8]},
+      {"workload": "fdc-sub", "engine": "gorge", "policy": "random (auto-pay)", "games": 3.19, "us_turn": 4490, "us_decision": 87.7, "turns": 69, "rss": 212, "date": "2026-11-28", "sha": "e3f21c8fe9", "load": [8, 9]},
+      {"workload": "fdc-sub", "engine": "gorge", "policy": "random (manual)", "games": 3.65, "us_turn": 2120, "us_decision": 42.4, "turns": 127, "rss": 192, "date": "2026-11-28", "sha": "e3f21c8fe9", "load": [8, 8]},
+      {"workload": "fdc-sub", "engine": "gorge", "policy": "bot (auto-pay)", "games": 8.24, "us_turn": 3370, "us_decision": 75.9, "turns": 36, "rss": 209, "date": "2026-11-28", "sha": "e3f21c8fe9", "load": [8, 8]},
+      {"workload": "fdc-sub", "engine": "gorge", "policy": "bot (manual)", "games": 8.51, "us_turn": 3150, "us_decision": 63.9, "turns": 37, "rss": 194, "date": "2026-11-28", "sha": "e3f21c8fe9", "load": [8, 8]},
+      {"workload": "fdc-sub", "engine": "Forge", "policy": "Forge AI", "games": 0.0536, "us_turn": 480000, "us_decision": null, "turns": 39, "rss": 713, "date": "2026-11-25", "sha": "b6db453064"}
     ]
   },
   "dirac_ops": {
-    "_source": "index.md, Transitions and copies: dirac go test -bench, 2026-11-11, median of 5, zero allocations.",
+    "_source": "index.md, Transitions and copies: dirac test binary -test.bench, 2026-11-28 at e3f21c8fe9, core 26, GOMAXPROCS=1, median of 5 at 2 s, zero allocations; instructions:u by perf stat, (N1500000 - N500000)/1000000; 1-minute load 7-11.",
     "rows": [
-      {"op": "Transition, FDN", "ns": 3125, "instr": 50310},
-      {"op": "Transition, BLB", "ns": 3175, "instr": 54075},
-      {"op": "Transition, FDN whole-pool table", "ns": 4764, "instr": 77332},
-      {"op": "CopyFrom, mid-game FDN", "ns": 76.3, "instr": 215}
-    ]
+      {"op": "Transition, FDN", "ns": 4208, "instr": 62625},
+      {"op": "Transition, BLB", "ns": 4327, "instr": 69346},
+      {"op": "Transition, FDN whole-pool table", "ns": 6112, "instr": 91223},
+      {"op": "CopyFrom, mid-game FDN", "ns": 272.5, "instr": 380}
+    ],
+    "measured": "2026-11-28"
   },
   "gorge_ops": {
-    "_source": "engine.md / index.md: enginebench clone and step rows, pair A roots turns 5-8, 2026-11-05.",
+    "_source": "engine.md / index.md: enginebench -row clone and -row step, pair A roots turns 5-8, 2026-11-28 at e3f21c8fe9, median of three reps pinned to cores 26 28 30 at a 1-minute load of 7; kb is alloc_bytes_per_op / 1000.",
     "rows": [
-      {"op": "clone", "us_nogc": 12.9, "us_gc": 27.2, "kb": 195, "mallocs": 50},
-      {"op": "step", "us_nogc": 43.5, "us_gc": 71.2, "kb": 369, "mallocs": 140}
-    ]
+      {"op": "clone", "us_nogc": 20.5, "us_gc": 37.3, "kb": 217, "mallocs": 53},
+      {"op": "step", "us_nogc": 66.5, "us_gc": 95.2, "kb": 405, "mallocs": 155}
+    ],
+    "measured": "2026-11-28"
   },
   "gorge_rows": {
-    "_source": "engine.md, Current numbers: b78e4c8b1 baseline re-measured 2026-11-05, three reps per row, 15 CPU-s a run.",
+    "_source": "engine.md, Current numbers: scripts/xengine-bench.sh gorge, 2026-11-28 at e3f21c8fe9, three reps per row pinned to cores 26 28 30, 20 CPU-s a run (Burn 15), 1-minute load 7-9 (Burn 12-14).",
     "pairs": ["Pair A", "Pair B", "Burn"],
     "rows": [
-      {"row": "random -autopay", "games": [[81.4, 80.8, 82.1], [75.7, 74.7, 76.0], [152, 149, 153]], "us_turn": [532, 507, 264], "us_decision": [22.2, 21.5, 12.1], "turns": [23.1, 26.1, 24.9]},
-      {"row": "random", "games": [[87.7, 87.4, 88.0], [90.5, 85.2, 91.3], [178, 176, 179]], "us_turn": [273, 275, 161], "us_decision": [9.99, 10.5, 7.37], "turns": [41.8, 40.2, 34.8]},
-      {"row": "bot -autopay", "games": [[87.5, 87.3, 88.6], [98.8, 96.0, 99.0], [125, 123, 126]], "us_turn": [631, 568, 408], "us_decision": [25.2, 24.0, 17.6], "turns": [18.2, 17.9, 19.6]},
-      {"row": "bot", "games": [[113, 113, 114], [126, 124, 128], [155, 154, 156]], "us_turn": [485, 443, 328], "us_decision": [17.3, 16.2, 13.1], "turns": [18.2, 17.9, 19.6]}
-    ]
+      {"row": "random -autopay", "games": [[59.1, 58.0, 59.9], [51.5, 51.4, 51.6], [111, 110, 111]], "us_turn": [744, 743, 364], "us_decision": [31.0, 31.5, 16.6], "turns": [22.8, 26.2, 24.7], "load": [[8, 8], [8, 8], [13, 14]]},
+      {"row": "random", "games": [[58.6, 58.2, 58.8], [64.4, 62.8, 64.7], [133, 130, 133]], "us_turn": [407, 389, 217], "us_decision": [14.9, 14.1, 9.92], "turns": [41.9, 39.9, 34.9], "load": [[8, 9], [8, 9], [12, 12]]},
+      {"row": "bot -autopay", "games": [[65.0, 64.0, 65.8], [69.8, 69.5, 70.2], [91.3, 90.1, 91.6]], "us_turn": [857, 805, 572], "us_decision": [34.1, 33.1, 24.5], "turns": [17.9, 17.8, 19.2], "load": [[8, 9], [9, 9], [12, 13]]},
+      {"row": "bot", "games": [[82.1, 80.5, 83.2], [93.4, 93.1, 94.2], [118, 117, 118]], "us_turn": [678, 596, 443], "us_decision": [24.2, 21.6, 17.5], "turns": [18.0, 17.9, 19.1], "load": [[8, 8], [8, 9], [12, 13]]}
+    ],
+    "measured": "e3f21c8fe9, 2026-11-28"
   },
   "regression": {
-    "_source": "engine.md, Current numbers: make enginebench-pair BASE=b78e4c8b1 CAND=HEAD (0ec285f67), 2026-11-05; CPU per turn, HEAD / baseline.",
+    "_source": "engine.md, Current numbers: make enginebench-pair BASE=b6db453064 CAND=. (HEAD e3f21c8fe9), 2026-11-28, PIN=26 REPS=3 BUDGET=330 (8 CPU-s a run), 1-minute load 7-12; CPU per turn, HEAD / base, range over the three per-rep ratios.",
+    "base": "b6db453064",
+    "cand": "e3f21c8fe9",
+    "measured": "2026-11-28, load 7-12",
     "rows": [
-      {"row": "random -autopay", "lo": 1.24, "hi": 1.25},
-      {"row": "random", "lo": 1.11, "hi": 1.13},
-      {"row": "bot -autopay", "lo": 1.12, "hi": 1.13},
-      {"row": "bot", "lo": 1.06, "hi": 1.08},
-      {"row": "Burn mirror", "lo": 1.05, "hi": 1.10}
+      {"row": "random -autopay", "lo": 1.0, "hi": 1.06},
+      {"row": "random", "lo": 1.08, "hi": 1.1},
+      {"row": "bot -autopay", "lo": 1.01, "hi": 1.1},
+      {"row": "bot", "lo": 1.01, "hi": 1.08},
+      {"row": "Burn mirror", "lo": 1.03, "hi": 1.13}
     ]
   },
   "profile": {
-    "_source": "engine.md, Where the time goes: flat CPU by package, one 20 s pair-A run each, 2026-11-05 at 0ec285f67.",
+    "_source": "engine.md, Where the time goes: flat CPU by package, one 20 s pair-A run each, 2026-11-28 at e3f21c8fe9, pinned to cores 28 and 30, 1-minute load 7-9.",
     "packages": ["engine/rules", "Go runtime", "engine/state", "engine/cards", "engine/effects", "Go stdlib", "engine/events", "bot policy"],
     "runs": {
-      "random -autopay": [63.3, 15.3, 6.6, 6.2, 3.6, 4.4, 0.6, 0.0],
-      "bot -autopay": [58.8, 11.6, 5.4, 5.4, 4.3, 5.2, 1.0, 7.5]
+      "random -autopay": [63.9, 13.9, 6.6, 5.7, 4.3, 4.7, 0.5, 0.0],
+      "bot -autopay": [56.0, 12.8, 7.6, 5.1, 3.9, 5.6, 1.4, 6.8]
     },
     "cumulative": {
       "_source": "engine.md: call-tree cumulative shares (they nest, so they do not sum).",
-      "random -autopay": [["Engine.Submit", 63], ["payment planning", 35], ["Engine.Advance", 33], ["legal-action walk over the hand", 25], ["Engine.emit (events.Apply)", 14]]
-    }
+      "random -autopay": [["Engine.Submit", 71], ["Engine.Advance", 37], ["legal-action walk over the hand", 27], ["payment planning", 26], ["Engine.emit (events.Apply)", 15]]
+    },
+    "measured": "2026-11-28 at e3f21c8fe9"
   },
   "bot_games": {
-    "_source": "bots.md, The heuristic bot: both seats on gorge, FDN pairs, 2026-10-31, one pinned core per run.",
+    "_source": "bots.md, The heuristic bot: both seats on gorge, FDN pairs, scripts/xengine-bench.sh gorge rows, 2026-11-28 at e3f21c8fe9, three reps pinned to cores 26 28 30, 1-minute load 7-9.",
     "rows": [
-      {"policy": "bot, manual taps", "ms_game": [9.55, 9.10], "us_decision": [19.1, 18.4]},
-      {"policy": "bot, auto-pay", "ms_game": [13.4, 11.9], "us_decision": [29.7, 27.7]},
-      {"policy": "random, auto-pay", "ms_game": [14.3, 14.8], "us_decision": [25.9, 24.0]}
-    ]
+      {"policy": "bot, manual taps", "ms_game": [12.2, 10.7], "us_decision": [24.2, 21.6]},
+      {"policy": "bot, auto-pay", "ms_game": [15.4, 14.3], "us_decision": [34.1, 33.1]},
+      {"policy": "random, auto-pay", "ms_game": [16.9, 19.4], "us_decision": [31.0, 31.5]}
+    ],
+    "measured": "2026-11-28 at e3f21c8fe9",
+    "sha": "e3f21c8fe9"
   },
   "search": {
-    "_source": "bots.md, Search, per simulation: PUCT search with a heuristic leaf, 2026-10-31, three reps, 20 CPU-s.",
+    "_source": "bots.md, Search, per simulation: PUCT search with a heuristic leaf. gorge rows 2026-11-28 at e3f21c8fe9, three reps at once on cores 26 28 30, 20 CPU-s, 1-minute load 7-9 (eb-az -row az); dirac rows 2026-10-31 (private companion module, not re-measured).",
     "rows": [
-      {"engine": "dirac", "sims": 25, "us_sim": [44.6, 43.8, 46.0], "sims_per_s": 22400, "ms_decision": 1.11},
-      {"engine": "dirac", "sims": 100, "us_sim": [52.4, 51.6, 55.5], "sims_per_s": 19100, "ms_decision": 5.23},
-      {"engine": "dirac", "sims": 1000, "us_sim": [70.9, 66.9, 75.0], "sims_per_s": 14100, "ms_decision": 70.7},
-      {"engine": "gorge", "sims": 25, "us_sim": [761, 759, 785], "sims_per_s": 1315, "ms_decision": 19.0},
-      {"engine": "gorge", "sims": 100, "us_sim": [1063, 1044, 1079], "sims_per_s": 940, "ms_decision": 106},
-      {"engine": "gorge", "sims": 1000, "us_sim": [1906, 1454, 2177], "sims_per_s": 525, "ms_decision": 1907}
+      {"engine": "dirac", "sims": 25, "us_sim": [44.6, 43.8, 46.0], "sims_per_s": 22400, "ms_decision": 1.11, "date": "2026-10-31"},
+      {"engine": "dirac", "sims": 100, "us_sim": [52.4, 51.6, 55.5], "sims_per_s": 19100, "ms_decision": 5.23, "date": "2026-10-31"},
+      {"engine": "dirac", "sims": 1000, "us_sim": [70.9, 66.9, 75.0], "sims_per_s": 14100, "ms_decision": 70.7, "date": "2026-10-31"},
+      {"engine": "gorge", "sims": 25, "us_sim": [989, 989, 991], "sims_per_s": 1011, "ms_decision": 24.7, "date": "2026-11-28", "sha": "e3f21c8fe9"},
+      {"engine": "gorge", "sims": 100, "us_sim": [1411, 1410, 1418], "sims_per_s": 709, "ms_decision": 141, "date": "2026-11-28", "sha": "e3f21c8fe9"},
+      {"engine": "gorge", "sims": 1000, "us_sim": [1736, 1731, 1746], "sims_per_s": 576, "ms_decision": 1737, "date": "2026-11-28", "sha": "e3f21c8fe9"}
     ]
   }
 }

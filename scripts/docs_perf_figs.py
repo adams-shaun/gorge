@@ -249,7 +249,7 @@ def fig_copy_vs_step(d):
                    cats, [("s1", "gorge, with GC", gorge_gc, [f"gorge {c}: {num(v)} µs with GC" for c, v in zip(cats, gorge_gc)]),
                           ("s1 soft", "gorge, GC off", gorge_nogc, [f"gorge {c}: {num(v)} µs, GC off" for c, v in zip(cats, gorge_nogc)]),
                           ("s3", "dirac", dirac, [f"dirac {c}: {num(v)} µs, 0 allocations" for c, v in zip(cats, dirac)])],
-                   "µs per operation (log scale); gorge 2026-11-05 (clone, step), dirac 2026-11-11 (CopyFrom, Transition FDN)", log=True, unit=" µs")
+                   f"µs per operation (log scale); gorge {d['gorge_ops']['measured']} (clone, step), dirac {d['dirac_ops']['measured']} (CopyFrom, Transition FDN)", log=True, unit=" µs")
 
 
 # ---- engine.md
@@ -265,7 +265,7 @@ def fig_gorge_rows(d):
                 f"{num(r['us_turn'][j])} µs/turn, {r['turns'][j]} turns/game" for r in gr["rows"]]
         series.append((cls, pair, vs, tips))
     return grouped("gorge benchmark rows: games per core-second", "Grouped bars: gorge enginebench games per core-second by row and workload",
-                   cats, series, "games per core-second, median of 3 reps (b78e4c8b1 baseline, re-measured 2026-11-05)")
+                   cats, series, f"games per core-second, median of 3 reps ({gr['measured']})")
 
 
 def fig_gorge_turn(d):
@@ -282,8 +282,9 @@ def fig_regression(d):
     rows = d["regression"]["rows"]
     W, top, rh = 760, 50, 30
     H = top + rh * len(rows) + 40
-    s = SVG(W, H, "Range plot: HEAD's CPU per turn as a multiple of the b78e4c8b1 baseline, per row")
-    s.text(16, 20, "HEAD against the baseline: CPU per turn, HEAD ÷ b78e4c8b1", "mz-title")
+    base, cand = d["regression"]["base"], d["regression"]["cand"]
+    s = SVG(W, H, f"Range plot: {cand}'s CPU per turn as a multiple of the {base} baseline, per row")
+    s.text(16, 20, f"{cand} against the baseline: CPU per turn, {cand} ÷ {base}", "mz-title")
     x0, x1 = 160, W - 40
 
     def P(v):
@@ -296,11 +297,11 @@ def fig_regression(d):
     for i, r in enumerate(rows):
         y = top + rh * i + rh / 2
         s.text(x0 - 8, y + 4, r["row"], "", "end")
-        tip = f"{r['row']}: HEAD costs ×{r['lo']:.2f}-{r['hi']:.2f} the baseline's CPU per turn"
+        tip = f"{r['row']}: {cand} costs ×{r['lo']:.2f}-{r['hi']:.2f} the baseline's CPU per turn"
         s.add(f'<g><title>{esc(tip)}</title><rect class="s2" x="{P(r["lo"]) - 4:.1f}" y="{y - 6:.1f}" '
               f'width="{P(r["hi"]) - P(r["lo"]) + 8:.1f}" height="12" rx="6" style="stroke:none"/></g>')
         s.text(P(r["hi"]) + 10, y + 4, f"×{r['lo']:.2f}-{r['hi']:.2f}")
-    s.text((x0 + x1) / 2, H - 6, "ratio of CPU per turn, three ABBA reps per row, pinned core, 2026-11-05 (right of the dashed line = slower)",
+    s.text((x0 + x1) / 2, H - 6, f"ratio of CPU per turn, ABBA reps per row, pinned core, {d['regression']['measured']} (right of the dashed line = slower)",
            "mz-muted", "middle")
     return s.done()
 
@@ -311,7 +312,7 @@ def fig_profile(d):
     series = [(cls, run, [v or None for v in p["runs"][run]], [f"{run}: {pkg} {v}% of flat CPU" for pkg, v in zip(cats, p["runs"][run])])
               for run, cls in (("random -autopay", "s1"), ("bot -autopay", "s2"))]
     return grouped("Where the CPU goes: flat time by package", "Grouped bars: share of flat CPU time by package, random and bot runs",
-                   cats, series, "% of flat CPU, one 20 s pair-A profile per run (0ec285f67, 2026-11-05)", unit="%")
+                   cats, series, f"% of flat CPU, one 20 s pair-A profile per run ({p['measured']})", unit="%")
 
 
 def fig_calltree(d):
@@ -329,7 +330,7 @@ def fig_bot_games(d):
     series = [(cls, pair, [r["ms_game"][j] for r in rows], [f"{r['policy']}, {pair}: {num(r['ms_game'][j])} ms a game, {num(r['us_decision'][j])} µs a decision" for r in rows])
               for j, (pair, cls) in enumerate((("Pair A", "s1"), ("Pair B", "s2")))]
     return grouped("A whole game with the heuristic bot on both seats", "Grouped bars: milliseconds of CPU per gorge game by policy and pair",
-                   cats, series, "CPU ms per game, gorge, both seats the same policy, 2026-10-31", unit=" ms")
+                   cats, series, f"CPU ms per game, gorge, both seats the same policy, {d['bot_games']['measured']}", unit=" ms")
 
 
 def loglog(title, label, d, key, ylabel, rng=True):

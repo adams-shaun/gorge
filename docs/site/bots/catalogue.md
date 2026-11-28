@@ -10,12 +10,12 @@ links [more](#the-policies-gorged-adds).
 
 | Bot | Verdict | Engines | Notes |
 |---|---|---|---|
-| `bot` | <span class="gg-badge gg-badge--fair">fair</span> | gorge, dirac | Rules, a combat simulation, Forge's mulligan. 29.7 µs a decision ([measured](../performance/bots.md)) |
+| `bot` | <span class="gg-badge gg-badge--fair">fair</span> | gorge, dirac | Rules, a combat simulation, Forge's mulligan. 34.1 µs a decision with auto-pay ([measured](../performance/bots.md), 2026-11-28) |
 | `forge-heuristic` | <span class="gg-badge gg-badge--fair">fair</span> | gorge, dirac | `bot` plus rules re-expressed from Forge's AI |
 | `forge-heuristic-hold` | <span class="gg-badge gg-badge--fair">fair</span> | gorge, dirac | `forge-heuristic` that keeps instants back |
 | `lethal-pressure` | <span class="gg-badge gg-badge--fair">fair</span> | gorge, dirac | The older heuristic with an attack-into-lethal rule |
 | `sb-tactical` | <span class="gg-badge gg-badge--fair">fair</span> | gorge, dirac | SpellBench's scored tactical heuristic; bot-only, reads decklists |
-| `az-redeal` | <span class="gg-badge gg-badge--fair">fair</span> | gorge only | AlphaZero-style search, 100 simulations, no network; bot-only, reads decklists; 106 ms a searched decision (2-seat) |
+| `az-redeal` | <span class="gg-badge gg-badge--fair">fair</span> | gorge only | AlphaZero-style search, 100 simulations, no network; bot-only, reads decklists; 141 ms a searched decision (2-seat, measured 2026-11-28) |
 | `az-redeal-maxn` | <span class="gg-badge gg-badge--fair">fair</span> | gorge only | `az-redeal` with max^n opponents, for Commander pods; bot-only, reads decklists |
 
 All seven are fair about hidden cards. The three search-or-planner bots that read every seat's decklist (`sb-tactical`, `az-redeal`,
@@ -125,8 +125,8 @@ Two further points.
 
 ## Cost and engines
 
-Measured costs are on [Bot speed](../performance/bots.md) (2026-10-31). The registry's `Cost` field is declared, not measured, for
-every bot but `az-redeal`'s 106 ms row (see each `Cost.Note` in `bots/*/`). On dirac, `bot`, `lethal-pressure`, `forge-heuristic`,
+Measured costs are on [Bot speed](../performance/bots.md) (gorge rows 2026-11-28 at `e3f21c8fe9`). The registry's `Cost` field is
+declared, not measured (see each `Cost.Note` in `bots/*/`). On dirac, `bot`, `lethal-pressure`, `forge-heuristic`,
 `forge-heuristic-hold` and, at a bot-only table, `sb-tactical` take a seat. Searching policies are refused because dirac deals no search
 roots (`Caps.SearchRoots` in `engine/game/gorgegame`, checked in `server/host/table.go`; [dirac server](../guide/dirac.md#what-it-refuses)).
 dirac's `hbot` is a port of `bot`, and `sbt` runs gorge's `sb-tactical` through `dirac/oracle` (`dirac/cmd/dplay`).
