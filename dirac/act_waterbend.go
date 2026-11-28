@@ -847,7 +847,7 @@ func (s *State) waterbendAbilityPay(k *prep, e *stackEntry, cost *kop.ManaCost, 
 	return true
 }
 
-func (s *State) waterbendManualPay(k *prep, e *stackEntry, saved *[len(build{}.picks)]uint8) bool {
+func (s *State) waterbendManualPay(k *prep, e *stackEntry, saved *[len(build{}.picks)]uint8, paid *kop.ManaCost) bool {
 	if k.gen == nil || !k.gen.anyWaterbend || e.kind != seAbility || e.ab == 255 {
 		return false
 	}
@@ -879,11 +879,24 @@ func (s *State) waterbendManualPay(k *prep, e *stackEntry, saved *[len(build{}.p
 	if !s.abilityPlanSettles(k, e, full, credited, cost, saved) {
 		return true
 	}
-	if s.waterbendWitnessStands(k, e, full, credited, cost, saved) {
-		return false
+	if !s.waterbendWitnessStands(k, e, full, credited, cost, saved) {
+		s.tapFor(k, e.ctrl, &cost, int(e.x), NoObj)
 	}
-	s.tapFor(k, e.ctrl, &cost, int(e.x), NoObj)
+	s.waterbendRestrShort(k, e, paid)
 	return false
+}
+
+// waterbendRestrShort re-shortens the activation's cost (paid, the caller's
+// cost less the restricted mana held before the taps) by every restricted
+// batch the payment may spend now: the plan waterbendManualPay just tapped can
+// float restricted mana (a Powerstone's {C}, spendable on an ability), which
+// pays its share as gorge's pay.PlanPool counts it, so the arm after it taps
+// nothing more for that share (tail-13 pair 1082: a Swamp tapped and its {B}
+// left floating beside the Powerstone's {C} that paid; CR 106.6).
+func (s *State) waterbendRestrShort(k *prep, e *stackEntry, paid *kop.ManaCost) {
+	if m := s.restrActNow(k, e.ctrl); m != 0 {
+		*paid = s.restrShortAdm(e.ctrl, m, s.buildCost(k))
+	}
 }
 
 // waterbendWitnessStands taps the witness the offer armed when gorge's payment keeps
