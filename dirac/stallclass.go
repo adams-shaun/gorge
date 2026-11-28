@@ -150,6 +150,13 @@ var stallUnmodelledReasons = [...]uint8{
 // matchup with it, so the two cannot disagree.
 func (g *genPrep) initStall(nseat uint8) uint8 { return g.initStallSkip(nseat, false) }
 
+// PlayPastInitStall is kfuzz -play-interaction-refused: Init starts a game whose
+// table initStall refuses instead of stalling it at decision 0, so a diagnostic
+// replay of a refused pair on its inert table (cardset MatchupInert) plays to the
+// divergence or mid-game stall the refusal hides. Off everywhere else: an
+// evidence run, a test and pairRefusalN keep the guard.
+var PlayPastInitStall bool
+
 // initStallSkip is initStall with the Combo Any mix (caMix) left out when skipCA
 // (a forage-only table no deck plays: prep.initStallDecks).
 func (g *genPrep) initStallSkip(nseat uint8, skipCA bool) uint8 {
