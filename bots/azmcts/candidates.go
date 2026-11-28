@@ -583,8 +583,8 @@ func nameKeys(obs *searchprobe.Collector, e *rules.Engine, d *decision.Decision,
 // the vocabulary -- a land play, a mana activation (the auto-pay bot floats
 // mana only for a cast its plans cannot make) -- is not searched: the bot's
 // answer is played (SkipFewCandidates, the ordinary path's rule). Then
-// Pass, the payment casts in engine order, and the rest by key; capped at
-// limit.
+// Pass, the payment casts in engine order, and the rest in gorge's option
+// order; capped at limit.
 func paymentPriorityCands(obs *searchprobe.Collector, e *rules.Engine, d *decision.Decision, bot decision.Intent, limit int, scratch *boardScratch) ([]cand, SkipReason, bool) {
 	v, why, ok := paymentVocabulary(obs, e, d, scratch)
 	if !ok {
@@ -602,8 +602,8 @@ func paymentPriorityCands(obs *searchprobe.Collector, e *rules.Engine, d *decisi
 }
 
 // paymentVocab is the auto-payment priority vocabulary of one decision in
-// its natural order: Pass, the payment casts in engine order, the rest by
-// key (paymentPriorityCands).
+// its natural order: Pass, the payment casts in engine order, the rest in
+// gorge's option order (paymentPriorityCands).
 type paymentVocab struct {
 	all     []cand
 	payAt   map[state.ObjID]int // lookup only -- never ranged.
@@ -711,7 +711,6 @@ func paymentVocabulary(obs *searchprobe.Collector, e *rules.Engine, d *decision.
 		}
 		rest = append(rest, c)
 	}
-	sortByJSON(rest)
 	v := paymentVocab{payAt: payAt, hasPass: havePass}
 	n := len(pays) + len(rest) + len(alts)
 	if havePass {
@@ -762,15 +761,6 @@ func planKeySuffix(e *rules.Engine, plan decision.PaymentPlan) string {
 		out = append(out, step...)
 	}
 	return string(out)
-}
-
-// sortByJSON orders cands by the JSON encoding of their semantic actions,
-// stably (searchprobe.CompareActionsJSON): the order the vocabulary's
-// "rest" had while a candidate key WAS that encoding, before
-// searchprobe.AppendActionsKey replaced it. The candidate order decides
-// PUCT's ties, so the search benchmark's results are pinned to it.
-func sortByJSON(cands []cand) {
-	sort.SliceStable(cands, func(i, j int) bool { return searchprobe.CompareActionsJSON(cands[i].acts, cands[j].acts) < 0 })
 }
 
 // botIndex is the index in v.all of the bot's answer bot, -1 when it is

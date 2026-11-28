@@ -124,9 +124,9 @@ func (sr *Searcher) enumOrder(s *dirac.State, d *dirac.Decision, out *[dirac.Max
 	if !sr.Opts.GorgeVocab {
 		return
 	}
-	var rank [dirac.MaxOptions]uint32
+	var rank [dirac.MaxOptions]uint64
 	for i := range n {
-		r, ok := gorgeRank(s, d.Kind, d.Options[i])
+		r, ok := gorgeRank(s, d, d.Options[i])
 		if !ok {
 			return
 		}
@@ -135,20 +135,23 @@ func (sr *Searcher) enumOrder(s *dirac.State, d *dirac.Decision, out *[dirac.Max
 	slices.SortStableFunc(out[:n], func(a, b uint16) int { return cmp.Compare(rank[a], rank[b]) })
 }
 
-// gorgeRank is option a's place in gorge's order for a decision of kind k,
-// false when gorge's order of it is not mirrored: a target (gorgeTargetRank),
-// a pick of a card in a hand (the owner's hand order, as gorge's option list
-// walks the zone), or a priority option (gorgePriorityRank).
-func gorgeRank(s *dirac.State, k dirac.DecisionKind, a dirac.Action) (uint32, bool) {
-	switch k {
+// gorgeRank is option a's place in gorge's order for d, false when gorge's
+// order of it is not mirrored: a target (gorgeTargetRank), an attack pair
+// (gorgeAttackRank), a pick of a card in a hand (the owner's hand order, as
+// gorge's option list walks the zone), or a priority option
+// (gorgePriorityRank).
+func gorgeRank(s *dirac.State, d *dirac.Decision, a dirac.Action) (uint64, bool) {
+	switch d.Kind {
 	case dirac.DkTarget:
 		return gorgeTargetRank(s, a)
+	case dirac.DkAttackers:
+		return gorgeAttackRank(s, d, a)
 	case dirac.DkChoose:
 		o := dirac.Obj(a.Source())
 		if a.Kind() != dirac.AkChoose || int(o) >= dirac.MaxObj || s.ObjZone(o) != kop.ZoneHand {
 			return 0, false
 		}
-		return uint32(s.ObjOwner(o))<<8 | uint32(s.FeatZoneIndex(o)), true
+		return uint64(s.ObjOwner(o))<<8 | uint64(s.FeatZoneIndex(o)), true
 	case dirac.DkPriority:
 		return gorgePriorityRank(s, a), true
 	}
@@ -158,46 +161,87 @@ func gorgeRank(s *dirac.State, k dirac.DecisionKind, a dirac.Action) (uint32, bo
 // gorgePriorityRank places the casts first, in gorge's legal walk order (the
 // hand, then the command zone, the graveyard and exile, each in zone order):
 // azmcts lists its payment casts in that order, ahead of every other play
-// (bots/azmcts paymentVocabulary). The other options keep decision order
-// behind them; azmcts sorts those by their actions' encoding, which the
-// kernel does not mirror.
-func gorgePriorityRank(s *dirac.State, a dirac.Action) uint32 {
-	const other = 5 << 16
+// (bots/azmcts paymentVocabulary). The rest follow in gorge's ability walk
+// order (gorgeActivateRank); any other option keeps decision order behind
+// them.
+func gorgePriorityRank(s *dirac.State, a dirac.Action) uint64 {
+	const other = uint64(1) << 40
 	switch a.Kind() {
 	case dirac.AkCast, dirac.AkCastCasualty, dirac.AkCastConspire:
-	default:
-		return other
+		o := dirac.Obj(a.Source())
+		if int(o) >= dirac.MaxObj {
+			return other
+		}
+		var zone uint64
+		switch s.ObjZone(o) {
+		case kop.ZoneHand:
+			zone = 0
+		case kop.ZoneCommand:
+			zone = 1
+		case kop.ZoneGraveyard:
+			zone = 2
+		case kop.ZoneExile:
+			zone = 3
+		default:
+			zone = 4
+		}
+		return zone<<32 | uint64(s.FeatZoneIndex(o))
+	case dirac.AkActivate:
+		if r, ok := gorgeActivateRank(s, a); ok {
+			return other | r
+		}
 	}
+	return other
+}
+
+// gorgeActivateRank is activation option a's place in gorge's ability walk:
+// the battlefield, then the stack, the graveyard, the hand and exile; each
+// zone's seats ascending, each object in zone order, each ability in index
+// order (engine/rules/legal_walk_battlefield.go battlefieldWalk). The mode is
+// the activated ability's index.
+func gorgeActivateRank(s *dirac.State, a dirac.Action) (uint64, bool) {
 	o := dirac.Obj(a.Source())
 	if int(o) >= dirac.MaxObj {
-		return other
+		return 0, false
 	}
-	var zone uint32
+	var zone uint64
 	switch s.ObjZone(o) {
-	case kop.ZoneHand:
+	case kop.ZoneBattlefield:
 		zone = 0
-	case kop.ZoneCommand:
+	case kop.ZoneStack:
 		zone = 1
 	case kop.ZoneGraveyard:
 		zone = 2
-	case kop.ZoneExile:
+	case kop.ZoneHand:
 		zone = 3
-	default:
+	case kop.ZoneExile:
 		zone = 4
+	default:
+		return 0, false
 	}
-	return zone<<16 | uint32(s.FeatZoneIndex(o))
+	seat, pos := s.ObjOwner(o), s.FeatZoneIndex(o)
+	if s.ObjZone(o) == kop.ZoneBattlefield {
+		seat = s.Controller(o)
+		var buf [dirac.MaxPerm]dirac.Obj
+		i := slices.Index(s.FeatBattlefield(seat, buf[:0]), o)
+		if i < 0 {
+			return 0, false
+		}
+		pos = uint8(i)
+	}
+	return zone<<36 | uint64(seat)<<34 | uint64(pos)<<26 | uint64(a.Mode())<<18, true
 }
 
 // gorgeTargetRank is target option a's place in gorge's census order, false
 // when a names neither a player nor a battlefield permanent.
-func gorgeTargetRank(s *dirac.State, a dirac.Action) (uint32, bool) {
+func gorgeTargetRank(s *dirac.State, a dirac.Action) (uint64, bool) {
 	if a.Kind() != dirac.AkTarget {
 		return 0, false
 	}
 	c := a.Target()
 	if c >= dirac.PlayerTarget0 {
-		p := uint32(c - dirac.PlayerTarget0) // code-ok: a seat's offset
-		return p, p < uint32(s.NumSeats())
+		p := uint64(c - dirac.PlayerTarget0) // code-ok: a seat's offset
+		return p, p < uint64(s.NumSeats())
 	}
 	o := dirac.Obj(c)
 	if int(o) >= dirac.MaxObj || s.ObjZone(o) != kop.ZoneBattlefield {
@@ -206,7 +250,59 @@ func gorgeTargetRank(s *dirac.State, a dirac.Action) (uint32, bool) {
 	p := s.Controller(o)
 	var buf [dirac.MaxPerm]dirac.Obj
 	i := slices.Index(s.FeatBattlefield(p, buf[:0]), o)
-	return uint32(1+int(p))<<16 | uint32(i), i >= 0
+	return uint64(1+int(p))<<16 | uint64(i), i >= 0
+}
+
+// gorgeAttackRank is attack option a's place in gorge's attack order, false
+// when a is not an attack pair (the kernel's closing AkDone, which gorge's
+// declaration set does not pose, sorts last). gorge enumerates attacks
+// defender-major (engine/rules/attack_cost.go attackOffersCompute): for each
+// defender in ascending seat order, each attacker in the active player's
+// battlefield order offers its player pair, then its planeswalker pairs, and
+// the defender's battles follow every attacker. The rank packs that order:
+// seat, then the player-or-walker block (attacker, then walker position with
+// 0 for the player) before the battle block (battle position, then
+// attacker).
+func gorgeAttackRank(s *dirac.State, d *dirac.Decision, a dirac.Action) (uint64, bool) {
+	if a.Kind() == dirac.AkDone {
+		return ^uint64(0), true
+	}
+	if a.Kind() != dirac.AkAttack {
+		return 0, false
+	}
+	atk, tgt := dirac.Obj(a.Source()), a.Target()
+	if int(atk) >= dirac.MaxObj {
+		return 0, false
+	}
+	var buf [dirac.MaxPerm]dirac.Obj
+	ai := slices.Index(s.FeatBattlefield(d.Player, buf[:0]), atk)
+	if ai < 0 {
+		return 0, false
+	}
+	if tgt >= dirac.PlayerTarget0 {
+		def := uint8(tgt - dirac.PlayerTarget0) // code-ok: a seat's offset
+		if int(def) >= int(s.NumSeats()) {
+			return 0, false
+		}
+		return uint64(def)<<18 | uint64(ai)<<9, true
+	}
+	o := dirac.Obj(tgt)
+	if int(o) >= dirac.MaxObj || s.ObjZone(o) != kop.ZoneBattlefield {
+		return 0, false
+	}
+	def := s.Controller(o)
+	ti := slices.Index(s.FeatBattlefield(def, buf[:0]), o)
+	if ti < 0 {
+		return 0, false
+	}
+	types, _, _, _, ok := s.FeatViewTypes(o)
+	if !ok {
+		types = s.Table().Cards[s.ObjCard(o)].Types
+	}
+	if types&kop.TBattle != 0 {
+		return uint64(def)<<18 | 1<<17 | uint64(ti)<<9 | uint64(ai), true
+	}
+	return uint64(def)<<18 | uint64(ai)<<9 | uint64(ti) + 1, true
 }
 
 // markSeen fills sr.seen, the objects a key names by object index rather than
