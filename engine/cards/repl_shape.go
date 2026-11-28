@@ -1,5 +1,10 @@
 package cards
 
+import (
+	"strconv"
+	"strings"
+)
+
 // replPrimitive is the registry label for one R: line: "repl:"+Event, or
 // "repl:<Event>.OtherShape" for an event whose implemented family covers only
 // one shape of the line (the api:Craft.OtherShape precedent), so registering
@@ -89,4 +94,75 @@ func CopySpellExtraOf(f *Face, r Repl) (int, bool) {
 		n = n*10 + int(d-'0')
 	}
 	return n, n >= 1
+}
+
+// ProduceManaMultiplierShape reports the factor N of a ProduceMana
+// replacement line the payment planner folds into a tapped source's
+// production instead of deferring the source (CR 106.12, 614.1a; rules
+// paymentPlanProductionReplaced's fold): the
+// controller's own tap of a basic land produces N times as much of the same
+// mana (Virtue of Strength). The shape is closed-world, the one the kernel
+// lowers (dirac/kgen lower_producemana.go):
+//
+//	ActiveZones$ Battlefield | ValidActivator$ You | ValidCard$ Land.Basic,
+//	ReplaceWith$ a ReplaceMana body whose only effect key is a literal
+//	ReplaceAmount$ N, 2 <= N <= 20, and no SubAbility$.
+//
+// The real replacement matcher still decides whether the line reaches a given
+// tap; this only says that, when it does, the production is the planned
+// one multiplied (effects.effReplaceMana: ReplaceAmount multiplies the whole
+// ManaAdd). Every other ProduceMana line (a colour rewrite, a permanent-wide
+// doubler, an effect-created one) keeps deferring the source.
+func ProduceManaMultiplierShape(r Repl) (int32, bool) {
+	if r.Event != "ProduceMana" || r.With == nil || r.With.API != "ReplaceMana" || r.With.Sub != nil {
+		return 0, false
+	}
+	// Each switch is the closed key whitelist: a key outside it (Optional$,
+	// a ReplaceOnly$ colour gate, a ReplaceType$ rewrite) is not this shape.
+	seen := 0
+	for k, v := range r.Params {
+		switch k {
+		case "ActiveZones":
+			if strings.TrimSpace(v) != "Battlefield" {
+				return 0, false
+			}
+			seen++
+		case "ValidActivator":
+			if strings.TrimSpace(v) != "You" {
+				return 0, false
+			}
+			seen++
+		case "ValidCard":
+			if strings.TrimSpace(v) != "Land.Basic" {
+				return 0, false
+			}
+			seen++
+		case "Event", "ReplaceWith", "Description", "AILogic":
+			// the line's own event and body names, or display-only
+		default:
+			return 0, false
+		}
+	}
+	if seen != 3 {
+		return 0, false
+	}
+	n := 0
+	for k, v := range r.With.Params {
+		switch k {
+		case "ReplaceAmount":
+			x, err := strconv.Atoi(strings.TrimSpace(v))
+			if err != nil {
+				return 0, false
+			}
+			n = x
+		case "SpellDescription", "StackDescription", "AILogic":
+			// display-only
+		default:
+			return 0, false
+		}
+	}
+	if n < 2 || n > 20 {
+		return 0, false
+	}
+	return int32(n), true
 }
