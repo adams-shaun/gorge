@@ -66,8 +66,9 @@ func pointHolds(pt *point, a dirac.Action) bool {
 // cast the floating pool does not pay (gorge offers a pool-paid one), at the
 // root and in a walk, and off it changes nothing. An unpaid {X} cast as the
 // bot's answer: at the root pass stands in (azmcts searches there), leaving a
-// pass-only point unsearched; in a walk the decision is unsearched. A paid
-// one stays the bot's candidate.
+// pass-only point unsearched; in a walk it is the point of that cast against
+// the pass (gorge searches it once its mana floats). A paid one stays the
+// bot's candidate.
 func TestGorgeVocabPriorityCands(t *testing.T) {
 	var on, off *Searcher
 	paid, unpaid, rootStandIn, rootAlone := 0, 0, 0, 0
@@ -107,8 +108,8 @@ func TestGorgeVocabPriorityCands(t *testing.T) {
 				}
 			case !root:
 				unpaid++
-				if ok {
-					t.Fatalf("a walk point whose bot answer is the unpaid X cast is searched")
+				if !ok || bp.n != 2 || !bp.floated || dirac.Action(bp.acts[0]) != xa || dirac.Action(bp.acts[1]) != d.Options[pass] {
+					t.Fatalf("walk: ok %v floated %v, candidates %v, want the unpaid X cast against the pass", ok, bp.floated, bp.acts[:bp.off[bp.n]])
 				}
 			default:
 				if !ok || pointHolds(&bp, xa) || dirac.Action(bp.acts[0]) != d.Options[pass] {

@@ -87,7 +87,9 @@ type cardF struct {
 	instant      bool
 	tapped, sick bool
 	counter      bool
-	own          bool // a seat-relative entry (the deciding seat's own zones)
+	own          bool  // a seat-relative entry (the deciding seat's own zones)
+	inCmd        bool  // own commander in the command zone (command.go)
+	casts        int32 // and its earlier casts from there
 }
 
 // stackE is botpolicy.StackEntry.
@@ -199,7 +201,7 @@ func (b *board) fillAs(s *dirac.State, f *Facts, me uint8, full bool) {
 		return
 	}
 
-	// the seat's own cards: hand, graveyard, battlefield
+	// the seat's own cards: hand, graveyard, battlefield, command zone
 	// a spell being cast is on gorge's stack, not in the hand census
 	building := dirac.NoObj
 	if _, _, _, ok := s.Building(); ok {
@@ -219,6 +221,7 @@ func (b *board) fillAs(s *dirac.State, f *Facts, me uint8, full bool) {
 	for _, o := range b.bf[me][:b.nbf[me]] {
 		b.addOwn(o, kop.ZoneBattlefield, full)
 	}
+	b.addCommand(me, building, full)
 	// every other seat's battlefield: worth facts only
 	for p := uint8(0); p < b.n; p++ {
 		if p == me {
@@ -299,7 +302,7 @@ func (b *board) addOwn(o dirac.Obj, z kop.Zone, full bool) {
 				c.power, c.tough = int32(p), int32(t)
 			}
 		}
-		c.castable = z == kop.ZoneHand || (z == kop.ZoneGraveyard && kw&kop.KwFlashback != 0)
+		c.castable = z == kop.ZoneHand || z == kop.ZoneCommand || (z == kop.ZoneGraveyard && kw&kop.KwFlashback != 0)
 		c.instant = cf.Instant || kw&kop.KwFlash != 0
 	}
 	b.nCard++
