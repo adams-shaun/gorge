@@ -1,0 +1,21 @@
+# GainControlVariant ChangeController$ CardOwner (Homeward Path, Trostani
+# Discordant, Brooding Saurian, Alicia Masters): each permanent the filter
+# admits returns to its owner, beside permanent and until-end-of-turn steals
+# (dirac/kgen/lower_gaincontrolvariant.go, dirac/act_gaincontrolowner.go;
+# dirac/oracle/gaincontrolowner_lockstep_test.go)
+Homeward Path
+Trostani Discordant
+Brooding Saurian
+Alicia Masters, Skilled Sculptor
+Threaten
+Act of Treason
+Control Magic
+Mind Control
+Sower of Temptation
+Grizzly Bears
+Hill Giant
+Craw Wurm
+Island
+Mountain
+Forest
+Plains
