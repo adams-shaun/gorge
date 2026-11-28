@@ -335,11 +335,13 @@ func (s *State) bandExpandBlocks(k *prep) {
 			if s.bandID(m) != id || s.blocks(b, m) {
 				continue
 			}
+			// blockKey sorts a blocker's pairs by declaration order: every mate
+			// follows the declared pairs, so its ordinal starts after them.
+			s.blockSeq++
 			if !s.xblkAdd(b, m, s.blockSeq) {
 				s.stall(StallExtraBlockCap)
 				return
 			}
-			s.blockSeq++
 			mp := &s.perms[m]
 			mp.nblock++
 			mp.flags |= pfBlocked
