@@ -9,9 +9,17 @@
   /**
    * MotionLayer is the table's motion overlay. It
    * listens to the client model: each live step's transitions become one
-   * batch in the queue, played over the board in a fixed, pointer-events-none
-   * layer on <body> (above the rail and the board, below nothing that takes
-   * input). It renders no markup of its own.
+   * batch, played over the board in a fixed, pointer-events-none layer on
+   * <body> (above the rail and the board, below nothing that takes input).
+   * It renders no markup of its own.
+   *
+   * One card, one flight. A batch's sources are captured while the old
+   * board is still drawn; it plays on the microtask after the new board is
+   * rendered, before the browser paints it, so no frame ever shows a moved
+   * card at its destination before its flyer. A batch never waits behind an
+   * earlier one (lib/motion/queue.ts): waiting was what drew every queued
+   * card twice, once where the painted board put it and again when its
+   * flight replayed the move.
    *
    * Motion never blocks input:
    * - any pointerdown or keydown finishes the queue at once (capture phase,
@@ -49,7 +57,7 @@
       const at = epoch;
       void tick().then(() => {
         if (at !== epoch) return;
-        queue.enqueue(plan.duration, () => play(plan, captured, layer, viewerSeat));
+        queue.play(plan.duration, () => play(plan, captured, layer, viewerSeat));
       });
     };
     const off = source.onModel(onModel);
@@ -79,6 +87,11 @@
     overflow: hidden;
     box-shadow: 0 14px 34px rgba(0, 0, 0, 0.7);
     will-change: transform, opacity;
+  }
+  /* A pile a flight is landing in, as it was before the move. */
+  :global(.motion-cover) {
+    position: fixed;
+    overflow: hidden;
   }
   :global(.motion-flyer img) {
     width: 100%;
