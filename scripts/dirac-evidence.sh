@@ -64,7 +64,9 @@ for pool in $pools; do
 	case $pool in
 	std-* | dr-* | tail-*) what=(-synth "$pool") ;;
 	fx-*) what=(-synth "std-${pool#fx-}" -focus "$top/dirac/support/focus/$pool.txt") ;;
-	pod-*) what=(-kernel "${pool#pod-}" -seats 4 -pods "${PODS:-1500}" -cmd-mini "${CMD_MINI:-60}") ;;
+	pod-*) what=(-kernel "${pool#pod-}" -seats 4 -pods "${PODS:-1500}")
+		# CMD_MINI=0 plays the full precons: kfuzz refuses an explicit zero.
+		if cm=${CMD_MINI:-60}; [ "$cm" != 0 ]; then what+=(-cmd-mini "$cm"); fi ;;
 	fdc-gaps) what=(-kernel fdn -set cmd5 -decks "$top/dirac/support/pools/fdc-gaps/decks" -allow-unverified) ;;
 	*) what=(-kernel "$pool") ;;
 	esac
