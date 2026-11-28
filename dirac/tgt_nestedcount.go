@@ -14,7 +14,9 @@ import "github.com/adams-shaun/gorge/dirac/kop"
 // The subject entry -- the one whose targets are walked -- is the resolution's
 // own (gorge's Ctx.Targets), the spell being built during the CR 601.2c/h
 // reprice (the cost-modifier static path binds the cast's chosen targets), or,
-// at the offer gate, the spell's potential-target census: gorge binds
+// at the offer gate and in a build that has chosen no target yet (a cast the
+// oracle lowers), the spell's potential-target census, unless the price is
+// composed with no target (noTgtRed): gorge binds
 // costAmountTargets, the first resolvedTargetBounds' maximum candidates of
 // costPotentialTargets, so a cast whose reduction only a target can unlock is
 // offered at the reduced price, exactly as a ValidTarget$ reduction is (the
@@ -37,18 +39,22 @@ func (s *State) countTgtEntryMatches(k *prep, f kop.FilterID, ctx evalCtx) int {
 	if e := s.tgtEntrySubject(ctx); e != nil {
 		return s.countNestedTgts(k, f, e, ctx.ctrl)
 	}
+	if s.g.noTgtRed {
+		return 0 // gorge's nil-target compose
+	}
 	return s.offerNestedTgtCount(k, f, ctx)
 }
 
 // tgtEntrySubject is the entry whose own targets the nested read walks: the
-// resolving entry, or the spell being built (gorge binds the cast's chosen
-// targets onto the context a cost modifier's Amount$ reads). nil when neither
-// holds, which is the offer gate.
+// resolving entry, or the spell being built once a target is chosen or the ask
+// is answered (gorge binds the cast's chosen targets onto the context a cost
+// modifier's Amount$ reads). nil otherwise: the offer gate, and a build before
+// its target ask (costTargetOK's split).
 func (s *State) tgtEntrySubject(ctx evalCtx) *stackEntry {
 	if e := ctx.e; e != nil {
 		return e
 	}
-	if s.ctl == ctlBuild {
+	if s.ctl == ctlBuild && (s.bld().e.nt > 0 || s.targetsAnswered()) {
 		return &s.bld().e
 	}
 	return nil

@@ -128,12 +128,12 @@ func (s *State) raiseLifeDropTargets(k *prep, buf *[MaxOptions]TCode, n int) int
 }
 
 // spellTgtDep reports that p's cast of card c (object o) is priced by a
-// target: the card's own ValidTarget$ cost static (cardTgtDepCost) or a
+// target: the card's own target-dependent cost static (cardTgtDepCost) or a
 // battlefield life raise that applies to the spell whichever target it
 // chooses and a spell that targets (gorge paymentPlanTargetDependentFor:
 // "shape:target_dependent_cost", the planner declines it, no prefix search).
 func (s *State) spellTgtDep(k *prep, p uint8, c CardID, o Obj) bool {
-	return cardTgtDepCost(&k.t.Cards[c]) || s.boardLifeTgtDep(k, p, c, o) || s.boardRaiseTgtDep(k, p, c, o) || s.stackTgtDep(k, c)
+	return cardTgtDepCost(k.t, &k.t.Cards[c]) || s.boardLifeTgtDep(k, p, c, o) || s.boardRaiseTgtDep(k, p, c, o) || s.stackTgtDep(k, c)
 }
 
 // boardLifeTgtDep is spellTgtDep's battlefield half: a life raise, or a
