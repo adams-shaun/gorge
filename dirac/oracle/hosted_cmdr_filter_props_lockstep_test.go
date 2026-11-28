@@ -25,7 +25,8 @@ var hostedFilterPropsCards = []struct {
 	// status pin is their regression.
 	wantCast bool
 }{
-	{"Kasla, the Broken Halo", cardset.StatusUnverified, false},
+	// Evidenced from a clean focus run beside convoke enablers (5d704e83e0).
+	{"Kasla, the Broken Halo", cardset.StatusSupported, false},
 	// Evidenced from clean games (cli-20261127T093705Z-1fed1794).
 	{"Valgavoth, Harrower of Souls", cardset.StatusSupported, true},
 	{"Joyful Stormsculptor", cardset.StatusSupported, false},
