@@ -2364,12 +2364,22 @@ func scriptManaAbilityCostsPayer(pe pay.Engine, p state.PlayerID, source state.O
 }
 
 // scriptStateKey identifies a payer state for the search's dedup: every
-// pool unit, each own permanent's tapped bit and counters, and the zone
-// sizes a sacrifice or a return changes.
+// pool unit, the payer's life, each own permanent's tapped bit and counters,
+// and the zone sizes a sacrifice or a return changes.
+//
+// The life total tells the pass chain's states apart when an opponent's
+// trigger replaces the one that resolved: under Manabarbs, a resolution deals
+// the payer 1 damage and Ob Nixilis, Captive Kingpin's "one or more opponents
+// each lose exactly 1 life" trigger goes on the stack in its place (CR 603.3),
+// so the stack's size, the pool and the taps match the node before the pass.
+// Without the life total, that node was counted as already seen. The line
+// that lets every trigger resolve before a sorcery-speed play
+// (CR 307.1, 117.3b) was cut there, and a may-play cast of Dance with
+// Calamity from exile that all eight lands could pay was never offered.
 func scriptStateKey(c *Engine, p state.PlayerID, play decision.PotentialAction) string {
 	var b strings.Builder
 	pl := c.G.Players[p]
-	fmt.Fprintf(&b, "%v|%v|%v|", pl.Pool, pl.Snow, pl.ManaUnits())
+	fmt.Fprintf(&b, "%v|%v|%v|%d|", pl.Pool, pl.Snow, pl.ManaUnits(), pl.Life)
 	for _, id := range c.G.Zone(state.ZBattlefield, p) {
 		o := c.G.Obj(id)
 		fmt.Fprintf(&b, "%d:%t:%v;", id, o.Tapped, o.Counters)
