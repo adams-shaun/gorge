@@ -66,8 +66,7 @@ func (s *State) tapXAnnOptions(k *prep, d *Decision) bool {
 	d.N = 0
 	for m := s.ctrlM[e.ctrl]; m.any(); m = m.rest() {
 		sl := m.first()
-		if s.picked(s.perms[sl].obj) || s.perms[sl].flags&pfTapped != 0 ||
-			sl == src && pc.Flags&kop.CostTap != 0 || !s.matchPerm(k, pc.Filter, sl, e.ctrl, src) {
+		if !s.tapXAnnCand(k, pc, sl, src) {
 			continue
 		}
 		d.add(MakeAction(AkChoose, TCode(s.perms[sl].obj), 0, 0))
@@ -88,4 +87,41 @@ func (s *State) tapXAnnOptions(k *prep, d *Decision) bool {
 	s.bld().pickK = pkTapX
 	d.Kind, d.Sub, d.Player = DkChoose, ChCostTap, e.ctrl
 	return true
+}
+
+// tapXAnnCand reports whether the build controller's permanent sl is a
+// candidate of the tap part pc (announced, or CostTapPower): unpicked,
+// untapped, not the source a {T} in the same cost taps, and matching the
+// part's filter.
+func (s *State) tapXAnnCand(k *prep, pc *kop.Cost, sl, src Slot) bool {
+	e := &s.bld().e
+	return !s.picked(s.perms[sl].obj) && s.perms[sl].flags&pfTapped == 0 &&
+		(sl != src || pc.Flags&kop.CostTap == 0) && s.matchPerm(k, pc.Filter, sl, e.ctrl, src)
+}
+
+// tapPickKeepsOpen reports whether the pending bsTapCost pick is a tap part
+// closed by Done (ok): the announced tapXType<X/Spec> tapXAnnOptions poses,
+// or a CostTapPower part (crew, saddle; kw_crewsaddle.go tapPowerOptions).
+// If so, open reports whether choosing a leaves gorge's one KChoose
+// "tapcost" open: both ask again while a candidate is left and the record
+// has room, and Done closes it (searchapi.go pickKeepsOpen).
+func (s *State) tapPickKeepsOpen(k *prep, a Action) (open, ok bool) {
+	b := s.bld()
+	if k.gen == nil || b.e.kind != seAbility || b.pickK != pkTapX || b.donePicks&pkTapX != 0 {
+		return false, false
+	}
+	pc := s.buildPickCost(k)
+	if pc == nil || !(k.gen.anyTapPower && pc.Flags&kop.CostTapPower != 0 || k.gen.uses.has(useTapXAnn) && tapXAnnCost(pc)) {
+		return false, false
+	}
+	if a.Kind() != AkChoose || int(b.pickN)+1 >= len(b.picks) {
+		return false, true
+	}
+	src := s.srcSlot()
+	for m := s.ctrlM[b.e.ctrl]; m.any(); m = m.rest() {
+		if sl := m.first(); TCode(s.perms[sl].obj) != a.Source() && s.tapXAnnCand(k, pc, sl, src) {
+			return true, true
+		}
+	}
+	return false, true
 }
