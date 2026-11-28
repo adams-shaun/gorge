@@ -113,7 +113,7 @@ func (s *State) raiseLifeDropTargets(k *prep, buf *[MaxOptions]TCode, n int) int
 	if ac := spellAddCost(k, e.card); ac.Flags&kop.CostPayLife != 0 {
 		own = lifeCostOwed(ac)
 	}
-	life := int(s.pl[e.ctrl].life)
+	life := s.payLife(k, e.ctrl)
 	nt, t0 := e.nt, e.tgt[0]
 	m := 0
 	for i := 0; i < n; i++ {

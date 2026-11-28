@@ -416,6 +416,8 @@ func (lc *lowerCtx) effectEmblemStaticHost(s cards.Static, host bool) (lStatic, 
 		// ValidPlayer$ is the one scope read (modeCantGainLife), a remembered
 		// player (Screaming Nemesis) is not an emblem shape
 		keys = map[string]bool{"Mode": true, "ValidPlayer": true, "Description": true, "Secondary": true}
+	case "CantChangeLife":
+		return lc.effectCantChangeLifeStatic(s) // lower_effectcantchangelife.go
 	case "CantPreventDamage":
 		keys = map[string]bool{"Mode": true, "Description": true, "Secondary": true} // the global form (gorge cantPreventDamage: no Affected$)
 	case "CanAttackDefender":

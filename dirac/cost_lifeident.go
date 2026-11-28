@@ -84,7 +84,7 @@ func (s *State) buildLifeShort(k *prep, p uint8) bool {
 	if pc == nil {
 		return false
 	}
-	if pc.Flags&kop.CostPayLife != 0 && int(s.pl[SeatIx(p)].life) < lifeCostOwed(pc) {
+	if pc.Flags&kop.CostPayLife != 0 && s.payLife(k, SeatIx(p)) < lifeCostOwed(pc) {
 		return true
 	}
 	return !s.lifeIdentPayable(k, p, pc)
@@ -94,5 +94,5 @@ func (s *State) buildLifeShort(k *prep, p uint8) bool {
 // player pays life only out of a total at least that large (CR 119.4), and
 // zero is always payable (CR 119.4b).
 func (s *State) lifeIdentPayable(k *prep, p uint8, c *kop.Cost) bool {
-	return !c.LifeIdent || int(s.pl[SeatIx(p)].life) >= s.lifeIdentOwed(k, p)
+	return !c.LifeIdent || s.payLife(k, SeatIx(p)) >= s.lifeIdentOwed(k, p)
 }

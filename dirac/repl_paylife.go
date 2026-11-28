@@ -98,7 +98,7 @@ func (s *State) payLifeAskOp(k *prep) (pa payLifeAsk) {
 // by the program's XMax$ value, read with the entering object as the source
 // (gorge etbPayLifeBound's NumResolved over the entering object).
 func (s *State) payLifeBound(k *prep, pa payLifeAsk, p uint8) int {
-	bound := max(int(s.pl[p].life), 0)
+	bound := max(s.payLife(k, p), 0)
 	if pa.in.B.K == kop.VConst && pa.in.B.N == payLifeNoCap {
 		return bound
 	}

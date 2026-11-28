@@ -29,6 +29,9 @@ func (s *State) playerBanned(k *prep, sk kop.StaticKind, p uint8) bool {
 	if sk == kop.StatCantGainLife && s.pl[p].mark&pmNoGain != 0 {
 		return true // static_lockgain.go
 	}
+	if sk == kop.StatCantGainLife && s.lifeLocked(k, p) {
+		return true // static_cantchangelife.go: CR 119.7
+	}
 	hit := false
 	s.eachStatic(k, func(st statSrc) bool {
 		if st.a.Kind == kop.AbStatic && st.a.Static.Kind == sk &&

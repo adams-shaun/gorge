@@ -35,7 +35,6 @@ func (s *State) priorityHandAct(k *prep, d *Decision, p uint8, sorc bool, av *av
 //
 //go:noinline
 func (s *State) handActOffer(k *prep, d *Decision, p uint8, sorc bool, av *avail, o Obj, a *kop.Ability, pa Action) {
-	pl := &s.pl[p]
 	mana := &a.Cost.Mana
 	var red kop.ManaCost
 	if k.gen.anyOwnReduce && a.OwnReduce != (kop.ValueRef{}) {
@@ -57,7 +56,7 @@ func (s *State) handActOffer(k *prep, d *Decision, p uint8, sorc bool, av *avail
 	if !s.millRevealPayable(k, p, o, &a.Cost) {
 		return // cost_millcost.go: CR 701.17b's library (a hand source pays its own reveal)
 	}
-	if a.Cost.Flags&kop.CostPayLife != 0 && int(pl.life) < lifeCostOwed(&a.Cost) {
+	if a.Cost.Flags&kop.CostPayLife != 0 && s.payLife(k, p) < lifeCostOwed(&a.Cost) {
 		return // CR 119.4: Street Wraith's "Cycling-Pay 2 life" at 1 life
 	}
 	pd := payDesc{class: pdAct, card: s.objs[o].card, src: NoSlot}

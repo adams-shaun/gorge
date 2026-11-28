@@ -104,7 +104,7 @@ func (s *State) altAddLifeOpen(k *prep) bool {
 		return false
 	}
 	pc := s.buildPickCost(k)
-	return pc != nil && pc.Flags&kop.CostPayLife != 0 && int(pc.N) > int(s.pl[e.ctrl].life)
+	return pc != nil && pc.Flags&kop.CostPayLife != 0 && int(pc.N) > s.payLife(k, e.ctrl)
 }
 
 // DebugAltAddNoPipsFirst reverses an unpayable either-or part at the choice,

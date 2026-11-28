@@ -299,7 +299,7 @@ func (s *State) phyActAffords(k *prep, sl Slot, a *kop.Ability, p uint8, c kop.M
 		}
 	}
 	n := min(c.TbN(), 5)
-	life := int(s.pl[p].life)
+	life := s.payLife(k, p)
 	base := c
 	base.Tb, base.Hyb = 0, [len(kop.ManaCost{}.Hyb)]kop.ColorMask{}
 	for m := 0; m < 1<<n; m++ { // bit i set: pip i paid with two life

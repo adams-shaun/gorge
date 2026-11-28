@@ -86,7 +86,7 @@ func mayRaiseLife(c *kop.Cost) int {
 func (s *State) mayRaisePayable(k *prep, p uint8, c *kop.Cost, o Obj) bool {
 	cc := *c
 	if cc.Flags&kop.CostPayLife != 0 {
-		if int(s.pl[p].life) < mayRaiseLife(c) {
+		if s.payLife(k, p) < mayRaiseLife(c) {
 			return false
 		}
 		cc.Flags &^= kop.CostPayLife
