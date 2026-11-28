@@ -12,21 +12,25 @@ import (
 // hosted-cmdr -seats 4 -policy heuristic -surface autopay, pod 191 of the pool
 // before its re-pin). At decision 1455, in seat 2's second main phase, seat 2
 // holds Gravecrawler in its graveyard (cast from there while it controls a
-// Zombie) and nine untapped Swamps, and seat 0 controls Manabarbs and
-// Valgavoth, Harrower of Souls. Every Swamp is a census gap (Manabarbs' tap
-// damage), so the cast is priced by gorge's prefix search. Its first pass
-// resolves a Manabarbs trigger, whose damage sets off Valgavoth's first
-// life-loss trigger. The stack is as deep as before, the payer state's key is
-// one the search visited, and the line ends short of the empty stack the
-// creature spell needs (CR 117.5, 307.1). The kernel resolved the whole chain
-// at once and offered the cast gorge does not.
-const passChainRevisitRepro = "pass_chain_revisit_withholds_sorcery_speed_cast_four_seat_pod"
+// Zombie), Sol Ring in hand and nine untapped Swamps, and seat 0 controls
+// Manabarbs and Valgavoth, Harrower of Souls. Every Swamp is a census gap
+// (Manabarbs' tap damage), so both casts are priced by the prefix search. Its
+// first pass resolves a Manabarbs trigger, whose damage sets off Valgavoth's
+// first life-loss trigger, so the stack is as deep as before. Keyed by the
+// stack's size, that payer state was one the search had visited, the line
+// died short of the empty stack, and both casts were withheld. They are legal:
+// the Swamps are tapped while casting (CR 601.2g), and Manabarbs' triggers go
+// on the stack above the spell.
+const passChainRevisitRepro = "pass_chain_fresh_trigger_offers_sorcery_speed_cast_four_seat_pod"
 
 // passChainRevisitAt is the decision the recording diverged at.
 const passChainRevisitAt = 1455
 
 // TestHostedCmdrPassChainRevisitLockstep replays the pod past decision 1455
-// with no divergence, after checking the board the search runs on there.
+// with no divergence, after checking the board the search runs on there and
+// that the decision offers the Gravecrawler and Sol Ring casts. A divergence
+// compares both engines' options, so no divergence with both casts on the
+// leader's menu means both engines offer them.
 func TestHostedCmdrPassChainRevisitLockstep(t *testing.T) {
 	if isolate(t) {
 		return
@@ -44,6 +48,7 @@ func TestHostedCmdrPassChainRevisitLockstep(t *testing.T) {
 		if c.Seq == passChainRevisitAt {
 			checked = true
 			passChainRevisitBoard(t, c)
+			passChainRevisitCasts(t, c)
 		}
 		return script.Pick(c)
 	}), func(*GorgeSide) {})
@@ -94,7 +99,44 @@ func passChainRevisitBoard(t *testing.T, c *PickCtx) {
 	if n := named(state.ZBattlefield, 2, "Swamp", untapped); n < 2 {
 		t.Fatalf("precondition: seat 2 has %d untapped Swamps", n)
 	}
+	if named(state.ZHand, 2, "Sol Ring", nil) == 0 {
+		t.Fatal("precondition: no Sol Ring in seat 2's hand")
+	}
 	if named(state.ZBattlefield, 0, "Manabarbs", nil) != 1 || named(state.ZBattlefield, 0, "Valgavoth, Harrower of Souls", nil) != 1 {
 		t.Fatal("precondition: seat 0 does not control Manabarbs and Valgavoth")
+	}
+}
+
+// passChainRevisitCasts requires the decision to offer the Gravecrawler
+// graveyard cast, and gorge's prefix search to price the Sol Ring cast. Sol
+// Ring is a plain cast from the hand, which the autopay surface leaves off the
+// menu when the planner prices it only through a script (gorge.go, "a plain
+// cast the planner does not price"), so its half is read off gorge's potential
+// plans: a script and no verdict, where the stack-size key left it
+// census_incomplete.
+func passChainRevisitCasts(t *testing.T, c *PickCtx) {
+	t.Helper()
+	offered := false
+	for _, a := range c.D.Options {
+		if a.Kind() == ActCast && refCardName(c.G, a.Src()) == "Gravecrawler" {
+			offered = true
+		}
+	}
+	if !offered {
+		t.Errorf("decision %d does not offer the Gravecrawler cast: options %v", passChainRevisitAt, c.D.Options)
+	}
+	g := c.G.E.G
+	solRing := false
+	for _, pp := range c.G.E.PotentialPaymentPlans(state.PlayerID(c.D.Player)) {
+		if pp.Action.Kind != "cast" || firstFaceName(g, pp.Action.Obj) != "Sol Ring" {
+			continue
+		}
+		solRing = true
+		if pp.Reason != "" || len(pp.Script) == 0 {
+			t.Errorf("Sol Ring's potential play: reason %q %q, %d script steps; want a script that pays it", pp.Reason, pp.Detail, len(pp.Script))
+		}
+	}
+	if !solRing {
+		t.Error("precondition: gorge lists no potential play for Sol Ring")
 	}
 }
