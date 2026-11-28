@@ -48,17 +48,52 @@ func manaSubCounterReservations(md *ManaCostActivation) map[state.ObjID]bool {
 	return reserved
 }
 
-// ManaAbilityWithSubX rewrites the ability's Amount$ X to the announced
-// SubCounter X, exactly as ManaAbilityWithPaidX does for the dynamic tap
-// election. It is a no-op unless the Amount is the literal "X", so a cost
-// that announces X for its counters but prices its output some other way is
-// untouched. Copy-on-write keeps every other activation of the same card
-// unchanged.
+// ManaAbilityWithSubX rewrites every Amount$ X in the activation's ability
+// chain to the announced SubCounter X, exactly as ManaAbilityWithPaidX does
+// for the dynamic tap election. The whole chain, not just the head, because a
+// mana ability may add its X in a chained body: the Mana Battery cycle's head
+// adds a fixed {B} and its SubAbility$ DBMana is the "Amount$ X" body ("Add
+// {B}, then add an additional {B} for each charge counter removed this way"),
+// so rewriting only the head left the chained units priced from an announced
+// X of zero. It is a no-op unless some ability in the chain carries the
+// literal "X", so a cost that announces X for its counters but prices its
+// output some other way is untouched. Copy-on-write keeps every other
+// activation of the same card unchanged.
 func ManaAbilityWithSubX(ma *cards.SA, x int32) *cards.SA {
-	if ma == nil || !strings.EqualFold(effects.ManaOf(ma).AmountTrim, "x") {
+	if ma == nil || !manaChainAmountX(ma) {
 		return ma
 	}
-	return ManaAbilityWithPaidX(ma, x)
+	return manaChainWithAmountX(ma, x)
+}
+
+// manaChainAmountX reports whether any ability in the chain prices its output
+// with the literal Amount$ X.
+func manaChainAmountX(sa *cards.SA) bool {
+	for d := 0; sa != nil && d < 32; d, sa = d+1, sa.Sub {
+		if strings.EqualFold(effects.ManaOf(sa).AmountTrim, "x") {
+			return true
+		}
+	}
+	return false
+}
+
+// manaChainWithAmountX copies the chain only down to its last literal
+// Amount$ X, binding each one to x; the untouched tail keeps its shared
+// pointer so no caller's identity comparison sees a copy it did not need.
+func manaChainWithAmountX(sa *cards.SA, x int32) *cards.SA {
+	if sa == nil || !manaChainAmountX(sa) {
+		return sa
+	}
+	cp := *sa
+	if strings.EqualFold(effects.ManaOf(sa).AmountTrim, "x") {
+		cp.Params = make(map[string]string, len(sa.Params))
+		for k, v := range sa.Params {
+			cp.Params[k] = v
+		}
+		cp.SetParam(cards.PKAmount, fmt.Sprint(x))
+	}
+	cp.Sub = manaChainWithAmountX(sa.Sub, x)
+	return &cp
 }
 
 // ManaCostSubCounterStage announces the shared X (once) and elects each
