@@ -577,14 +577,17 @@ func sharesTypeReferents(g *state.Game, sc SpecContext, ref string) []state.Targ
 }
 
 // derivedCardTypes returns o's layer-4 type words as bound in sc, falling
-// back to the printed face when no derived entry exists -- an object off the
-// battlefield. Callers filter the words through cardTypeWords; the returned
-// slice is sc's own (or the face's) and is only ever read.
+// back to the face-down set for a face-down permanent or spell (CR 708.2: its
+// printed type line does not exist) and else to the printed face. Callers
+// filter the words through cardTypeWords; the returned slice is only ever read.
 func derivedCardTypes(o *state.Object, sc *SpecContext) []string {
 	for i := range sc.Layers.DerivedTypes {
 		if d := &sc.Layers.DerivedTypes[i]; d.ID == o.ID {
 			return d.Types
 		}
+	}
+	if o.FaceDownHidden() {
+		return o.FaceDownTypeWords()
 	}
 	if o.Face() == nil {
 		return nil
