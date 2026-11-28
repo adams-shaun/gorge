@@ -1,0 +1,16 @@
+# DB$ Clone with the copy exception NewName$ ("except her name is Irma,
+# Part-Time Mutant", CR 707.9b): the carrier beside an as-enters Clone that
+# copies the renamed copy, a vanilla legend (a legendary copy named Irma
+# meets a printed Irma under the legend rule), bodies, removal and basics
+# (dirac/oracle/clonename_lockstep_test.go)
+Irma, Part-Time Mutant
+Clone
+Isamaru, Hound of Konda
+Coral Merfolk
+Wind Drake
+Grizzly Bears
+Doom Blade
+Island
+Plains
+Forest
+Swamp

@@ -42,6 +42,9 @@ func (s *State) copyExcAdd(k *prep, sl, src Slot, idx uint8) {
 	if DebugCopyRidersStats != nil {
 		s.copyRidersCount(k, src, idx)
 	}
+	if DebugCopyExcNameStats != nil {
+		s.copyExcNameCount(k, src, idx) // copy_excname.go
+	}
 	if src != NoSlot && s.fxM.has(src) {
 		for i := 0; i < int(s.g.nfx); i++ {
 			if r := s.g.fx[i]; r.sl == src && r.kind == fxCopyExc {

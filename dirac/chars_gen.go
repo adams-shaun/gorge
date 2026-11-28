@@ -1538,7 +1538,7 @@ func (s *State) FeatNameCard(o Obj) (CardID, bool) {
 	if k.gen.fxNeed&(fxNeedL6|fxNeedGlobal) != 0 || s.perms[ob.slot].ovr.walk&walkOn != 0 {
 		return s.walkName(k, ob.slot) // the layer walk's layer 3 (static_layer6.go)
 	}
-	nc := uint16(0)
+	nc := s.copyExcName(k, ob.slot) // layer 1: a copy's name exception (copy_excname.go)
 	s.eachOverride(k, ob.slot, func(ov *kop.Override, _ CardID) {
 		if ov.NameCard != 0 {
 			nc = ov.NameCard
