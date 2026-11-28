@@ -1380,7 +1380,8 @@ func deferGapWalk(s *State, k *prep, a Action, p uint8, order []Slot, tapsDef sl
 					var d Decision
 					t.restrOptionsProbe(k, &d, p) // a node reads no script listing of its own (prefixAnyProbe)
 					complete := w.nu == n
-					found = hasOption(&d, a) && (t.npend == 0 || complete || !resolvePlay || post || t.pendDropsAll(k)) && !foreign
+					found = hasOption(&d, a) && (t.npend == 0 || complete || !resolvePlay || post || t.pendDropsAll(k)) && !foreign &&
+						!t.deferChainRevisits(k, p, resolvePlay) // gorge's visited set drops the pass chain (mana_deferrevisit.go)
 					if found && t.npend != 0 {
 						t.resolvePrefixPlay(k, a, p, t.sp, resolvePlay)
 						if t.over {
