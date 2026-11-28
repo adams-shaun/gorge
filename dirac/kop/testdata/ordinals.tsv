@@ -687,6 +687,7 @@ FlipNone	uint8	0
 G	untyped int	4
 GcHasteEOT	untyped int	2
 GcRemember	untyped int	4
+GcToOwner	untyped int	8
 GcUntap	untyped int	1
 HexMono	ColorMask	64
 HexMulti	ColorMask	128

@@ -170,6 +170,7 @@ func (s *State) gainControl(sl Slot, to, you, dur uint8, src Obj, srcVer uint8, 
 		s.stall(StallTables)
 		return false
 	}
+	s.gcvCountSteal(sl, to) // act_gaincontrolowner.go
 	p := &s.perms[sl]
 	r := fxRec{sl: sl, kind: fxControl}
 	if MaxSeats > 2 {
@@ -678,7 +679,7 @@ func (s *State) gainControlSlots(k *prep, in *kop.Instr, list []Slot) {
 		ver = s.objs[src].ver
 	}
 	for _, sl := range list[:n] {
-		s.gainControlOne(k, in, sl, to, dur, src, ver)
+		s.gainControlOne(k, in, sl, s.gainControlTo(in, sl, to), dur, src, ver) // act_gaincontrolowner.go
 	}
 }
 

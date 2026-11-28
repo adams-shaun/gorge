@@ -874,6 +874,7 @@ const (
 	GcUntap    = 1 << iota // untap it (Untap$ True; a stun counter is removed instead)
 	GcHasteEOT             // it gains haste (AddKWs$ Haste): until end of turn on a DurEOT steal, else for as long as the control record lives
 	GcRemember             // the gained permanent joins the remembered set (RememberControlled$; gorge effGainControl)
+	GcToOwner              // each permanent goes to its owner, not to one new controller (GainControlVariant ChangeController$ CardOwner; CR 108.3)
 )
 
 // OpMayPlay B flags over the remembered set.

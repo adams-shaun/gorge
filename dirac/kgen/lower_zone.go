@@ -4521,25 +4521,11 @@ func (lc *lowerCtx) gainControl(ps *params) error {
 			to = lRef{Kind: rTarget, N: slot}
 		}
 	}
-	// LoseControl$ (gorge ParseControlDuration): the effect lasts until the
-	// first listed end; the kernel's layer-2 records (CR 613.1b) model
-	// these lists, anything else is refused (a silently permanent steal is
-	// wrong for any other lifetime)
+	// LoseControl$ (gorge ParseControlDuration; lower_gaincontrolvariant.go)
 	lcv := ps.str("LoseControl")
-	dur := ""
-	switch lcv {
-	case "EOT":
-		dur = "EOT"
-	case "":
-		dur = "Permanent"
-	case "LeavesPlay":
-		dur = "WhileSource"
-	case "LeavesPlay,LoseControl", "LoseControl,LeavesPlay":
-		dur = "WhileControlSource"
-	case "UntilTheEndOfYourNextTurn":
-		dur = "YourNextTurn"
-	default:
-		return refuse("GainControl LoseControl %q", lcv)
+	dur, err := gainControlDur(lcv)
+	if err != nil {
+		return err
 	}
 	flags := []string{}
 	if ps.is("Untap", "True") {

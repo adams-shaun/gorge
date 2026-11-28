@@ -277,6 +277,8 @@ func (ic *instrCtx) opGainControl() error {
 			rid |= kop.GcHasteEOT // until end of turn on DurEOT, else while the control record lives (opGainControl)
 		case f == "Remember":
 			rid |= kop.GcRemember
+		case f == "owner":
+			rid |= kop.GcToOwner // GainControlVariant CardOwner: each to its owner (lower_gaincontrolvariant.go)
 		case strings.HasPrefix(f, "dur="):
 		default:
 			return fmt.Errorf("gain control rider %q", f)
