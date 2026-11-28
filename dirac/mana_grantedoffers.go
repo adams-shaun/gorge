@@ -1337,6 +1337,9 @@ type grantKey struct {
 	// reads it beside the hand's size): a loot that discards that card or
 	// another leaves two states
 	inHand bool
+	// stk: the stack's entries hashed (scriptStackKey): a pass whose
+	// resolution queues a fresh trigger is a new state though sp is unchanged
+	stk uint32
 	// bf: p's battlefield objects (gorge's key lists each by id): a token a
 	// sacrifice's dies trigger made is a new state (mana_grantcost.go)
 	bf uint64
@@ -2122,7 +2125,7 @@ func (g *grantSrch) fundRestrBranch(t *State, i int, sl Slot, ra *kop.Ability, m
 // stateKey is gorge's scriptStateKey of the payer's state at node t.
 func (g *grantSrch) stateKey(t *State) grantKey {
 	pl := &t.pl[SeatIx(g.p)]
-	key := grantKey{tapped: t.tappedOf(g.p), pool: pl.pool, ghost: g.ghost, sp: t.sp, hand: pl.handN, gy: pl.graveN, bf: t.bfObjKey(g.p)}
+	key := grantKey{tapped: t.tappedOf(g.p), pool: pl.pool, ghost: g.ghost, sp: t.sp, stk: t.scriptStackKey(), hand: pl.handN, gy: pl.graveN, bf: t.bfObjKey(g.p)}
 	key.inHand = t.playInHand(g.p, g.d.play)
 	if g.k.artMana {
 		t.artSync(g.p)
@@ -2343,7 +2346,7 @@ func (g *grantSrch) seenDuplicate(t *State) bool {
 		return false
 	}
 	pl := &t.pl[SeatIx(g.p)]
-	key := grantKey{tapped: t.tappedOf(g.p), pool: pl.pool, ghost: g.ghost, sp: t.sp, hand: pl.handN, gy: pl.graveN, bf: t.bfObjKey(g.p), inHand: t.playInHand(g.p, g.d.play)}
+	key := grantKey{tapped: t.tappedOf(g.p), pool: pl.pool, ghost: g.ghost, sp: t.sp, stk: t.scriptStackKey(), hand: pl.handN, gy: pl.graveN, bf: t.bfObjKey(g.p), inHand: t.playInHand(g.p, g.d.play)}
 	if g.k.artMana {
 		t.artSync(g.p)
 		key.art = t.g.poolArt[SeatIx(g.p)]

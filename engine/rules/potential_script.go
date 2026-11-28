@@ -2375,6 +2375,24 @@ func scriptStateKey(c *Engine, p state.PlayerID, play decision.PotentialAction) 
 		fmt.Fprintf(&b, "%d:%t:%v;", id, o.Tapped, o.Counters)
 	}
 	fmt.Fprintf(&b, "|%d|%d|%d|", len(c.G.Zone(state.ZGraveyard, p)), len(c.G.Zone(state.ZHand, p)), len(c.G.Stack))
+	// The stack by what each object is, not by its size alone: a pass whose
+	// resolution queues a fresh trigger (Manabarbs' damage setting off
+	// Valgavoth's first life-loss trigger) leaves the stack as deep as before,
+	// and keyed by size that is a state already visited, so the line dies short
+	// of the empty stack it was passing towards and a castable spell is not
+	// offered (CR 601.2g: the lands may be tapped while casting it). Keyed by
+	// source and ability, two orders of the same taps stay one state.
+	for _, id := range c.G.Stack {
+		o := c.G.Obj(id)
+		if o == nil {
+			continue
+		}
+		if o.Ability == nil {
+			fmt.Fprintf(&b, "s%d;", id)
+			continue
+		}
+		fmt.Fprintf(&b, "a%d:%d:%p;", o.StackKind, o.Source, o.Ability) // the ability by identity: the key is compared, never ordered or stored
+	}
 	// Whether a searched spell's own card is still in hand, beside the hand's
 	// size: a Taps trigger's loot (Unctus's blue creatures) discards a card of
 	// the payer's choice, and of two discards that leave the same count one

@@ -825,6 +825,7 @@ type tapXKey struct {
 	sp     uint8 // gorge's key counts the stack, hand and graveyard too
 	hand   uint8
 	gy     uint8
+	stk    uint32 // the stack's entries hashed (scriptStackKey): a fresh trigger at the same depth is a new state
 	// bf: p's battlefield objects (gorge's key lists each by id): the Lander
 	// a tapped Seedship Agrarian's trigger made is a new state, though its
 	// own enters trigger leaves the stack as deep as the first did
@@ -1655,7 +1656,7 @@ func (rs *tapXSearch) visit(k *prep, t *State, gapUsed bool) bool {
 		return true
 	}
 	pl := &t.pl[SeatIx(p)]
-	key := tapXKey{pool: pl.pool, art: t.g.poolArt[SeatIx(p)], sp: t.sp, hand: pl.handN, gy: pl.graveN, bf: t.bfObjKey(p), rb: t.rb[SeatIx(p)], inHand: t.playInHand(p, rs.a)}
+	key := tapXKey{pool: pl.pool, art: t.g.poolArt[SeatIx(p)], sp: t.sp, stk: t.scriptStackKey(), hand: pl.handN, gy: pl.graveN, bf: t.bfObjKey(p), rb: t.rb[SeatIx(p)], inHand: t.playInHand(p, rs.a)}
 	for b := t.ctrlM[SeatIx(p)].and(t.occ); b.any(); b = b.rest() {
 		if sl := b.first(); t.perms[sl].flags&pfTapped != 0 {
 			key.tapped = key.tapped.with(sl)
