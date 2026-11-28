@@ -300,9 +300,36 @@ func (s *State) blgMask(k *prep, sl Slot) kop.ColorMask {
 // blgIntrinsicUnit reports whether slot sl's plain census unit is the
 // intrinsic ability a granted basic land type gives it, not its own
 // planner-deferred rider (blgView): availFor counts it like any tap source,
-// as gorge's planner lists the intrinsic unit and defers the rider.
+// as gorge's planner lists the intrinsic unit and defers the rider. A source
+// with its own conditional "doesn't untap" (selfCondNoUntap: Land Cap's while
+// it has a depletion counter) is not.
 func (s *State) blgIntrinsicUnit(k *prep, sl Slot) bool {
-	return k.gen != nil && k.gen.blgOn && s.riderDeferred(k, sl) && s.blgMask(k, sl) != 0
+	return k.gen != nil && k.gen.blgOn && s.riderDeferred(k, sl) && s.blgMask(k, sl) != 0 &&
+		!selfCondNoUntap(k, s.cardAt(sl))
+}
+
+// selfCondNoUntap reports whether card c carries its own conditional "doesn't
+// untap during your untap step": a gated ReplDoesntUntap (untapGated), or a
+// ReplOthersDoesntUntap whose filter is the source itself with a further
+// condition (Land Cap's ValidCard$ Card.Self+counters_GE1_DEPLETION; the plain
+// Card.Self form lowers to ReplDoesntUntap). gorge's
+// paymentPlanSourceInterference defers every ability of a source whose own
+// Untap replacement is not the plain pay.PaymentPlanNoUntapShape, a granted
+// basic land type's intrinsic included (pair 283, tail-00: Land Cap under
+// Prismatic Omen).
+func selfCondNoUntap(k *prep, c CardID) bool {
+	if k.cards[c].noUntap == untapGated {
+		return true
+	}
+	cd := &k.t.Cards[c]
+	for i := range cd.Abilities {
+		a := &cd.Abilities[i]
+		if a.Kind == kop.AbReplacement && a.Repl.Kind == kop.ReplOthersDoesntUntap && a.Repl.Filter != 0 &&
+			k.t.Filters[a.Repl.Filter].Flags&kop.FSelf != 0 {
+			return true
+		}
+	}
+	return false
 }
 
 // planDeferredSkip reports whether plan skips slot sl: deferSkip is the
