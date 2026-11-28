@@ -600,9 +600,14 @@ func (e *Engine) startTriggeredEffectCost(rp *resumePoint, source state.ObjID) {
 		nt = triggerNumTimes{active: true, unit: amount}
 		amount = Cost{}
 	}
+	// A mandatory dynamic tap (Yotia Declares War's `Mandatory
+	// tapXType<X/Artifact>`, "tap any number of untapped artifacts") is still
+	// the player's election of which to tap (CR 603.12): it takes the window's
+	// tap election, whose empty answer taps nothing and does nothing, rather
+	// than the mandatory walk, which has no tap part and settled it unasked.
 	e.triggerCost = &triggeredEffectCost{resume: rp, source: source,
 		player: o.Controller, amount: amount, costLabel: costPhrase(amount),
-		mandatory: strings.HasPrefix(label, "Mandatory"), trig: e.triggerContexts[rp.obj],
+		mandatory: strings.HasPrefix(label, "Mandatory") && !costCarriesDynTap(amount), trig: e.triggerContexts[rp.obj],
 		costRemembered: remembered, numTimes: nt}
 	if e.triggerCost.mandatory {
 		e.advanceTriggeredMandatory(e.triggerCost)

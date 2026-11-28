@@ -303,7 +303,9 @@ func (s *State) phyActAffords(k *prep, sl Slot, a *kop.Ability, p uint8, c kop.M
 	base := c
 	base.Tb, base.Hyb = 0, [len(kop.ManaCost{}.Hyb)]kop.ColorMask{}
 	for m := 0; m < 1<<n; m++ { // bit i set: pip i paid with two life
-		if 2*bits.OnesCount8(uint8(m)) > life {
+		// no two-life face pays 0 life, payable at any life total, zero or
+		// negative included (Platinum Angel; CR 119.4)
+		if l := 2 * bits.OnesCount8(uint8(m)); l > 0 && l > life {
 			continue
 		}
 		r := base

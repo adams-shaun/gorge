@@ -65,8 +65,8 @@ func (s *State) adjustFit(k *prep, av *avail, p uint8, c CardID, o Obj, base kop
 	n := base.TbN()
 	phy := base.Phyrexian()
 	for m := 0; m < 1<<n; m++ {
-		if phy && 2*bits.OnesCount(uint(m)) > int(av.life) {
-			continue // the two-life faces must be payable (CR 119.4)
+		if l := 2 * bits.OnesCount(uint(m)); phy && l > 0 && l > int(av.life) {
+			continue // the two-life faces must be payable; 0 life always is (CR 119.4)
 		}
 		r := base
 		for i := 0; i < n; i++ {
@@ -99,8 +99,8 @@ func (a *avail) hybWitnessTb(cost kop.ManaCost, x int, anyColor bool) kop.ManaCo
 	n := cost.TbN()
 	phy := cost.Phyrexian()
 	for m := 0; m < 1<<n; m++ {
-		if phy && 2*bits.OnesCount(uint(m)) > int(a.life) {
-			continue // the two-life faces must be payable (CR 119.4)
+		if l := 2 * bits.OnesCount(uint(m)); phy && l > 0 && l > int(a.life) {
+			continue // the two-life faces must be payable; 0 life always is (CR 119.4)
 		}
 		r := cost
 		for i := 0; i < n; i++ {
@@ -135,8 +135,8 @@ func (a *avail) affordsTb(cost *kop.ManaCost, extra int, anyColor bool) bool {
 	n := cost.TbN()
 	phy := cost.Phyrexian()
 	for m := 0; m < 1<<n; m++ {
-		if phy && 2*bits.OnesCount(uint(m)) > int(a.life) {
-			continue // the two-life faces must be payable (CR 119.4)
+		if l := 2 * bits.OnesCount(uint(m)); phy && l > 0 && l > int(a.life) {
+			continue // the two-life faces must be payable; 0 life always is (CR 119.4)
 		}
 		r := *cost
 		for i := 0; i < n; i++ {
@@ -192,8 +192,8 @@ func (s *State) pipOptionsTb(k *prep, d *Decision, cost kop.ManaCost, av *avail)
 	rem := cost.TbN() - 1
 	for face := 0; face < 2; face++ {
 		for m := 0; m < 1<<rem; m++ {
-			if phy && 2*(face+bits.OnesCount(uint(m))) > life {
-				continue // the two-life faces must be payable (CR 119.4)
+			if l := 2 * (face + bits.OnesCount(uint(m))); phy && l > 0 && l > life {
+				continue // the two-life faces must be payable; 0 life always is (CR 119.4)
 			}
 			r := s.buildCostFaces(k, face, m, rem)
 			// a face the mana window can reach through a filter or a converting source is
