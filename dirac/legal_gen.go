@@ -1340,6 +1340,9 @@ func (s *State) tgtSource(k *prep) (spell bool, card CardID, c kop.ColorMask, sr
 	}
 	if e := s.curEntry(); e != nil {
 		spell, card = e.kind == seSpell, e.card
+		if s.emblemSrc(k, card) {
+			return false, card, 0, NoSlot, true // an emblem's ability: no colour, no permanent (CR 114.3)
+		}
 		c = k.t.Cards[e.card].Colors
 		if !spell && e.obj != NoObj && s.objs[e.obj].zone == kop.ZoneBattlefield {
 			srcSl = s.objs[e.obj].slot
