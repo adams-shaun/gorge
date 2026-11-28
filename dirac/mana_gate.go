@@ -128,7 +128,7 @@ func (s *State) manaGateView(k *prep, sl Slot, c CardID, vi int16) *pcard {
 	for j := range cd.Abilities {
 		a := &cd.Abilities[j]
 		if a.Kind == kop.AbMana && a.Trig.Cond != 0 && a.AFlags&kop.AfLatent == 0 {
-			on = s.condEval(k, a.Trig.Cond, evalCtx{src: s.perms[sl].obj, srcSl: sl, ctrl: s.perms[sl].ctrl})
+			on = s.commitGateEval(k, a.Trig.Cond, evalCtx{src: s.perms[sl].obj, srcSl: sl, ctrl: s.perms[sl].ctrl})
 			if debugEntersTappedMutate == 5 { // TestConditionalEntersTappedMutation (e): the gate is always on
 				on = true
 			}

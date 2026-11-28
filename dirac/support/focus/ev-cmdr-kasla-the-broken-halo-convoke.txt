@@ -1,0 +1,3 @@
+# ev-cmdr-kasla-the-broken-halo-convoke: Kasla, the Broken Halo beside convoke spells, so its "another spell that has convoke" trigger can fire (no other convoke card is in tail-43; ev-cmdr-kasla-the-broken-halo.txt keeps its witness game)
+# evidence: kfuzz -synth tail-43 -synth-with "$(kfuzz -list-synth | paste -sd,)" -focus dirac/support/focus/ev-cmdr-kasla-the-broken-halo-convoke.txt -seed 1 -first-pair 1500 -pairs 200 -surface full -mulligans 0 -keep-going
+Kasla, the Broken Halo	Ephemeral Shields;Halo Hopper;Crowd's Favor;Protective Response;Devouring Light;Lofty Dreams

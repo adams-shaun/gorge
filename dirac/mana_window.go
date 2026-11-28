@@ -4429,17 +4429,22 @@ func (s *State) abilityPlanSettles(k *prep, e *stackEntry, offer, fallback, sett
 	exclude := s.abilityHandExclude(k, e)
 	chk := planner{dry: true, noGrant: true}
 	s.tapForPK(k, e.ctrl, &offer, 0, exclude, false, false, &chk)
-	armed := chk.needT != 0
+	armed, armedFor := chk.needT != 0, offer
 	if armed && !chk.found {
 		chk = planner{dry: true, noGrant: true}
 		s.tapForPK(k, e.ctrl, &fallback, 0, exclude, false, false, &chk)
-		armed = chk.found
+		armed, armedFor = chk.found, fallback
 	}
 	s.retakeCostTaps(saved)
 	if !armed {
 		return false
 	}
-	chk = planner{dry: true, noGrant: true}
+	// A settled cost the armed plan was not built for is gorge's rearm
+	// (rearmAutoPay on paymentFallbackCostChanged): announcedAutoFillPlan's
+	// plain census, which never lists a deferred source (Veldt's depletion
+	// rider, mana_rider.go), so no tiered pass funds it. With no plan the
+	// manual window pays (a Phyrexian {W} only Veldt makes).
+	chk = planner{dry: true, noGrant: true, plain: settled != armedFor}
 	s.tapForPK(k, e.ctrl, &settled, int(e.x), exclude, false, false, &chk)
 	return chk.found || chk.needT == 0
 }
