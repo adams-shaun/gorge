@@ -280,6 +280,43 @@ class TestCleanGameCredit(TestWriteEvidencePools):
         self.assertIsNone(self.mod.run_finished(self.out, "fdn", "full.m0"))
 
 
+class TestFocusPoolCredit(unittest.TestCase):
+    """A focus pool deals its focus card into every game, so a bad game's decks always list it: the
+    hold reads the cards the game implicates and its latest sources, which hold every card blame can
+    name, so a filler's divergence holds the filler back and leaves the focus card credited."""
+
+    POOL = "ev-cmdr-focus"
+
+    def setUp(self):
+        self.mod = load_module()
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.out = self.tmp.name
+        verdict = (f"{self.POOL}: 20 games (0 refused-card, 0 refused-pair, 0 error), 19 clean, "
+                   "1 divergent, 0 unmodelled [], 0 capacity [], 0 hang")
+        bad = "bad-game\t7\t107\tdivergent\tstate life\tFiller\tStaller\tFocus|Filler|Staller|Other|Island"
+        with open(os.path.join(self.out, f"{self.POOL}.full.m0.rc"), "w") as f:
+            f.write("1\n")
+        with open(os.path.join(self.out, f"{self.POOL}.full.m0.out"), "w") as f:
+            f.write(verdict + "\n" + bad + "\n")
+
+    def test_filler_divergence_holds_the_filler_not_the_focus_card(self):
+        dirty, held = self.mod.pool_credit(self.out)
+        self.assertEqual(dirty, set(), "the run finished with bad games only, so it counts")
+        self.assertIn("Filler", held, "the card the bad game implicates stays held")
+        self.assertIn("Staller", held, "the card among its latest sources stays held")
+        self.assertNotIn("Focus", held, "a focus card only in the bad game's decks is credited")
+        self.assertNotIn("Other", held, "a bystander only in the decks is credited")
+
+    def test_hold_covers_every_card_blame_names(self):
+        g = {"pool": self.POOL, "held": {"Focus", "Filler", "Staller", "Other"}, "impl": ["Filler"],
+             "recent": ["Staller"]}
+        for cleared in (set(), {"Filler"}, {"Filler", "Staller"}):
+            named = self.mod.blame([dict(g)], cleared, {self.POOL: {"Focus"}})[0]["cards"]
+            self.assertTrue(named, cleared)
+            self.assertLessEqual(named, self.mod.pool_credit(self.out)[1], cleared)
+
+
 def pod_verdict(games, clean):
     return (f"cmd5: {games} games (0 refused-card, 0 refused-pair, 0 error), {clean} clean, "
             "0 divergent, 0 unmodelled [], 0 capacity [], 0 hang")
