@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CARD_H_MAX, CARD_H_MIN, CARD_RATIO, GAP, HAND_ROW_MIN, PILE_COUNT, PILE_MAX_W, PILE_MIN_W, PILE_STEP_MIN, pilesColumnWidth, pileStackHeight, pileStep, pileWidth, rowFit, seatCardHeight, seatSize, shareOpponentSize, splitHeights } from './cardsizing';
+import { CARD_H_MAX, CARD_H_MIN, CARD_RATIO, GAP, HAND_ROW_MIN, PILE_COUNT, PILE_MAX_W, PILE_GAP, PILE_MIN_W, pilesColumnWidth, pileStackHeight, pileStep, pileWidth, rowFit, seatCardHeight, seatSize, shareOpponentSize, splitHeights } from './cardsizing';
 import { HAND_SCALE_DEFAULT, HAND_SCALE_MAX, HAND_SCALE_MIN } from './layoutprofile';
 
 describe('splitHeights — the board is one split plus one row unit', () => {
@@ -143,26 +143,23 @@ describe('rowFit — overlap, scroll and wrap', () => {
   });
 });
 
-describe('the zone piles are one vertical stack', () => {
+describe('the zone piles are one column of whole cards', () => {
   it('three piles, one card wide: the column is one pile plus the gap, never two side by side', () => {
     expect(PILE_COUNT).toBe(3);
     expect(pilesColumnWidth(50)).toBe(50 + GAP);
     expect(pilesColumnWidth(0)).toBe(0);
   });
 
-  it('the step is fixed for a width, a share of the card, and never smaller than the count badge', () => {
-    expect(pileStep(PILE_MAX_W)).toBe(Math.round((PILE_MAX_W / CARD_RATIO) * 0.3));
-    expect(pileStep(PILE_MIN_W)).toBe(PILE_STEP_MIN);
+  it('the step is a whole card plus the gap, so no pile covers another', () => {
     expect(pileStep(0)).toBe(0);
     for (let w = PILE_MIN_W; w <= PILE_MAX_W; w++) {
-      expect(pileStep(w)).toBeGreaterThanOrEqual(PILE_STEP_MIN);
-      // a covered pile shows a strip, not the whole card: the piles overlap
-      expect(pileStep(w)).toBeLessThan(w / CARD_RATIO);
+      expect(pileStep(w)).toBe(Math.ceil(w / CARD_RATIO) + PILE_GAP);
+      expect(pileStep(w)).toBeGreaterThan(w / CARD_RATIO);
     }
   });
 
-  it('the stack is one full card plus a step per covered pile', () => {
-    expect(pileStackHeight(PILE_MAX_W)).toBe(Math.ceil(PILE_MAX_W / CARD_RATIO) + 2 * pileStep(PILE_MAX_W));
+  it('the column is three whole cards and the two gaps between them', () => {
+    expect(pileStackHeight(PILE_MAX_W)).toBe(3 * Math.ceil(PILE_MAX_W / CARD_RATIO) + 2 * PILE_GAP);
     expect(pileStackHeight(0)).toBe(0);
   });
 

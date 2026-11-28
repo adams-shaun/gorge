@@ -2,7 +2,7 @@
   import type { PlayerView } from '../protocol';
   import type { CardOptions } from '../lib/cardoptions';
   import { pileTone } from '../lib/cardoptions';
-  import { pileStackHeight, pileStep } from '../lib/cardsizing';
+  import { PILE_GAP, pileStackHeight, pileStep } from '../lib/cardsizing';
   import { pileLabel, pileOpener } from '../lib/pileopener.svelte';
   import { pointerRelease } from '../lib/pointer';
   import { zonesFor } from '../lib/zones';
@@ -10,11 +10,9 @@
 
   /**
    * ZonePiles is a seat's zone-piles column: library, exile and graveyard as
-   * ONE vertical stack of cards beside the board, sized from the panel
-   * height by cardsizing.pileWidth (the `width` prop). Every pile sits at
-   * the same x, each a fixed step (cardsizing.pileStep) below the one
-   * before it, so a covered pile still shows a strip with its count; the
-   * graveyard, the pile players read most, is last and fully visible. The
+   * ONE column of whole cards beside the board, sized from the panel height
+   * by cardsizing.pileWidth (the `width` prop) and cardsizing.PILE_GAP apart.
+   * No pile covers another: each shows its whole card and its count. The
    * slots never move as cards arrive (an empty zone keeps its slot as an
    * outline), so a motion flight always lands where the pile is. The
    * graveyard and exile show their top card and open the shared pile modal.
@@ -23,14 +21,14 @@
    */
   let { player, who, width, options = null }: { player: PlayerView; who: string; width: number; options?: CardOptions | null } = $props();
 
-  // Top to bottom: library, then exile, then graveyard on top of the stack
-  // (zonesFor lists graveyard first, so the stack reads its list reversed).
+  // Top to bottom: library, then exile, then graveyard (zonesFor lists
+  // graveyard first, so the column reads its list reversed).
   const faced = $derived([...zonesFor(player)].reverse());
   const step = $derived(pileStep(width));
 </script>
 
-<div class="piles" style:--pile-w="{width}px" style:height="{pileStackHeight(width)}px" data-zone-piles={player.seat} data-pile-step={step}>
-  <div class="pile back" data-pile-slot="0" style:top="0px" data-motion-anchor={`${player.seat}:library`} title={`Library: ${player.library_size}`} aria-label={`Library, ${player.library_size} cards`}>
+<div class="piles" style:--pile-w="{width}px" style:--pile-h="{step - PILE_GAP}px" style:--pile-gap="{PILE_GAP}px" style:height="{pileStackHeight(width)}px" data-zone-piles={player.seat} data-pile-step={step}>
+  <div class="pile back" data-pile-slot="0" data-motion-anchor={`${player.seat}:library`} title={`Library: ${player.library_size}`} aria-label={`Library, ${player.library_size} cards`}>
     <span class="oval" aria-hidden="true"></span>
     <span class="n">{player.library_size}</span>
   </div>
@@ -42,7 +40,6 @@
         class="pile face"
         data-pile={z.zone}
         data-pile-slot={i + 1}
-        style:top="{(i + 1) * step}px"
         data-motion-anchor={`${player.seat}:${z.zone}`}
         data-tone={tone === 'idle' ? undefined : tone}
         aria-label={pileLabel(who, z.zone, z.count)}
@@ -54,7 +51,7 @@
         <span class="n">{z.count}</span>
       </button>
     {:else}
-      <div class="pile empty" data-pile-slot={i + 1} style:top="{(i + 1) * step}px" data-motion-anchor={`${player.seat}:${z.zone}`} title={`${z.zone === 'graveyard' ? 'Graveyard' : 'Exile'}: ${z.count}`}>
+      <div class="pile empty" data-pile-slot={i + 1} data-motion-anchor={`${player.seat}:${z.zone}`} title={`${z.zone === 'graveyard' ? 'Graveyard' : 'Exile'}: ${z.count}`}>
         <span class="label" aria-hidden="true">{z.zone === 'graveyard' ? 'Grave' : 'Exile'}</span>
         {#if z.count > 0}<span class="n">{z.count}</span>{/if}
       </div>
@@ -65,26 +62,27 @@
 <style>
   .piles {
     flex: none;
-    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--pile-gap);
     align-self: center;
     width: var(--pile-w);
     --card-w: var(--pile-w);
   }
-  /* Every pile is the same card-sized box at the same x; only its top
-     changes, by one fixed step per slot. Later slots paint over earlier
-     ones, so each covered pile shows exactly one step of itself. */
+  /* Every pile is the same whole card-sized box (its height rounded up to a
+     whole pixel, as cardsizing.pileStep counts it); none covers another. */
   .pile {
-    position: absolute;
-    left: 0;
+    position: relative;
+    flex: none;
     width: var(--pile-w);
-    aspect-ratio: 63 / 88;
+    height: var(--pile-h);
     padding: 0;
     border: 0;
     border-radius: 4px;
     background: none;
     color: inherit;
     line-height: 0;
-    box-shadow: 0 -1px 3px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
   }
   .pile.face {
     cursor: pointer;
@@ -102,7 +100,7 @@
     background: #8a6a3e;
     opacity: 0.8;
   }
-  /* An empty zone keeps its slot, opaque so it hides the pile under it. */
+  /* An empty zone keeps its slot as an outline, so the column never reflows. */
   .pile.empty {
     box-sizing: border-box;
     border: 1px dashed var(--edge-felt);
@@ -123,7 +121,7 @@
   .pile[data-tone] {
     box-shadow: 0 0 0 2px var(--verdigris);
   }
-  /* The count sits in the pile's top strip, the part a covering pile leaves showing. */
+  /* The count sits on the pile's top-right corner. */
   .n {
     position: absolute;
     right: -4px;
