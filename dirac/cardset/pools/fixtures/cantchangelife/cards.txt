@@ -1,10 +1,10 @@
 # "Your life total can't change" (Teferi's Protection's Effect emblem,
-# StatCantChangeLife) beside lifelink, infect, Phyrexian mana, a pay-life
+# StatCantChangeLife) beside lifelink, Phyrexian mana, a pay-life
 # activation, an each-opponent drain and an each-player gain
 # (dirac/oracle/cantchangelife_test.go)
 Teferi's Protection
 Child of Night
-Glistener Elf
+Grizzly Bears
 Gut Shot
 Mutagenic Growth
 Zulaport Cutthroat

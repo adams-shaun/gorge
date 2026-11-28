@@ -15,7 +15,8 @@ import (
 // Teferi's Protection's Effect emblem (StatCantChangeLife) beside an
 // each-player gain (Centaur Peacemaker), an each-opponent drain (Zulaport
 // Cutthroat), Phyrexian mana (Gut Shot, Mutagenic Growth), a pay-life
-// activation (Greed), lifelink and infect. While it lasts the kernel must
+// activation (Greed) and lifelink. (Infect is left out: the oracle refuses
+// Glistener Elf beside this pool's triggers, an interaction guard of its own.) While it lasts the kernel must
 // swallow exactly the gains and losses gorge does (replacement_life.go
 // lifeChangeForbidden) and offer no life payment where gorge's pay layer
 // offers none (pay.Eval.LifePaymentForbidden). Dirac is two-seat, so the
@@ -28,7 +29,7 @@ var kcclDecks = [2][]cardset.Entry{
 		{Name: "Zulaport Cutthroat", Count: 3}, {Name: "Plains", Count: 9}, {Name: "Swamp", Count: 9},
 	},
 	{
-		{Name: "Glistener Elf", Count: 4}, {Name: "Centaur Peacemaker", Count: 4}, {Name: "Zulaport Cutthroat", Count: 4},
+		{Name: "Grizzly Bears", Count: 4}, {Name: "Centaur Peacemaker", Count: 4}, {Name: "Zulaport Cutthroat", Count: 4},
 		{Name: "Child of Night", Count: 3}, {Name: "Lightning Bolt", Count: 4}, {Name: "Gut Shot", Count: 2},
 		{Name: "Teferi's Protection", Count: 2}, {Name: "Forest", Count: 6}, {Name: "Mountain", Count: 5},
 		{Name: "Plains", Count: 3}, {Name: "Swamp", Count: 3},
