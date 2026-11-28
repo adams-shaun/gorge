@@ -36,9 +36,9 @@ var searchMirrorKnown = map[string]searchMirrorClass{
 	"choice":     {cause: "equal candidate lists, a different pick; the searches walk different worlds (root-world)"},
 	"visits":     {cause: "equal candidate lists, different visits; the same, and candidate order is not held equal"},
 	// The candidate enumerators.
-	"candidates/limit-cut":            {cause: "the engines order candidates differently, so the candidate limit keeps different ones"},
+	"candidates/limit-cut":            {cause: "outside target decisions over players and permanents (dirac/search/gorgevocab.go), the engines order candidates differently, so the candidate limit keeps different ones"},
 	"candidates/multi-select":         {cause: "gorge searches sets of options where the kernel poses the pick one option at a time (dirac/search/doc.go)"},
-	"candidates/priority/kernel-more": {cause: "the kernel offers a cast gorge does not"},
+	"candidates/priority/kernel-more": {cause: "a cast gorge's planner declines that GorgeVocab does not judge: a hybrid, snow or Phyrexian cost, or an {X} in a flashback, face or alternative cost (dirac/search/gorgevocab.go)"},
 	"candidates/priority/kernel-only": {cause: "the kernel searches a priority decision where gorge has nothing to search"},
 	// The decision counters.
 	"ordinal": {cause: "gorge answers decisions beneath the canonical surface that SeqNo never counts (OrdinalCheck holds the gap to those)"},
@@ -51,6 +51,15 @@ var searchMirrorKnown = map[string]searchMirrorClass{
 // with all of any one pod's agreement lost (at worst 138 of 190), so it does
 // not rest on one pod's game.
 const searchMirrorVisitFloor = 70
+
+// searchMirrorExactPods are the pods whose target, attackers and priority
+// candidate lists must be equal at the seats' candidate limit: no
+// searchMirrorKnown row covers a difference in one. Pod 1 showed target lists
+// cut in different orders, pod 5 priority casts gorge does not offer.
+var searchMirrorExactPods = []int{1, 5}
+
+// searchMirrorExactKinds are the decision kinds searchMirrorExactPods holds.
+var searchMirrorExactKinds = []string{"target", "attackers", "priority"}
 
 // searchMirrorClass is one searchMirrorKnown row.
 type searchMirrorClass struct {
@@ -68,8 +77,8 @@ type searchMirrorClass struct {
 // whose two searches ran on different per-decision seeds or spent different
 // visit totals. It compares the candidate lists, the root worlds' hidden
 // zones, the chosen candidate and the visits per candidate, and fails at the
-// first difference searchMirrorKnown does not name, when a structural row shows
-// nowhere, and when visits agree at fewer decisions than
+// first difference searchMirrorKnown does not name, on any candidate difference
+// searchMirrorExactPods holds out, when a structural row shows nowhere, and when visits agree at fewer decisions than
 // searchMirrorVisitFloor. The searches do not mirror yet: the table is what is
 // left.
 func TestSearchMirrorsAzmctsFourSeat(t *testing.T) {
@@ -127,6 +136,9 @@ func TestSearchMirrorsAzmctsFourSeat(t *testing.T) {
 			if _, known := searchMirrorKnown[d.Class()]; !known {
 				t.Fatalf("pod %d: the searches differ: %s", pod, d)
 			}
+			if d.What == oracle.MirrorCandidates && slices.Contains(searchMirrorExactPods, pod) && slices.Contains(searchMirrorExactKinds, d.Kind) {
+				t.Errorf("pod %d holds its %s candidate lists equal: %s", pod, d.Kind, d)
+			}
 			seen[d.Class()]++
 		}
 		if res.Res.Div != nil {
@@ -139,6 +151,9 @@ func TestSearchMirrorsAzmctsFourSeat(t *testing.T) {
 		worlds += res.Worlds
 		equal += res.Equal
 		agreed += res.Agreed
+		if slices.Contains(searchMirrorExactPods, pod) && res.Compared == 0 {
+			t.Errorf("pod %d compared no decision, so it holds no candidate list equal", pod)
+		}
 		if res.Compared != 0 {
 			t.Logf("pod %d: %d compared, visits agree at %d of %d equal candidate lists", pod, res.Compared, res.Agreed, res.Equal)
 		}

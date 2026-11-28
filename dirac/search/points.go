@@ -157,7 +157,7 @@ func (sr *Searcher) buildPoint(s *dirac.State, d *dirac.Decision, bot int, pt *p
 		} else if o.ReactAim && kind == kindTarget && !opp && sr.aimNow(s, d) {
 			sr.singleAim(s, d, bot, limit, pt) // instkeys.go
 		} else {
-			sr.single(d, bot, limit, pt)
+			sr.single(s, d, bot, limit, pt)
 		}
 	}
 	if pt.n < 2 {
@@ -283,10 +283,18 @@ func (sr *Searcher) dedupKeys(pt *point) {
 // answer outside the vocabulary (a land play) makes the decision unsearched.
 // The bot's candidate moves to the front (botFirst). Options.LandSearch
 // and LandPick (landsearch.go) make a land-play bot answer a point;
-// AltCands and CastDedup (mzkeys.go) widen and merge the casts.
+// AltCands and CastDedup (mzkeys.go) widen and merge the casts;
+// GorgeVocab (gorgevocab.go) drops the casts gorge does not offer, the
+// bot's own too (declinedBot).
 func (sr *Searcher) priorityCands(s *dirac.State, d *dirac.Decision, bot, limit int, pt *point) bool {
 	if d.Options[bot].Kind() == dirac.AkPlayLand && !sr.landOn(d) {
 		return false
+	}
+	if sr.gorgeDeclinesX(s, d, d.Options[bot]) {
+		var ok bool
+		if bot, ok = sr.declinedBot(d); !ok { // gorgevocab.go
+			return false
+		}
 	}
 	var hold, raid bool
 	if sr.tmWalk {
@@ -306,6 +314,9 @@ func (sr *Searcher) priorityCands(s *dirac.State, d *dirac.Decision, bot, limit 
 		}
 		if ef && d.Options[i].Kind() == dirac.AkPass {
 			return // instwin.go: EndFire never passes with removal castable
+		}
+		if sr.gorgeDeclinesX(s, d, d.Options[i]) {
+			return // gorgevocab.go: a cast gorge does not offer
 		}
 		if own && sr.instBlocked(s, d.Options[i]) {
 			if sr.inRoot && i != bot && sr.nHeld < MaxCands {
@@ -353,7 +364,7 @@ func (sr *Searcher) priorityCands(s *dirac.State, d *dirac.Decision, bot, limit 
 // activation census filled (StallActs in 7% of four-seat MBC pods under
 // max^n), and with the census unbounded the same pods looped into
 // StallLoop or thousands of decisions. Policy only: the kernel offers every
-// activation, and the bot's answer is always a candidate.
+// activation, and an activation the bot answers is always a candidate.
 const ActBudget = 4
 
 // actBudgetSpent reports whether a is an activation of a battlefield source
@@ -405,13 +416,20 @@ func (pt *point) addSeq(acts []uint32) bool {
 }
 
 // single: the bot's option first, then every other option in decision
-// order (azmcts TargetCandidates / the priority vocabulary), capped at
-// limit.
-func (sr *Searcher) single(d *dirac.Decision, bot, limit int, pt *point) {
+// order (azmcts TargetCandidates / the priority vocabulary; under
+// Options.GorgeVocab a target decision's in gorge's order, gorgevocab.go),
+// capped at limit.
+func (sr *Searcher) single(s *dirac.State, d *dirac.Decision, bot, limit int, pt *point) {
 	var one [1]uint32
 	one[0] = uint32(d.Options[bot])
 	pt.addSeq(one[:])
-	for i := 0; i < int(d.N) && pt.n < limit; i++ {
+	var order [dirac.MaxOptions]uint16
+	sr.enumOrder(s, d, &order)
+	for _, x := range order[:d.N] {
+		if pt.n >= limit {
+			break
+		}
+		i := int(x)
 		if i == bot {
 			continue
 		}

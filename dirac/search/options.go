@@ -267,6 +267,12 @@ type Options struct {
 	// options candidates; CastDedup merges cast candidates of one card.
 	AltCands, CastDedup bool
 
+	// GorgeVocab (off by default and the search exactly as without it)
+	// narrows and orders candidates as bots/azmcts does over the gorge
+	// engine, for the two searches' mirror (dirac/oracle.SearchMirrorPod):
+	// gorgevocab.go has the two rules.
+	GorgeVocab bool
+
 	// HoldBonus, OppView, OppFair: the value and hidden-information keys
 	// (:holdbonus, :oppview, :oppfair; hiddeninfo.go). 0 = off.
 	HoldBonus, OppView, OppFair float64
