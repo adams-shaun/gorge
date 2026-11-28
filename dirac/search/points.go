@@ -54,6 +54,10 @@ func kindOf(d *dirac.Decision, k *Kinds, limit int) uint8 {
 		case dirac.ChBottom, dirac.ChArrange:
 			// bot-answered: mulligan bottoms and arrange order have no
 			// azmcts searched kind
+		case dirac.ChCommanderZone:
+			if k.CommanderZone && int(d.N) <= limit {
+				return kindChoose
+			}
 		default:
 			if k.Choose && int(d.N) <= limit {
 				return kindChoose
