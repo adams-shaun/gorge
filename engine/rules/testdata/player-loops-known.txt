@@ -59,7 +59,6 @@ effects/mana_reflected.go:reflectedDefinedExtras#1
 effects/multiplepiles.go:effMultiplePiles#0
 effects/play.go:effPlay#0
 effects/play.go:playHandSeats#0
-effects/player_filter.go:playerHasMost#0
 effects/player_filter.go:playerHasMost#1
 effects/pump_params.go:sharedPumpGrant#0
 effects/removecounter.go:removeCounterChoose#0
@@ -76,7 +75,6 @@ effects/trigger_referents.go:playerSpecControlTargets#0
 effects/untap.go:untapTypeCandidates#0
 effects/vote_effect.go:effCardVote#0
 effects/zone_bulk.go:effDestroyAll#0
-effects/zone_change.go:exileUntilOpponentMonarchMet#0
 effects/zone_hidden.go:effHiddenPick#0
 effects/zone_search.go:applyLibrarySearch#0
 rules/ascend.go:Engine.checkBlessingGrants#0

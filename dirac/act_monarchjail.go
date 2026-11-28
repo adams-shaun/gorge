@@ -128,13 +128,36 @@ func (s *State) monarchJailPrune() {
 	}
 }
 
+// monarchJailLeft runs as p leaves the game (lose), before the crown's
+// handoff: an opponent who became the monarch and then left no longer makes
+// CR 610.3b's event have happened (gorge exileUntilOpponentMonarchMet skips a
+// player who left, CR 800.4a), so p's crown bit drops and with the last bit
+// the stack ability's sfOppCrowned.
+func (s *State) monarchJailLeft(k *prep, p uint8) {
+	if s.duel() || k.gen == nil || !k.gen.uses.has(useMonJail) {
+		return
+	}
+	bit := uint8(1) << SeatIx(p)
+	for i := 0; i < int(s.sp); i++ {
+		if e := &s.stack[i]; e.kind != seSpell && e.flags&sfOppCrowned != 0 && e.crown&bit != 0 {
+			if e.crown &^= bit; e.crown == 0 {
+				e.flags &^= sfOppCrowned
+			}
+		}
+	}
+}
+
 // monarchJailCrowned runs as p becomes the monarch (becomeMonarch).
 //
 //go:noinline
 func (s *State) monarchJailCrowned(k *prep, p uint8) {
 	for i := 0; i < int(s.sp); i++ {
 		if e := &s.stack[i]; e.kind != seSpell && e.ctrl != p {
+			if e.flags&sfOppCrowned == 0 {
+				e.crown = 0
+			}
 			e.flags |= sfOppCrowned
+			e.crown |= 1 << SeatIx(p)
 		}
 	}
 	for i := 0; i < int(s.g.nlinks); i++ {

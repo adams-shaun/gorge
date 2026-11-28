@@ -560,11 +560,17 @@ type stackEntry struct {
 	ab     uint8  // ability index in the card's CardDef
 	ctrl   uint8
 	mode   uint8 // chosen modes bitmask
-	x      objWord
-	flags  uint8
-	nt     uint8
-	tgt    [kop.MaxTargets]TCode
-	tver   [kop.MaxTargets]uint8
+	// crown is an ability's opponents who became the monarch since it was
+	// put on the stack, a bit per seat beside sfOppCrowned (act_monarchjail.go):
+	// a seat that leaves the game drops its bit, as gorge's
+	// exileUntilOpponentMonarchMet skips a player who left (CR 800.4a). It
+	// takes the padding byte before x.
+	crown uint8
+	x     objWord
+	flags uint8
+	nt    uint8
+	tgt   [kop.MaxTargets]TCode
+	tver  [kop.MaxTargets]uint8
 	// crim is CR 700.13's pick-time verdicts for the root target slots
 	// (act_commitcrime.go): bit i says slot i's pick was a crime when it was
 	// made, bit 7 (crimRec) that the asks recorded verdicts, so checkWard's

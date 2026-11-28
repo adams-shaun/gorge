@@ -131,6 +131,7 @@ func (s *State) becomeMonarchOp(k *prep, in *kop.Instr) {
 // later in the same check is still in the game when the heir is chosen. At two
 // seats a loss ends the game and the call folds away.
 func (s *State) monarchLeft(k *prep, p uint8) {
+	s.monarchJailLeft(k, p) // CR 800.4a (act_monarchjail.go), before the handoff crowns an heir
 	if !s.duel() && k.gen != nil && k.gen.anyMonarch && s.g.mon&15 == p+1 {
 		s.monarchHandoff(k, p)
 	}

@@ -822,7 +822,7 @@ func controlReferentPlayers(g *state.Game, sc SpecContext, op, ref string) ([]st
 	if controlReferentNotedForLabel(ref) != "" {
 		var players []state.PlayerID
 		for p := range g.Players {
-			if MatchesPlayerSpecCtx(g, ref, state.PlayerID(p), sc.You, PlayerSpecCtx{}) {
+			if !g.Players[p].Lost && MatchesPlayerSpecCtx(g, ref, state.PlayerID(p), sc.You, PlayerSpecCtx{}) {
 				players = append(players, state.PlayerID(p))
 			}
 		}
@@ -992,7 +992,7 @@ func controlReferentPlayers(g *state.Game, sc SpecContext, op, ref string) ([]st
 		// irrelevant, but a non-Aura source enchants nobody.
 		pc := PlayerSpecCtx{Source: sc.Source, Layers: sc.Layers}
 		for p := range g.Players {
-			if MatchesPlayerSpecCtx(g, ref, state.PlayerID(p), sc.You, pc) {
+			if !g.Players[p].Lost && MatchesPlayerSpecCtx(g, ref, state.PlayerID(p), sc.You, pc) {
 				targets = append(targets, state.Target{IsPlayer: true, Player: state.PlayerID(p)})
 			}
 		}
@@ -1082,7 +1082,7 @@ func playerSpecControlTargets(g *state.Game, sc SpecContext, ref string) []state
 	}
 	var targets []state.Target
 	for p := range g.Players {
-		if MatchesPlayerSpecCtx(g, ref, state.PlayerID(p), sc.You, pc) {
+		if !g.Players[p].Lost && MatchesPlayerSpecCtx(g, ref, state.PlayerID(p), sc.You, pc) {
 			targets = append(targets, state.Target{IsPlayer: true, Player: state.PlayerID(p)})
 		}
 	}

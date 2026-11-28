@@ -2317,7 +2317,7 @@ func exileUntilOpponentMonarchMet(h Host, c *Ctx, sa *cards.SA, to state.Zone) b
 		return false
 	}
 	for q := range g.Players {
-		if state.PlayerID(q) == c.Controller || g.Players[q].BecameMonarchSeq <= ro.PushMonarchSeq {
+		if state.PlayerID(q) == c.Controller || g.Players[q].Lost || g.Players[q].BecameMonarchSeq <= ro.PushMonarchSeq {
 			continue
 		}
 		h.Emit(events.Event{Kind: events.Note, Obj: c.Source, Player: c.Controller,

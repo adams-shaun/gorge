@@ -687,7 +687,8 @@ func (e *Engine) finishStepBoundary(leaving, entering state.Step, start ...int) 
 	// them, so the replay derives the same keep set from the same deterministic
 	// static walk.
 	for i := from; i < len(e.G.Players); i++ {
-		if e.G.Players[i].Pool.Total() > 0 {
+		// A player who left the game has no pool to empty (CR 800.4a).
+		if !e.G.Players[i].Lost && e.G.Players[i].Pool.Total() > 0 {
 			ev := events.Event{Kind: events.ManaClear, Player: state.PlayerID(i)}
 			ev.Text = e.unspentManaKeep(state.PlayerID(i))
 			choicesBefore := len(e.replChoices)

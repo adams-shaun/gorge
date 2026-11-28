@@ -889,13 +889,14 @@ func playerHasMost(g *state.Game, p state.PlayerID, kind string, pc *PlayerSpecC
 	}
 	switch playerHasMostCodes.Code(string(kind)) {
 	case playerHasMostLife:
-		best := g.Players[0].Life
+		// A player who left the game sets no bar and holds none (CR 800.4a).
+		best, seen := g.Players[p].Life, false
 		for i := range g.Players {
-			if g.Players[i].Life > best {
-				best = g.Players[i].Life
+			if !g.Players[i].Lost && (!seen || g.Players[i].Life > best) {
+				best, seen = g.Players[i].Life, true
 			}
 		}
-		return g.Players[p].Life == best
+		return seen && !g.Players[p].Lost && g.Players[p].Life == best
 	case playerHasMostCardsInHand:
 		// Forge's getPlayerWithMostCardsInHand starts with no candidate and
 		// only binds when a player has a positive hand; all-empty hands name
