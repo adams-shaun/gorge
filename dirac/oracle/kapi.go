@@ -8,6 +8,8 @@ package oracle
 // CDecision, Projection) through the Side interface; kernelSide adapts a
 // Kernel to a Side.
 
+import "github.com/adams-shaun/gorge/dirac"
+
 // CardID indexes the matchup's card table; 255 = none.
 type CardID = uint8
 
@@ -57,14 +59,15 @@ const (
 	DkMulligan
 )
 
-// MaxOptions bounds a kernel Decision's options.
-const MaxOptions = 128 // dirac.MaxOptions
+// MaxOptions bounds a kernel Decision's options. It is dirac.MaxOptions, not a
+// copy, so the oracle's surface cannot disagree with the kernel's capacity.
+const MaxOptions = dirac.MaxOptions
 
 // Decision is one kernel decision: N options in Options[:N].
 type Decision struct {
 	Kind    DecisionKind
 	Player  uint8
-	N       uint8
+	N       uint16
 	Options [MaxOptions]Action
 }
 
