@@ -1,0 +1,17 @@
+{
+  "card": "Land Cap",
+  "class": "unmodelled-autopay",
+  "why": "Beside Prismatic Omen (each land is every basic land type) gorge's autopay planner pays Bright-Palm, Soul Awakener's {1}{R}{G}{W} with a Plains and leaves Land Cap, whose own W/U mana ability puts a depletion counter, untapped, while the kernel's planner taps Land Cap (tail-00 pair 253, mulligans 0: projection Cards[20].Flags); the kernel's witness order does not model gorge's source choice for a land holding both the granted basic-type abilities and a depletion-rider ability",
+  "repro": {
+    "pool": "custom",
+    "surface": "autopay",
+    "seed": 5125878235929545544,
+    "pair": 253,
+    "policy": "random",
+    "mulligans": 0,
+    "file": "land_cap_autopay_source_beside_prismatic_omen_unmodelled"
+  },
+  "evidence": [
+    "ev-tail-00-c000"
+  ]
+}
