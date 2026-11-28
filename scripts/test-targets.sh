@@ -463,6 +463,10 @@ python3 -m unittest discover -s scripts -p 'docs_flags_test.py' >.ds4/scratch/te
 	bad "docs_flags_test: docs/site/engines/flags.md is stale against the tools' flag declarations; regenerate it with python3 scripts/docs_flags.py (.ds4/scratch/test/docs_flags.log)"
 python3 -m unittest scripts/dirac_evidence_pod_policy_test.py >.ds4/scratch/test/dirac_evidence_pod_policy.log 2>&1 ||
 	bad "dirac_evidence_pod_policy_test: scripts/dirac-evidence.sh's pod-* kfuzz command lines drifted (.ds4/scratch/test/dirac_evidence_pod_policy.log)"
+python3 -m unittest scripts/dirac_gate_test.py >.ds4/scratch/test/dirac_gate.log 2>&1 ||
+	bad "dirac_gate_test: scripts/dirac-gate.sh's step 0 EDH4 protection, step 4 pair selection, step 5 bench verdicts or step 8 archtest contract drifted (.ds4/scratch/test/dirac_gate.log)"
+python3 -m unittest scripts/dirac_instr_batch_test.py >.ds4/scratch/test/dirac_instr_batch.log 2>&1 ||
+	bad "dirac_instr_batch_test: scripts/dirac-instr-batch.sh's EDH4 instruction verdicts drifted (.ds4/scratch/test/dirac_instr_batch.log)"
 hyg=$(git log --format='%h %s' "$BASE..HEAD" | grep -iE '^[0-9a-f]+ (wip\b|fixup!|squash!)' | head -3)
 zz=$(git diff --name-only --diff-filter=A "$mb" HEAD | grep -E '(^|/)zz_[^/]*$' | head -3)
 [ -z "$hyg$zz" ] || bad "history hygiene: reword or squash these commits and delete scratch files: $hyg $zz"
