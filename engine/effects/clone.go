@@ -466,43 +466,9 @@ func effClone(h Host, c *Ctx, sa *cards.SA) {
 		h.Emit(events.Event{Kind: events.Note, Obj: c.Source, Player: c.Controller, Text: durNote})
 	}
 
-	cloneAbilityIndex := int32(-1)
-	cloneTriggerIndex := int32(-1)
+	cloneAbilityIndex, cloneTriggerIndex, gainCounter := int32(-1), int32(-1), ""
 	if gainThisAbility {
-		if original := g.Obj(c.Source); original != nil && original.Face() != nil {
-			// Forge's CloneEffect resolves GainThisAbility$ on
-			// sa.getRootAbility(): the ROOT of the resolving chain, not the
-			// innermost Clone body. A body reached through SubAbility$
-			// (Kimahri's RonsoCounter -> RonsoTap -> RonsoClone, Volatile
-			// Chimera's activated ChooseCard -> DBClone) is a chain;
-			// identifying only the innermost sa with a printed ability or a
-			// trigger's Effect misses it. Recover the root by walking each
-			// printed trigger's and ability's own Sub chain -- the same
-			// pointer-identity contract rules.findTriggerForAbilityFace
-			// uses -- and index THAT root. When the root is a trigger Forge
-			// appends root.getTrigger().copy(...); when it is an
-			// activated/spell ability, root.copy(...). The fold indexes the
-			// become object's top-face Triggers/Abilities, the same face
-			// scanned here, so emitter and fold agree by construction.
-			// Merged/mutated pile under-card triggers and
-			// has-all-abilities-of granted wrappers are not reached (see the
-			// commit message); they stay on the old AppendNothing path.
-			f := original.Face()
-			for i := range f.Triggers {
-				if t := f.Triggers[i].Effect; t != nil && cloneChainContains(t, sa) {
-					cloneTriggerIndex = int32(i + 1)
-					break
-				}
-			}
-			if cloneTriggerIndex < 0 {
-				for i, ability := range f.Abilities {
-					if cloneChainContains(ability, sa) {
-						cloneAbilityIndex = int32(i + 1)
-						break
-					}
-				}
-			}
-		}
+		cloneAbilityIndex, cloneTriggerIndex, gainCounter = cloneGainRoot(g.Obj(c.Source), sa)
 	}
 	// The characteristic exceptions and the AddSVars$/AddTriggers$/AddAbilities$
 	// grants are part of the copy's copiable values (CR 707.9a/b): one CopyExcept per
@@ -568,11 +534,10 @@ func effClone(h Host, c *Ctx, sa *cards.SA) {
 			ev.Counter = "chosen-name"
 			ev.Text = chosenName
 		} else if gainThisAbility {
+			ev.Counter = gainCounter
 			if cloneTriggerIndex > 0 {
-				ev.Counter = "gain-this-trigger"
 				ev.Amount = cloneTriggerIndex
 			} else {
-				ev.Counter = "gain-this-ability"
 				ev.Amount = cloneAbilityIndex
 			}
 		} else if kw := cloneIfNewPayload(h, c, cp, t.Obj); kw != "" {
@@ -1041,4 +1006,69 @@ func cloneBasisZone(spec string, etb bool) state.Zone {
 		return 0
 	}
 	return state.ZBattlefield
+}
+
+// cloneGainRoot finds the GainThisAbility$ root: the trigger or ability whose
+// chain holds sa, and the ClonePermanent Counter naming the face its one-based
+// index is into.
+//
+// Forge's CloneEffect resolves GainThisAbility$ on sa.getRootAbility(): the
+// ROOT of the resolving chain, not the innermost Clone body. A body reached
+// through SubAbility$ (Kimahri's RonsoCounter -> RonsoTap -> RonsoClone,
+// Volatile Chimera's activated ChooseCard -> DBClone) is a chain; identifying
+// only the innermost sa with a printed ability or a trigger's Effect misses
+// it. Recover the root by walking each trigger's and ability's own Sub chain
+// -- the same pointer-identity contract rules.findTriggerForAbilityFace uses
+// -- and index THAT root. When the root is a trigger Forge appends
+// root.getTrigger().copy(...); when it is an activated/spell ability,
+// root.copy(...). Merged/mutated pile under-card triggers and
+// has-all-abilities-of granted wrappers are not reached; they stay on the
+// AppendNothing path.
+//
+// CR 707.9b with 113.7a: the resolving ability exists independently of its
+// source, so when the become object's face changed while it waited (it
+// became a copy of something else in response) the root is looked up on the
+// face it was activated from: the locked copy layers, newest first, then the
+// printed face. The fold reads the same face through the Counter.
+func cloneGainRoot(original *state.Object, sa *cards.SA) (abilityIdx, triggerIdx int32, counter string) {
+	if original == nil {
+		return -1, -1, "gain-this-ability"
+	}
+	if a, t, ok := cloneGainRootOn(original.Face(), sa); ok {
+		if t > 0 {
+			return a, t, "gain-this-trigger"
+		}
+		return a, t, "gain-this-ability"
+	}
+	for i := len(original.CloneLayers) - 1; i >= 0; i-- {
+		l := original.CloneLayers[i]
+		if a, t, ok := cloneGainRootOn(l.Face, sa); ok {
+			return a, t, events.GainThisFromLayer(t > 0, l.Seq)
+		}
+	}
+	if original.Card != nil && int(original.FaceIdx) < len(original.Card.Faces) {
+		if a, t, ok := cloneGainRootOn(original.Card.Faces[original.FaceIdx], sa); ok {
+			return a, t, events.GainThisFromPrinted(t > 0)
+		}
+	}
+	return -1, -1, "gain-this-ability"
+}
+
+// cloneGainRootOn is cloneGainRoot's scan of one face: triggers first, then
+// abilities, each a one-based index (-1 when absent).
+func cloneGainRootOn(f *cards.Face, sa *cards.SA) (abilityIdx, triggerIdx int32, ok bool) {
+	if f == nil {
+		return -1, -1, false
+	}
+	for i := range f.Triggers {
+		if t := f.Triggers[i].Effect; t != nil && cloneChainContains(t, sa) {
+			return -1, int32(i + 1), true
+		}
+	}
+	for i, ability := range f.Abilities {
+		if cloneChainContains(ability, sa) {
+			return int32(i + 1), -1, true
+		}
+	}
+	return -1, -1, false
 }
