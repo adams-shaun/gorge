@@ -25,9 +25,11 @@ type point struct {
 	// seat is the acting seat relative to the searching seat in turn order
 	// (relSeat; 0 at the searching seat's own points): the value-vector
 	// entry an opponent's point maximises under Options.MaxN.
-	seat  uint8
-	keys  [MaxCands]Key
-	prior [MaxCands]float64
+	seat uint8
+	// floated marks a point floatedCands built (GorgeVocab)
+	floated bool
+	keys    [MaxCands]Key
+	prior   [MaxCands]float64
 	// acts[i] is dirac action sequence key i plays (a declaration is
 	// several picks); off[i]..off[i+1] index acts.
 	off  [MaxCands + 1]uint16

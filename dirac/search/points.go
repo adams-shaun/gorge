@@ -128,6 +128,7 @@ func (sr *Searcher) buildPoint(s *dirac.State, d *dirac.Decision, bot int, pt *p
 		return false
 	}
 	pt.n, pt.opp, pt.seat, pt.off[0] = 0, opp, relSeat(d.Player, sr.seat, s.NumSeats()), 0
+	pt.floated = false
 	byName := opp // a DedupSearch library search names its picks by card
 	dedup := o.DedupSearch && libSearch(d)
 	if dedup {
@@ -178,7 +179,7 @@ func (sr *Searcher) buildPoint(s *dirac.State, d *dirac.Decision, bot int, pt *p
 		pt.keys[i] = Key(k)
 	}
 	if rank && sr.hint >= 0 && sr.priorsUnused(pt, topK) {
-		if opp {
+		if sr.dedups(opp) {
 			// both prior-independent, exactly as below
 			sr.dedupKeys(pt)
 			if pt.n < 2 {
@@ -212,7 +213,7 @@ func (sr *Searcher) buildPoint(s *dirac.State, d *dirac.Decision, bot int, pt *p
 			pt.prior[i] = sr.candLogit(d, kind, pt, i)
 		}
 	}
-	if opp {
+	if sr.dedups(opp) {
 		// same-named candidates share a key: keep the first (azmcts nameKeys)
 		sr.dedupKeys(pt)
 		if pt.n < 2 {
@@ -277,7 +278,7 @@ func (sr *Searcher) dedupKeys(pt *point) {
 		tmp.addSeq(pt.acts[pt.off[i]:pt.off[i+1]])
 		tmp.keys[tmp.n-1], tmp.prior[tmp.n-1] = pt.keys[i], pt.prior[i]
 	}
-	tmp.opp, tmp.seat = pt.opp, pt.seat
+	tmp.opp, tmp.seat, tmp.floated = pt.opp, pt.seat, pt.floated
 	*pt = tmp
 }
 
@@ -289,14 +290,17 @@ func (sr *Searcher) dedupKeys(pt *point) {
 // and LandPick (landsearch.go) make a land-play bot answer a point;
 // AltCands and CastDedup (mzkeys.go) widen and merge the casts;
 // GorgeVocab (gorgevocab.go) drops the casts gorge does not offer, the
-// bot's own too (declinedBot).
+// bot's own too (declinedBot, floatedCands).
 func (sr *Searcher) priorityCands(s *dirac.State, d *dirac.Decision, bot, limit int, pt *point) bool {
 	if d.Options[bot].Kind() == dirac.AkPlayLand && !sr.landOn(d) {
 		return false
 	}
 	if sr.gorgeDeclinesX(s, d, d.Options[bot]) {
+		if !sr.rootBuild {
+			return floatedCands(d, bot, pt) // gorgevocab.go
+		}
 		var ok bool
-		if bot, ok = sr.declinedBot(d); !ok { // gorgevocab.go
+		if bot, ok = declinedBot(d); !ok { // gorgevocab.go
 			return false
 		}
 	}
@@ -345,7 +349,10 @@ func (sr *Searcher) priorityCands(s *dirac.State, d *dirac.Decision, bot, limit 
 	if sr.Opts.LandPick && sr.landOn(d) {
 		sr.addLands(s, d, bot, limit, pt)
 	}
-	for i := 0; i < int(d.N); i++ {
+	var order [dirac.MaxOptions]uint16
+	sr.enumOrder(s, d, &order)
+	for _, x := range order[:d.N] {
+		i := int(x)
 		switch d.Options[i].Kind() {
 		case dirac.AkCast, dirac.AkCastCasualty, dirac.AkCastConspire, dirac.AkActivate:
 			add(i)
@@ -421,8 +428,8 @@ func (pt *point) addSeq(acts []uint32) bool {
 
 // single: the bot's option first, then every other option in decision
 // order (azmcts TargetCandidates / the priority vocabulary; under
-// Options.GorgeVocab a target decision's in gorge's order, gorgevocab.go),
-// capped at limit.
+// Options.GorgeVocab a target decision's, or a pick's among hand cards, in
+// gorge's order, gorgevocab.go), capped at limit.
 func (sr *Searcher) single(s *dirac.State, d *dirac.Decision, bot, limit int, pt *point) {
 	var one [1]uint32
 	one[0] = uint32(d.Options[bot])
@@ -462,7 +469,7 @@ func cutTopK(pt *point, k int) {
 		m = k - 1
 	}
 	var tmp point
-	tmp.opp, tmp.seat = pt.opp, pt.seat
+	tmp.opp, tmp.seat, tmp.floated = pt.opp, pt.seat, pt.floated
 	add := func(i int) {
 		tmp.addSeq(pt.acts[pt.off[i]:pt.off[i+1]])
 		tmp.keys[tmp.n-1], tmp.prior[tmp.n-1] = pt.keys[i], pt.prior[i]
