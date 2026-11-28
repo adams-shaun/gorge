@@ -974,11 +974,20 @@ func planNeverPricesCore(k *prep, c CardID, hyb, composed, modal bool) bool {
 		return true
 	}
 	for i := range cd.Abilities {
-		if tgtDepCost(&cd.Abilities[i]) {
+		if tgtDepCost(&cd.Abilities[i]) || tgtCountingCost(k.t, &cd.Abilities[i]) {
 			return true
 		}
 	}
 	return false
+}
+
+// tgtCountingCost: a is the card's own cost static whose amount counts what
+// the chosen target targets (Not of This World's TargetedByTarget reduction).
+// It names no target filter, yet gorge's cast planner declines the cast as
+// target-dependent all the same (rules costStaticReadsTargets; CR 601.2f).
+func tgtCountingCost(t *kop.Table, a *kop.Ability) bool {
+	return a.Kind == kop.AbStatic && (a.Static.Kind == kop.StatReduceCost || a.Static.Kind == kop.StatIncreaseCost) &&
+		a.Static.Zone == kop.ZoneCommand && a.Static.StFlags&kop.StDynamic != 0 && exprReadsNestedTgts(t, a.Static.VA)
 }
 
 // FeatPlannedActivation reports whether gorge's priority list carries

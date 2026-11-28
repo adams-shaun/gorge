@@ -23,6 +23,10 @@ var hostedCmdrPodLaneRepros = []struct {
 	// source is its bearer; the kernel read the spell being cast as the source,
 	// so a spell shared a type with itself and the trigger fired.
 	{"granted_shares_creature_type_reads_the_bearer_four_seat_pod", 1694},
+	// CR 601.2f: Not of This World's reduction counts what its target targets,
+	// so gorge's cast planner prices no plan for the printed cost and the
+	// autopay surface offers it only from the pool; the kernel listed it.
+	{"autopay_target_counting_reduction_offers_no_planned_plain_cast_four_seat_pod", 2387},
 }
 
 func TestHostedCmdrPodLaneLockstep(t *testing.T) {
