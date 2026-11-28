@@ -38,7 +38,6 @@ var searchMirrorKnown = map[string]searchMirrorClass{
 	// The candidate enumerators.
 	"candidates/limit-cut":            {cause: "the engines order candidates differently, so the candidate limit keeps different ones"},
 	"candidates/multi-select":         {cause: "gorge searches sets of options where the kernel poses the pick one option at a time (dirac/search/doc.go)"},
-	"candidates/priority/kernel-more": {cause: "the kernel offers a cast gorge does not"},
 	"candidates/priority/kernel-only": {cause: "the kernel searches a priority decision where gorge has nothing to search"},
 	// The decision counters.
 	"ordinal": {cause: "gorge answers decisions beneath the canonical surface that SeqNo never counts (OrdinalCheck holds the gap to those)"},

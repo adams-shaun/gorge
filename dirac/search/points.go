@@ -288,6 +288,11 @@ func (sr *Searcher) priorityCands(s *dirac.State, d *dirac.Decision, bot, limit 
 	if d.Options[bot].Kind() == dirac.AkPlayLand && !sr.landOn(d) {
 		return false
 	}
+	if gorgeDeclinesX(s, d, d.Options[bot]) {
+		if bot = passIndex(d); d.Options[bot].Kind() != dirac.AkPass {
+			return false // xcast.go
+		}
+	}
 	var hold, raid bool
 	if sr.tmWalk {
 		var ok bool
@@ -313,6 +318,9 @@ func (sr *Searcher) priorityCands(s *dirac.State, d *dirac.Decision, bot, limit 
 				sr.nHeld++
 			}
 			return // instwin.go: outside the seat's own-turn window
+		}
+		if gorgeDeclinesX(s, d, d.Options[i]) {
+			return // xcast.go: no gorge payment cast
 		}
 		if sr.Opts.CastDedup && castDup(s, pt, d.Options[i]) {
 			return // mzkeys.go
