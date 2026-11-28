@@ -29,6 +29,10 @@ Limits: the args also turn on
 - `-trusted-proxy-header=CF-Connecting-IP`: the rate limiter keys on the client address in this header, not on the proxy's.
 - `-site-name=master-edh.net`: the name in the served page's title.
 - `-metrics`: serve Prometheus counts at `/metrics` on the main port, readable by anything proxied to it.
+- `-pprof-addr=127.0.0.1:6060`: Go runtime profiles on a listener of their own, bound to the pod's loopback. The
+  container declares port `pprof` (6060), but the Service and the HTTPRoute do not name it, so only
+  `kubectl --context k3d-bm -n gorge port-forward deploy/gorged 6060:6060` reaches it (then
+  `go tool pprof http://127.0.0.1:6060/debug/pprof/heap`). `TestK8sPprofIsPrivate` holds that.
 
 `-trusted-proxy-header` is safe here because the only public route to the pod is the gateway behind
 the Cloudflare tunnel (`httproute.yaml`). The gateway's LoadBalancer from the host network,

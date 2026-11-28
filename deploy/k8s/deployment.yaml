@@ -42,12 +42,17 @@ spec:
             - -trusted-proxy-header=CF-Connecting-IP
             - -site-name=master-edh.net
             - -metrics
+            - -pprof-addr=127.0.0.1:6060
             - -vsbot
             - -events
             - -manabrew
           ports:
             - name: http
               containerPort: 8080
+            # Go runtime profiles, bound to the pod's loopback (-pprof-addr): reach them only with
+            # kubectl port-forward deploy/gorged 6060:6060. Never add this port to service.yaml or httproute.yaml.
+            - name: pprof
+              containerPort: 6060
           env:
             # Below the 2Gi limit so the Go GC works before the kernel OOM-kills the pod.
             - name: GOMEMLIMIT
