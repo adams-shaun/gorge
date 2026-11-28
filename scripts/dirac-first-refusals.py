@@ -328,13 +328,16 @@ SYNTH_POOLS = ("std-", "dr-", "tail-", "fx-", "ev-")  # pools dealt by kfuzz -sy
 
 
 def run_finished(out, pool, form):
-    """For one run of a synthetic pool whose rc is not 0: the cards of its bad games when the run
-    finished and failed only on bad games it names (a verdict line, no error skip, no unknown option
-    kind, at least one bad game and a bad-game line for every divergent, unmodelled and hung game),
-    else None: a run that failed with no bad game to name failed for some other reason."""
+    """For one run of a synthetic pool whose rc is not 0: the cards its bad games implicate or name
+    among their latest sources, when the run finished and failed only on bad games it names (a
+    verdict line, no error skip, no unknown option kind, at least one bad game and a bad-game line
+    for every divergent, unmodelled and hung game), else None: a run that failed with no bad game to
+    name failed for some other reason. Those two fields hold every card blame can name; a bad game's
+    decks are not held, since a focus pool deals its focus card into every deck and one filler's
+    divergence would then hold back the card under test."""
     if not pool.startswith(SYNTH_POOLS):
         return None
-    return finished_held(out, pool, form, (7,))
+    return finished_held(out, pool, form, (5, 6))
 
 
 def finished_held(out, pool, form, fields):
@@ -378,9 +381,10 @@ def run_rcs(out):
 def pool_credit(out):
     """(pools that count for nothing, cards a counted pool's bad games hold). A run that passed counts;
     so does a synthetic pool's run that finished with bad games only (run_finished): its coverage holds
-    clean games alone (oracle.Coverage.MergeClean), and every card of its bad games is held back, in
-    every pool, so a card is credited only when no bad game holds it. Any other run that did not pass
-    makes its pool count for nothing, as an unfinished corpus leaves cards unverified."""
+    clean games alone (oracle.Coverage.MergeClean), and every card its bad games implicate or name
+    among their latest sources is held back, in every pool, so a card is credited only when no bad
+    game holds it. Any other run that did not pass makes its pool count for nothing, as an unfinished
+    corpus leaves cards unverified."""
     dirty, held = set(), set()
     for pool, forms in run_rcs(out).items():
         for form, rc in forms.items():
