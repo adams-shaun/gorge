@@ -507,8 +507,11 @@ func (s *State) pickKeepsOpen(k *prep, a Action) bool {
 
 // buildPickKeepsOpen: the picks of a build (applyBuild's dispatch order).
 func (s *State) buildPickKeepsOpen(k *prep, a Action) bool {
-	if s.winUnlessPayer() != 0 || s.bld().bfl&bflWinTap != 0 {
+	if s.winUnlessPayer() != 0 {
 		return false
+	}
+	if s.bld().bfl&bflWinTap != 0 {
+		return s.castWinTapKeepsOpen(k) // act_pickopen.go
 	}
 	b := s.bld()
 	if k.gen != nil && s.g.mt.active && b.stage == bsTargets {

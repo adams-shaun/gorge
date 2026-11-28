@@ -55,6 +55,8 @@ func (s *State) resolvePickKeepsOpenCold(k *prep, a Action) bool {
 		return a.Kind() != AkDone && s.evidencePickKeepsOpen(s.g.pickP, a)
 	case raGenDistPick: // gorge KChoose, Min 1 Max min(total, eligible): Done, the Max-th pick or the last creature closes it (applyAskDistPick)
 		return a.Kind() == AkChoose && s.g.pickLeft > 1 && bits.OnesCount32(s.g.lookSel)+1 < int(s.g.nlook)
+	case raGenWinTap:
+		return s.winTapFirstOfTwo(k)
 	case raDrawUpto: // gorge KChoose "draw_upto": Done or the last card closes it (drawUptoAnswer)
 		return a.Kind() != AkDone && r.peekN < uint8(len(r.peek)) && r.peekN+1 < r.left
 	}
@@ -323,4 +325,19 @@ func (s *State) ksrPickKeepsOpen(k *prep, a Action) bool {
 	r.peekN = n
 	r.peek[n], r.arr[n] = wasP, wasA
 	return open
+}
+
+// winTapFirstOfTwo: a window tap-another source's pick is one gorge "tapcost"
+// KChoose; a two-permanent source's first pick keeps it open (winTapPick).
+func (s *State) winTapFirstOfTwo(k *prep) bool {
+	return !k.exileGOf(s.cardAt(s.g.winSrc)) && s.winTapN(k, s.g.winSrc) == 2 && s.g.winFirst == 0
+}
+
+// castWinTapKeepsOpen: the cast window's tap-another pick (applyCastWinTap);
+// its colour asks are single picks.
+func (s *State) castWinTapKeepsOpen(k *prep) bool {
+	if s.askColDeferred(k, s.g.winSrc) || s.splitWinColAsk(k, s.g.winSrc) {
+		return false
+	}
+	return s.winTapFirstOfTwo(k)
 }
