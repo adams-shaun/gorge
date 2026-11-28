@@ -5,8 +5,12 @@ import (
 	"unsafe"
 )
 
-// maxStateBytes is the State bar: 64 KiB since 2026-11-23, when the operator
-// raised it from 49 KiB ("you can raise to 64k") for #2456 (a graveyard-functioning
+// maxStateBytes is the State bar: 72 KiB since 2026-11-28, when the operator
+// signed off raising it from 64 KiB for maxEntered 96 -> 255 (a four-seat
+// Wretched Ranks pod under explore search passed 128 zone entries in one turn):
+// the zone-entry ring grows 636 B in the cold arena, State stays 42576 B and the
+// largest pool's (mbc) 65532 -> 66168 B. Before it the bar was 64 KiB since
+// 2026-11-23, when the operator raised it from 49 KiB ("you can raise to 64k") for #2456 (a graveyard-functioning
 // static's grant timestamp, gyStampSet): the largest pool's (edh) 50552 B. Before it the bar was 49 KiB
 // since 2026-11-23, when the operator signed off +1.5 KiB for #3305's re-land (a per-counter CR 613.7 keyword-counter
 // stamp in perm.cs): State 41720 -> 42552 B, the largest pool's (tail-18)
@@ -48,7 +52,7 @@ import (
 // 9168 B, no trend with size. It was 9 KB since CardID became 16 bits
 // (8.6 KB then), and 8 KB before that. Moving this bar is a deliberate decision, never
 // the side effect of a change.
-const maxStateBytes = 64 * 1024
+const maxStateBytes = 72 * 1024
 
 // stateBar is the State bar the size tests read.
 const stateBar = maxStateBytes
