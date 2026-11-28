@@ -1118,6 +1118,7 @@ func (e *Engine) triggeredCostXAsk(tc *triggeredEffectCost) bool {
 		return false
 	} else {
 		tc.amount = foldCostX(tc.amount, n)
+		tc.costLabel = costPhrase(tc.amount)
 		tc.xPaid = n
 		return false
 	}
@@ -2019,6 +2020,7 @@ func (e *Engine) triggeredCostAnswer(chosen []decision.Option) {
 			x = int32(chosen[0].Amount)
 		}
 		tc.amount = foldCostX(tc.amount, x)
+		tc.costLabel = costPhrase(tc.amount)
 		tc.xPaid = x
 		e.triggeredCostPaymentAsk()
 		return
