@@ -54,7 +54,7 @@ func init() {
 // the registrations' Source is the entering permanent -- the "creature" the
 // oracle text names.
 func (e *Engine) blitzEnter(id state.ObjID, controller state.PlayerID) {
-	// Haste (CR 702.152c): a layer-6 grant scoped to the object itself, the
+	// Haste (CR 702.152a): a layer-6 grant scoped to the object itself, the
 	// Dash shape. It is UntilEOT because it already resolved as a one-shot;
 	// the permanent is sacrificed at the next end step anyway.
 	e.AddContinuous(state.ContinuousEffect{

@@ -358,7 +358,7 @@ func (e *Engine) derivedKeywordParamAt(id state.ObjID, head string, zone state.Z
 
 // morphDownFamily reports the face-down cast mode a printed face offers:
 // "morphed" for K:Morph, "megamorphed" for K:Megamorph and "disguised" for
-// K:Disguise (CR 702.37a/702.168a/702.169a), "" when the face carries none
+// K:Disguise (CR 702.37a/702.37b/702.168a), "" when the face carries none
 // of the family. KeywordParam is the one derived read (a layer-6
 // AddKeyword$ grant would surface through it too); the {3} face-down cost
 // itself is family-independent, so the offer and the charge price it
@@ -564,7 +564,7 @@ func (e *Engine) hasCastDelve(id state.ObjID, ability bool) bool {
 }
 
 // hasCastImprovise reports whether the spell being cast carries Improvise
-// (CR 702.66), read the same way hasCastConvoke reads Convoke: the printed
+// (CR 702.126), read the same way hasCastConvoke reads Convoke: the printed
 // keyword or a layer-6 grant reaching the cast spell. Inspiring Statuary
 // grants Improvise to nonartifact spells, so the grant path is live.
 func (e *Engine) hasCastImprovise(id state.ObjID) bool {

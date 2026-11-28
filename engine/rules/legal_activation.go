@@ -248,7 +248,7 @@ func (e *Engine) adaptGateOK(id state.ObjID, ab *cards.SA) bool {
 }
 
 // monstrosityGateOK evaluates AB$ PutCounter's Monstrosity$ once-only gate
-// (CR 701.31b: "Activate only if this creature isn't already monstrous",
+// (CR 701.37b: "Activate only if this creature isn't already monstrous",
 // Giggling Skitterspike's `{5}: Monstrosity 5`). Monstrosity$ is an ability
 // PARAMETER like Adapt$, so the offer loop reads it directly -- the same
 // shape the Adapt$ gate takes. Offer-time only, exactly like the Adapt$ /

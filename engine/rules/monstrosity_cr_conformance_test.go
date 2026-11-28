@@ -24,7 +24,7 @@ func TestCR70134MonstrosityDesignation(t *testing.T) {
 	submitChoices(t, e, opt.Index)
 	passUntilStackEmpty(t, e, 20)
 	if !e.G.Obj(id).Monstrous || e.G.Obj(id).Counter("P1P1") != 5 {
-		t.Fatalf("CR 701.34a: monstrous=%v counters=%d, want true and 5", e.G.Obj(id).Monstrous, e.G.Obj(id).Counter("P1P1"))
+		t.Fatalf("CR 701.37a: monstrous=%v counters=%d, want true and 5", e.G.Obj(id).Monstrous, e.G.Obj(id).Counter("P1P1"))
 	}
 	marks := monstrousMarkEvents(e)
 	if len(marks) != 1 || marks[0].Amount != 5 {
