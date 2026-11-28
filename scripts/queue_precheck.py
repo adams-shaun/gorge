@@ -138,18 +138,22 @@ def batch_numbers(pulls, since):
     return best
 
 
-FRESH_N = 10  # PRs without a passing status this run checks beyond the batches: one batch's worth
+FRESH_N = 10  # PRs of the estimate beyond the batches this run also merges: one batch's worth
 
 
 def head_order(batch, estimate, n, fresh=FRESH_N):
-    """Mergify's batch PRs first (those still queued, at most n), then the next `fresh` PRs of the estimate that have
-    no passing queue-precheck status on their head. queue_conditions require that status (11-21), so the batched
-    PRs all carry one already; without the fresh ones a run could check nothing but batches, and the queue would
-    drain before any new PR earned its status."""
+    """Mergify's batch PRs first (those still queued, at most n), then the next `fresh` PRs of the estimate.
+
+    Every queued PR goes into the combined tree, whether or not it already carries a passing queue-precheck status.
+    That status was earned against the queue as it stood then; it says nothing about a PR that arrived afterwards.
+    11-28 batch 46174360242: #6078 (new) and #5994 (queued for an hour, already green) each compiled alone and,
+    merged, declared TestPhasedOutUntapOtherStaticDoesNotUntap twice; the batch's prepare died in 9 s and the
+    split cost ~10 min of landings. head_order had dropped #5994 because it held a passing status, so no run ever
+    merged the pair. Without the fresh ones a run could check nothing but batches, and the queue would drain
+    before any new PR earned its status."""
     by = {p["number"]: p for p in estimate}
     out = [by[x] for x in batch if x in by][:n]
-    out += [p for p in estimate
-            if p["number"] not in batch and p.get("checks", {}).get(CONTEXT, ("", ""))[0] != "SUCCESS"][:fresh]
+    out += [p for p in estimate if p["number"] not in batch][:fresh]
     return out
 
 
@@ -296,9 +300,10 @@ def tree_wide(files):
     return any(f.endswith(".go") for f in files)
 
 
-def run_checks(path, pk, kgen, replays=False, state=False, only=None, tree=False):
+def run_checks(path, pk, kgen, replays=False, state=False, only=None, tree=False, vet_out=None):
     """Runs the checks in the tree at path; returns the failed items, each a (kind, package, test) tuple.
-    only restricts the run to those items (attribution)."""
+    only restricts the run to those items (attribution). vet_out, if given, receives go vet's stderr so the caller
+    can name a compiler collision (a duplicate declaration is a semantic conflict between two PRs)."""
     env = dict(os.environ, GOFLAGS="-trimpath")
     t0 = time.time()
     if os.environ.get("QUEUE_PRECHECK_LOCAL"):  # a maintainer's dry run: the linked .cards, its own tables
@@ -361,6 +366,8 @@ def run_checks(path, pk, kgen, replays=False, state=False, only=None, tree=False
     procs = [(g[0], start(test_args(g))) for g in groups]
     if vet is not None:
         rv = finish(vet)
+        if vet_out is not None:
+            vet_out.append(rv.stderr)
         if rv.returncode != 0:
             bad = sorted(set(re.findall(r"^# (\S+)", rv.stderr, re.M))) or ["./..."]
             for b in bad:
@@ -468,6 +475,35 @@ def set_status(repo, token, sha, state, desc, dry):
             {"state": state, "context": CONTEXT, "description": desc[:140]})
 
 
+def comment(repo, token, number, body, dry):
+    """One comment on a PR. A compiler collision is a fact about two PRs; a status description has no room for both."""
+    print("comment #%d: %s" % (number, body))
+    if not dry:
+        api("/repos/%s/issues/%d/comments" % (repo, number), token, {"body": body})
+
+
+def duplicate_declarations(vet_stderr):
+    """The symbol pairs go vet reports declared twice: [(file_a, line_a, symbol, file_b, line_b)].
+
+    11-28 batch 46174360242 merged #6078's engine/rules/untapother_phasedout_test.go with main's (from #5994)
+    engine/rules/untap_phased_source_test.go; each declares TestPhasedOutUntapOtherStaticDoesNotUntap."""
+    rx = (r"^\s*(\S+?):(\d+):\d+: (\w+) redeclared in this block\n"
+          r"\s+(\S+?):(\d+):\d+: other declaration of \3")
+    return [(a, la, sym, b, lb) for a, la, sym, b, lb in re.findall(rx, vet_stderr, re.M)]
+
+
+def files_to_prs(merged, base, path):
+    """{changed path: {PR numbers}} over the merged heads against base. A path two PRs both change is a collision
+    candidate; a path only main changes has no PR and so cannot be named as one side of a pair."""
+    owners = {}
+    for p in merged:
+        ref = "refs/queue-precheck/%d" % p["number"]
+        r = sh("git", "diff", "--name-only", base, ref, cwd=path, check=False)
+        for f in r.stdout.split():
+            owners.setdefault(f, set()).add(p["number"])
+    return owners
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true")
@@ -509,7 +545,10 @@ def main():
     tree = tree_wide(files)
     print(time.strftime("%H:%M:%S"), "checks: go vet ./...; census in %s; kgen=%s; replays=%s; state bar=%s; tree-wide=%s"
           % (" ".join(pk) or "-", kgen, replays, state, tree))
-    fails = run_checks(wt, pk, kgen, replays, state, tree=tree)
+    vet_out = []
+    fails = run_checks(wt, pk, kgen, replays, state, tree=tree, vet_out=vet_out)
+    # Only a vet failure can name a colliding pair; a green run pays no per-PR git diff.
+    owners = files_to_prs(merged, base, wt) if vet_out and vet_out[0] else {}
     t.close()
     short = base[:10]
     if not fails:
@@ -540,6 +579,23 @@ def main():
 
     blame = attribute(fails, merged, on_main, on_prefix)
     culprits = set(blame)
+    # A compiler collision is a semantic conflict between two PRs, each green alone: name the pair in one comment.
+    # The status loop below still vetoes the culprit (a failure status is a veto only, never a required success), so
+    # the pair cannot reach a batch, but the split no longer has to start from a bisect.
+    if vet_out:
+        for a, la, sym, b, lb in duplicate_declarations(vet_out[0]):
+            nums = sorted(owners.get(a, set()) | owners.get(b, set()))
+            if not blame or len(nums) < 2:
+                continue
+            who = sorted(blame)[0]
+            try:
+                comment(repo, token, who,
+                        "queue-precheck: the merged queue does not compile - `%s` and `%s` both declare `%s` "
+                        "(%s:%s and %s:%s). %s: one of these must land first, or drop its duplicate, before the "
+                        "queue can batch them together."
+                        % (a, b, sym, a, la, b, lb, " / ".join("#%d" % n for n in nums)), a.dry_run)
+            except Exception as e:  # diagnostics must never hide the status
+                print("queue-precheck: could not comment the colliding pair: %s" % e, file=sys.stderr)
     # A build item (a go test timeout, a panic, a dead binary) cannot be re-run against a prefix, so it is never
     # blamed. With one present, no PR is reported green either: the red is real and must stay visible until a later
     # run or the batch shows it a flake. Posting no status is safe: queue_conditions only veto a failure (.mergify.yml
