@@ -857,20 +857,22 @@ func manaGrantedGatesHold(e *Engine, o *state.Object, p state.PlayerID, id state
 // source is tapped.
 
 func (e *Engine) activateMana(p state.PlayerID, source state.ObjID, cast bool) {
-	e.activateManaFor(p, source, cast, false, true)
+	e.activateManaFor(p, source, cast, false, true, nil)
 }
 
 // activateManaPayment is the payment-window form: the payer is paying a cost
 // (the CR 601.2g cast window, a ward payment) rather than acting on
 // priority, so "Activate only as an instant" mana abilities are withheld.
 func (e *Engine) activateManaPayment(p state.PlayerID, source state.ObjID, cast bool) {
-	e.activateManaFor(p, source, cast, false, false)
+	e.activateManaFor(p, source, cast, false, false, nil)
 }
 
 // activatePaymentMana opens the mana-ability-only window used while a
-// cumulative-upkeep or triggered-Untap cost is being paid.
-func (e *Engine) activatePaymentMana(p state.PlayerID, source state.ObjID) {
-	e.activateManaFor(p, source, false, true, false)
+// cumulative-upkeep, echo or triggered cost is being paid; desc is that
+// payment, whose spend restrictions order the source's abilities
+// (admittedAbilitiesFirst).
+func (e *Engine) activatePaymentMana(p state.PlayerID, source state.ObjID, desc paymentDescriptor) {
+	e.activateManaFor(p, source, false, true, false, &desc)
 }
 
 // availableManaAbilitiesForWindow is the member set for one window: the
@@ -907,7 +909,7 @@ func (e *Engine) availableManaAbilitiesForWindow(p state.PlayerID, id state.ObjI
 	return all[:n]
 }
 
-func (e *Engine) activateManaFor(p state.PlayerID, source state.ObjID, cast, cumulative, atPriority bool) {
+func (e *Engine) activateManaFor(p state.PlayerID, source state.ObjID, cast, cumulative, atPriority bool, admit *paymentDescriptor) {
 	var abilities []*cards.SA
 	if atPriority {
 		// The priority member set is built in the engine's scratch list:
@@ -953,6 +955,9 @@ func (e *Engine) activateManaFor(p state.PlayerID, source state.ObjID, cast, cum
 	}
 	if cast && e.cast != nil {
 		abilities = e.owedAbilitiesFirst(e.cast, p, source, abilities)
+	}
+	if admit != nil {
+		abilities = admittedAbilitiesFirst(asPayer(e), p, source, abilities, *admit)
 	}
 	chosen := pay.ChosenProducedColour(e.G, source)
 	for i, ma := range abilities {
@@ -1952,6 +1957,32 @@ func owedColoursFirst(colours, owed []string) []string {
 
 // owedAbilitiesFirst is owedColoursFirst for a source's several mana abilities,
 // the shape of a dual land with two basic land types.
+// admittedAbilitiesFirst orders a resolution payment window's abilities of
+// source: those whose mana desc may spend first, then those whose
+// RestrictValid$ refuses it (CR 106.6), each part in its own order. The window
+// lists a source only when one of its abilities is admitted
+// (untappedManaSourceFor), so an answer taking the first option taps for mana
+// the payment can use, not mana that only floats (a granted creature-spell-only
+// {G} beside a plain one, paying a trigger's {G}).
+func admittedAbilitiesFirst(py pay.Engine, p state.PlayerID, source state.ObjID, abilities []*cards.SA, desc paymentDescriptor) []*cards.SA {
+	admitted := func(ma *cards.SA) bool {
+		valid := effects.ManaOf(ma).RestrictValid
+		return valid == "" || pay.RestrictValidMatches(py, p, desc, valid, source)
+	}
+	out := make([]*cards.SA, 0, len(abilities))
+	for _, ma := range abilities {
+		if admitted(ma) {
+			out = append(out, ma)
+		}
+	}
+	for _, ma := range abilities {
+		if !admitted(ma) {
+			out = append(out, ma)
+		}
+	}
+	return out
+}
+
 func (e *Engine) owedAbilitiesFirst(pc *pendingCast, p state.PlayerID, source state.ObjID, abilities []*cards.SA) []*cards.SA {
 	chosen := pay.ChosenProducedColour(e.G, source)
 	desc := paymentForCast(pc, e.manaToPay(pc))
