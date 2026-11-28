@@ -12,20 +12,20 @@
 <text x="672.8" y="371.0" class="mz-muted" text-anchor="middle">100,000</text>
 <text x="16.0" y="61.0" class="mz-title" text-anchor="start">Random legal action: the engine almost alone</text>
 <text x="202.0" y="87.0" text-anchor="end">dirac · random</text>
-<g><title>dirac · random: 37.1 µs/turn (min 33.9, max 40.5), measured 2026-11-25</title><rect class="s3" x="210.0" y="74.0" width="65.9" height="18" rx="2" style="stroke:none"/>
-<line class="mz-axis" x1="271.4" y1="83.0" x2="280.3" y2="83.0" style="stroke-width:2"/><line class="mz-axis" x1="280.3" y1="77.0" x2="280.3" y2="89.0"/>
+<g><title>dirac · random: 35.2 µs/turn (min 33.5, max 37), measured 2026-11-28</title><rect class="s3" x="210.0" y="74.0" width="63.2" height="18" rx="2" style="stroke:none"/>
+<line class="mz-axis" x1="270.8" y1="83.0" x2="275.7" y2="83.0" style="stroke-width:2"/><line class="mz-axis" x1="275.7" y1="77.0" x2="275.7" y2="89.0"/>
 </g>
-<text x="286.3" y="87.0" text-anchor="start">37.1</text>
+<text x="281.7" y="87.0" text-anchor="start">35.2</text>
 <text x="202.0" y="113.0" text-anchor="end">gorge · random (auto-pay)</text>
-<g><title>gorge · random (auto-pay): 689 µs/turn (min 685, max 700), measured 2026-11-25</title><rect class="s1" x="210.0" y="100.0" width="212.7" height="18" rx="2" style="stroke:none"/>
-<line class="mz-axis" x1="422.4" y1="109.0" x2="423.5" y2="109.0" style="stroke-width:2"/><line class="mz-axis" x1="423.5" y1="103.0" x2="423.5" y2="115.0"/>
+<g><title>gorge · random (auto-pay): 743 µs/turn (min 735, max 747), measured 2026-11-28</title><rect class="s1" x="210.0" y="100.0" width="216.5" height="18" rx="2" style="stroke:none"/>
+<line class="mz-axis" x1="426.0" y1="109.0" x2="426.8" y2="109.0" style="stroke-width:2"/><line class="mz-axis" x1="426.8" y1="103.0" x2="426.8" y2="115.0"/>
 </g>
-<text x="429.5" y="113.0" text-anchor="start">689</text>
+<text x="432.8" y="113.0" text-anchor="start">743</text>
 <text x="202.0" y="139.0" text-anchor="end">gorge · random (manual)</text>
-<g><title>gorge · random (manual): 352 µs/turn (min 346, max 357), measured 2026-11-25</title><rect class="s1" x="210.0" y="126.0" width="179.0" height="18" rx="2" style="stroke:none"/>
-<line class="mz-axis" x1="388.1" y1="135.0" x2="389.7" y2="135.0" style="stroke-width:2"/><line class="mz-axis" x1="389.7" y1="129.0" x2="389.7" y2="141.0"/>
+<g><title>gorge · random (manual): 401 µs/turn (min 389, max 408), measured 2026-11-28</title><rect class="s1" x="210.0" y="126.0" width="185.5" height="18" rx="2" style="stroke:none"/>
+<line class="mz-axis" x1="394.0" y1="135.0" x2="396.4" y2="135.0" style="stroke-width:2"/><line class="mz-axis" x1="396.4" y1="129.0" x2="396.4" y2="141.0"/>
 </g>
-<text x="395.7" y="139.0" text-anchor="start">352</text>
+<text x="402.4" y="139.0" text-anchor="start">401</text>
 <text x="202.0" y="165.0" text-anchor="end">XMage · random</text>
 <g><title>XMage · random: 17,300 µs/turn (min 15,200, max 18,900), measured 2026-11-25</title><rect class="s2" x="210.0" y="152.0" width="374.7" height="18" rx="2" style="stroke:none"/>
 <line class="mz-axis" x1="578.2" y1="161.0" x2="589.1" y2="161.0" style="stroke-width:2"/><line class="mz-axis" x1="589.1" y1="155.0" x2="589.1" y2="167.0"/>
@@ -33,20 +33,20 @@
 <text x="595.1" y="165.0" text-anchor="start">17,300</text>
 <text x="16.0" y="191.0" class="mz-title" text-anchor="start">Each engine's own AI</text>
 <text x="202.0" y="217.0" text-anchor="end">dirac · heuristic bot</text>
-<g><title>dirac · heuristic bot: 45.1 µs/turn (min 43.5, max 47), measured 2026-11-25</title><rect class="s3" x="210.0" y="204.0" width="75.7" height="18" rx="2" style="stroke:none"/>
-<line class="mz-axis" x1="283.9" y1="213.0" x2="287.8" y2="213.0" style="stroke-width:2"/><line class="mz-axis" x1="287.8" y1="207.0" x2="287.8" y2="219.0"/>
+<g><title>dirac · heuristic bot: 42.8 µs/turn (min 41.9, max 43.5), measured 2026-11-28</title><rect class="s3" x="210.0" y="204.0" width="73.1" height="18" rx="2" style="stroke:none"/>
+<line class="mz-axis" x1="282.0" y1="213.0" x2="283.9" y2="213.0" style="stroke-width:2"/><line class="mz-axis" x1="283.9" y1="207.0" x2="283.9" y2="219.0"/>
 </g>
-<text x="293.8" y="217.0" text-anchor="start">45.1</text>
+<text x="289.9" y="217.0" text-anchor="start">42.8</text>
 <text x="202.0" y="243.0" text-anchor="end">gorge · bot (auto-pay)</text>
-<g><title>gorge · bot (auto-pay): 796 µs/turn (min 781, max 821), measured 2026-11-25</title><rect class="s1" x="210.0" y="230.0" width="220.0" height="18" rx="2" style="stroke:none"/>
-<line class="mz-axis" x1="429.0" y1="239.0" x2="431.5" y2="239.0" style="stroke-width:2"/><line class="mz-axis" x1="431.5" y1="233.0" x2="431.5" y2="245.0"/>
+<g><title>gorge · bot (auto-pay): 828 µs/turn (min 804, max 864), measured 2026-11-28</title><rect class="s1" x="210.0" y="230.0" width="221.9" height="18" rx="2" style="stroke:none"/>
+<line class="mz-axis" x1="430.5" y1="239.0" x2="434.1" y2="239.0" style="stroke-width:2"/><line class="mz-axis" x1="434.1" y1="233.0" x2="434.1" y2="245.0"/>
 </g>
-<text x="437.5" y="243.0" text-anchor="start">796</text>
+<text x="440.1" y="243.0" text-anchor="start">828</text>
 <text x="202.0" y="269.0" text-anchor="end">gorge · bot (manual)</text>
-<g><title>gorge · bot (manual): 648 µs/turn (min 623, max 671), measured 2026-11-25</title><rect class="s1" x="210.0" y="256.0" width="209.6" height="18" rx="2" style="stroke:none"/>
-<line class="mz-axis" x1="417.6" y1="265.0" x2="421.4" y2="265.0" style="stroke-width:2"/><line class="mz-axis" x1="421.4" y1="259.0" x2="421.4" y2="271.0"/>
+<g><title>gorge · bot (manual): 636 µs/turn (min 595, max 683), measured 2026-11-28</title><rect class="s1" x="210.0" y="256.0" width="208.7" height="18" rx="2" style="stroke:none"/>
+<line class="mz-axis" x1="415.3" y1="265.0" x2="422.3" y2="265.0" style="stroke-width:2"/><line class="mz-axis" x1="422.3" y1="259.0" x2="422.3" y2="271.0"/>
 </g>
-<text x="427.4" y="269.0" text-anchor="start">648</text>
+<text x="428.3" y="269.0" text-anchor="start">636</text>
 <text x="202.0" y="295.0" text-anchor="end">XMage · simple AI</text>
 <g><title>XMage · simple AI: 934 µs/turn (min 796, max 1,080), measured 2026-11-25</title><rect class="s2" x="210.0" y="282.0" width="228.0" height="18" rx="2" style="stroke:none"/>
 <line class="mz-axis" x1="430.0" y1="291.0" x2="445.3" y2="291.0" style="stroke-width:2"/><line class="mz-axis" x1="445.3" y1="285.0" x2="445.3" y2="297.0"/>

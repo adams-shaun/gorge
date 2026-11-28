@@ -66,22 +66,23 @@ Knobs for the `make` targets are `BUDGET` (wall seconds for the whole measured p
 
 ## Current numbers
 
-**Regression, 2026-11-05.** `make enginebench-pair BASE=b78e4c8b1 CAND=HEAD` (HEAD `0ec285f67`, one pinned core, `GOMAXPROCS=1`, three ABBA reps per
-row) measured HEAD at 1.06-1.25x the baseline's CPU per turn on every row: x1.24-1.25 on `random -autopay`, x1.11-1.13 on `random`,
-x1.12-1.13 on `bot -autopay`, x1.06-1.08 on `bot`, x1.05-1.10 on the Burn mirror. HEAD's `clone` matches the baseline and `step` costs about 5% more CPU with GC off.
+**Paired against the last published commit, 2026-11-28.** `make enginebench-pair BASE=b6db453064 CAND=.` (HEAD `e3f21c8fe9`; `PIN=26`,
+`GOMAXPROCS=1`, `REPS=3` ABBA reps per row, `BUDGET=330`, so 8 CPU-seconds a run, at a 1-minute load of 7-12) measured HEAD at 1.00-1.13
+times `b6db453064`'s CPU per turn: x1.00-1.06 on `random -autopay`, x1.08-1.10 on `random`, x1.01-1.10 on `bot -autopay`, x1.01-1.08 on `bot`
+(all pair A) and x1.03-1.13 on the Burn mirror (`random`). `b6db453064` is the commit the 2026-11-25 rows on [Performance](index.md) were measured at.
 
-That regression is engine work, not a published number. Until it is fixed, the rows below are the `b78e4c8b1` baseline re-measured
-2026-11-05 as the base arm of that paired run: Go 1.26.3, `GOMAXPROCS=1`, 15 CPU-seconds a run, three reps per row, Burn from its own paired
-run. [Performance](index.md) uses the same baseline for gorge and measures dirac at HEAD.
+The rows below are HEAD, `e3f21c8fe9`, measured 2026-11-28 by `scripts/xengine-bench.sh gorge`: Go 1.26.3, `GOMAXPROCS=1`, three reps per row
+at once on cores 26, 28 and 30, 20 CPU-seconds a run (15 for Burn), at a 1-minute load of 7-9 (12-14 for Burn). They replace the
+`b78e4c8b1` baseline rows of 2026-11-05.
 
 <figure markdown="span">
 --8<-- "performance/figs/regression.svg"
-<figcaption>Read this first: HEAD costs 5-25% more CPU per turn than the b78e4c8b1 baseline on every row, worst on random auto-pay. The bars are the per-row range of the paired run's ratios; the dashed line is no change.</figcaption>
+<figcaption>HEAD (e3f21c8fe9) costs 0-13% more CPU per turn than b6db453064, the commit of the 2026-11-25 cross-engine rows, on every row. The bars are the per-row range of the paired run's ratios; the dashed line is no change.</figcaption>
 </figure>
 
 <figure markdown="span">
 --8<-- "performance/figs/gorge-rows.svg"
-<figcaption>Whole games per core-second at the baseline. The Burn mirror plays fastest; with the bot on both seats, games end sooner, so bot rows beat random ones despite the bot's own cost.</figcaption>
+<figcaption>Whole games per core-second at e3f21c8fe9. The Burn mirror plays fastest; with the bot on both seats, games end sooner, so bot rows beat random ones despite the bot's own cost.</figcaption>
 </figure>
 
 <figure markdown="span">
@@ -93,24 +94,24 @@ run. [Performance](index.md) uses the same baseline for gorge and measures dirac
 
     | Row | Pair A | Pair B | Burn |
     |---|---|---|---|
-    | `random -autopay`, games per core-second | 81.4 (80.8-82.1) | 75.7 (74.7-76.0) | 152 (149-153) |
-    | `random -autopay`, µs per turn / per decision | 532 / 22.2 | 507 / 21.5 | 264 / 12.1 |
-    | `random`, games per core-second | 87.7 (87.4-88.0) | 90.5 (85.2-91.3) | 178 (176-179) |
-    | `random`, µs per turn / per decision | 273 / 9.99 | 275 / 10.5 | 161 / 7.37 |
-    | `bot -autopay`, games per core-second | 87.5 (87.3-88.6) | 98.8 (96.0-99.0) | 125 (123-126) |
-    | `bot -autopay`, µs per turn / per decision | 631 / 25.2 | 568 / 24.0 | 408 / 17.6 |
-    | `bot`, games per core-second | 113 (113-114) | 126 (124-128) | 155 (154-156) |
-    | `bot`, µs per turn / per decision | 485 / 17.3 | 443 / 16.2 | 328 / 13.1 |
-    | Turns per game: `random -autopay` / `random` / bots | 23.1 / 41.8 / 18.2 | 26.1 / 40.2 / 17.9 | 24.9 / 34.8 / 19.6 |
-    | Peak RSS, corpus loaded¹ | 360-409 MB | 368-405 MB | 363-407 MB |
+    | `random -autopay`, games per core-second | 59.1 (58.0-59.9) | 51.5 (51.4-51.6) | 111 (110-111) |
+    | `random -autopay`, µs per turn / per decision | 744 / 31.0 | 743 / 31.5 | 364 / 16.6 |
+    | `random`, games per core-second | 58.6 (58.2-58.8) | 64.4 (62.8-64.7) | 133 (130-133) |
+    | `random`, µs per turn / per decision | 407 / 14.9 | 389 / 14.1 | 217 / 9.92 |
+    | `bot -autopay`, games per core-second | 65.0 (64.0-65.8) | 69.8 (69.5-70.2) | 91.3 (90.1-91.6) |
+    | `bot -autopay`, µs per turn / per decision | 857 / 34.1 | 805 / 33.1 | 572 / 24.5 |
+    | `bot`, games per core-second | 82.1 (80.5-83.2) | 93.4 (93.1-94.2) | 118 (117-118) |
+    | `bot`, µs per turn / per decision | 678 / 24.2 | 596 / 21.6 | 443 / 17.5 |
+    | Turns per game: `random -autopay` / `random` / bots | 22.8 / 41.9 / 17.9-18.0 | 26.2 / 39.9 / 17.8-17.9 | 24.7 / 34.9 / 19.1-19.2 |
+    | Peak RSS, corpus loaded¹ | 126-130 MB | 126-129 MB | 119-121 MB |
 
-    ¹ Peak RSS is set by the corpus, not the engine revision, and these runs are from the HEAD side of the paired comparison (one run per row, one core each; peak
-    RSS is a distribution, so the range spans rows). Live heap after the corpus loads is 36 MB, the same on both arms.
+    ¹ Peak RSS is set by the corpus, not the engine revision (one run per rep, one core each; peak RSS is a distribution, so the range
+    spans rows and reps). Live heap after the corpus loads is 36 MB.
 
-    | One operation, pair A roots (turns 5-8) | No GC | With GC | Per operation |
+    | One operation, pair A roots (turns 5-8), 2026-11-28 at `e3f21c8fe9` | No GC | With GC | Per operation |
     |---|--:|--:|---|
-    | `clone` | 12.9 µs | 27.2 µs | 195 KB, 50 mallocs |
-    | `step` | 43.5 µs | 71.2 µs | 369 KB, 140 mallocs |
+    | `clone` | 20.5 µs | 37.3 µs | 217 KB, 53 mallocs |
+    | `step` | 66.5 µs | 95.2 µs | 405 KB, 155 mallocs |
 
 
 ## Comparing two revisions
@@ -135,12 +136,12 @@ That line came from two reps of the same code, with `BUDGET=30 PIN=26 REPS=2 ROW
 
 ## Where the time goes
 
-CPU profiles of one 20-second pair-A run each, 2026-11-05 at `0ec285f67` (HEAD; the profiles describe the current code, regression included), pinned to one core,
+CPU profiles of one 20-second pair-A run each, 2026-11-28 at `e3f21c8fe9`, pinned to cores 28 and 30 at a 1-minute load of 7-9,
 `GOMAXPROCS=1`. Flat time is grouped by package, and `engine/rules` includes its sub-packages.
 
 <figure markdown="span">
 --8<-- "performance/figs/profile.svg"
-<figcaption>Flat CPU by package. engine/rules, the legal-action walk and payment planning, is three-fifths of every run; the bot's own packages are 7.5% of a bot game.</figcaption>
+<figcaption>Flat CPU by package. engine/rules, the legal-action walk and payment planning, is more than half of every run; the bot's own packages are 6.8% of a bot game.</figcaption>
 </figure>
 
 <figure markdown="span">
@@ -152,20 +153,20 @@ CPU profiles of one 20-second pair-A run each, 2026-11-05 at `0ec285f67` (HEAD; 
 
     | Package | `random -autopay` | `bot -autopay` |
     |---|--:|--:|
-    | `engine/rules` (legal-action walk, payment planning, resolution, triggers) | 63.3% | 58.8% |
-    | Go runtime (GC, allocation, maps) | 15.3% | 11.6% |
-    | `engine/state` | 6.6% | 5.4% |
-    | `engine/cards` | 6.2% | 5.4% |
-    | `engine/effects` | 3.6% | 4.3% |
-    | Go standard library | 4.4% | 5.2% |
-    | `engine/events` | 0.6% | 1.0% |
-    | `bots/botpolicy` + `bots/heuristic` | - | 7.1% + 0.4% |
+    | `engine/rules` (legal-action walk, payment planning, resolution, triggers) | 63.9% | 56.0% |
+    | Go runtime (GC, allocation, maps) | 13.9% | 12.8% |
+    | `engine/state` | 6.6% | 7.6% |
+    | `engine/cards` | 5.7% | 5.1% |
+    | `engine/effects` | 4.3% | 3.9% |
+    | Go standard library | 4.7% | 5.6% |
+    | `engine/events` | 0.5% | 1.4% |
+    | `bots/botpolicy` + `bots/heuristic` | - | 6.3% + 0.5% |
 
 
-By call tree (cumulative), in the random auto-pay run: `Engine.Submit` 63% and `Engine.Advance` 33% (they nest), payment planning
-(`paymentActionsForPriority`) 35%, the legal-action walk over the hand (`legalWalk.handWalk`) 25%, and emitting events through `events.Apply`
-(`Engine.emit`) 14%. In the bot run, the bot's own work is about 14% cumulative: building its board (`botpolicy.BoardFromGameInto`) 9.8% and deciding
-(`heuristic.(*Bot).DecideBoard`) 4.2%. In both, the engine rather than the policy is most of the cost. Listing what a player may do, with payments planned,
+By call tree (cumulative), in the random auto-pay run: `Engine.Submit` 71% and `Engine.Advance` 37% (they nest), the legal-action walk
+over the hand (`legalWalk.handWalk`) 27%, payment planning (`paymentActionsForPriority`) 26%, and emitting events through `events.Apply`
+(`Engine.emit`) 15%. In the bot run, the bot's own work is about 17% cumulative: building its board (`botpolicy.BoardFromGameInto`) 12.8% and deciding
+(`heuristic.(*Bot).DecideBoard`) 3.9%. In both, the engine rather than the policy is most of the cost. Listing what a player may do, with payments planned,
 is the hot path.
 
 To reproduce:

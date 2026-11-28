@@ -2,66 +2,66 @@
 <text x="16.0" y="20.0" class="mz-title" text-anchor="start">Games per core-second, by engine and policy (higher is faster)</text>
 <line class="mz-grid" x1="210.0" y1="40" x2="210.0" y2="356"/>
 <text x="210.0" y="371.0" class="mz-muted" text-anchor="middle">0.1</text>
-<line class="mz-grid" x1="322.6" y1="40" x2="322.6" y2="356"/>
-<text x="322.6" y="371.0" class="mz-muted" text-anchor="middle">1</text>
-<line class="mz-grid" x1="435.1" y1="40" x2="435.1" y2="356"/>
-<text x="435.1" y="371.0" class="mz-muted" text-anchor="middle">10</text>
-<line class="mz-grid" x1="547.7" y1="40" x2="547.7" y2="356"/>
-<text x="547.7" y="371.0" class="mz-muted" text-anchor="middle">100</text>
-<line class="mz-grid" x1="660.3" y1="40" x2="660.3" y2="356"/>
-<text x="660.3" y="371.0" class="mz-muted" text-anchor="middle">1,000</text>
+<line class="mz-grid" x1="322.1" y1="40" x2="322.1" y2="356"/>
+<text x="322.1" y="371.0" class="mz-muted" text-anchor="middle">1</text>
+<line class="mz-grid" x1="434.1" y1="40" x2="434.1" y2="356"/>
+<text x="434.1" y="371.0" class="mz-muted" text-anchor="middle">10</text>
+<line class="mz-grid" x1="546.2" y1="40" x2="546.2" y2="356"/>
+<text x="546.2" y="371.0" class="mz-muted" text-anchor="middle">100</text>
+<line class="mz-grid" x1="658.2" y1="40" x2="658.2" y2="356"/>
+<text x="658.2" y="371.0" class="mz-muted" text-anchor="middle">1,000</text>
 <text x="16.0" y="61.0" class="mz-title" text-anchor="start">Random legal action: the engine almost alone</text>
 <text x="202.0" y="87.0" text-anchor="end">dirac · random</text>
-<g><title>dirac · random: 1,120 games/core-s (min 953, max 1,300), measured 2026-11-25</title><rect class="s3" x="210.0" y="74.0" width="455.8" height="18" rx="2" style="stroke:none"/>
-<line class="mz-axis" x1="657.9" y1="83.0" x2="673.1" y2="83.0" style="stroke-width:2"/><line class="mz-axis" x1="673.1" y1="77.0" x2="673.1" y2="89.0"/>
+<g><title>dirac · random: 1,180 games/core-s (min 1,040, max 1,310), measured 2026-11-28</title><rect class="s3" x="210.0" y="74.0" width="456.3" height="18" rx="2" style="stroke:none"/>
+<line class="mz-axis" x1="660.1" y1="83.0" x2="671.4" y2="83.0" style="stroke-width:2"/><line class="mz-axis" x1="671.4" y1="77.0" x2="671.4" y2="89.0"/>
 </g>
-<text x="679.1" y="87.0" text-anchor="start">1,120</text>
+<text x="677.4" y="87.0" text-anchor="start">1,180</text>
 <text x="202.0" y="113.0" text-anchor="end">gorge · random (auto-pay)</text>
-<g><title>gorge · random (auto-pay): 59.1 games/core-s (min 55.3, max 64.1), measured 2026-11-25</title><rect class="s1" x="210.0" y="100.0" width="312.0" height="18" rx="2" style="stroke:none"/>
-<line class="mz-axis" x1="518.8" y1="109.0" x2="526.0" y2="109.0" style="stroke-width:2"/><line class="mz-axis" x1="526.0" y1="103.0" x2="526.0" y2="115.0"/>
+<g><title>gorge · random (auto-pay): 54.8 games/core-s (min 51.4, max 59.9), measured 2026-11-28</title><rect class="s1" x="210.0" y="100.0" width="306.9" height="18" rx="2" style="stroke:none"/>
+<line class="mz-axis" x1="513.8" y1="109.0" x2="521.2" y2="109.0" style="stroke-width:2"/><line class="mz-axis" x1="521.2" y1="103.0" x2="521.2" y2="115.0"/>
 </g>
-<text x="532.0" y="113.0" text-anchor="start">59.1</text>
+<text x="527.2" y="113.0" text-anchor="start">54.8</text>
 <text x="202.0" y="139.0" text-anchor="end">gorge · random (manual)</text>
-<g><title>gorge · random (manual): 68.9 games/core-s (min 67.2, max 72.8), measured 2026-11-25</title><rect class="s1" x="210.0" y="126.0" width="319.5" height="18" rx="2" style="stroke:none"/>
-<line class="mz-axis" x1="528.3" y1="135.0" x2="532.2" y2="135.0" style="stroke-width:2"/><line class="mz-axis" x1="532.2" y1="129.0" x2="532.2" y2="141.0"/>
+<g><title>gorge · random (manual): 60.8 games/core-s (min 58.2, max 64.7), measured 2026-11-28</title><rect class="s1" x="210.0" y="126.0" width="312.0" height="18" rx="2" style="stroke:none"/>
+<line class="mz-axis" x1="519.8" y1="135.0" x2="525.0" y2="135.0" style="stroke-width:2"/><line class="mz-axis" x1="525.0" y1="129.0" x2="525.0" y2="141.0"/>
 </g>
-<text x="538.2" y="139.0" text-anchor="start">68.9</text>
+<text x="531.0" y="139.0" text-anchor="start">60.8</text>
 <text x="202.0" y="165.0" text-anchor="end">XMage · random</text>
-<g><title>XMage · random: 1.82 games/core-s (min 1.69, max 2.02), measured 2026-11-25</title><rect class="s2" x="210.0" y="152.0" width="141.8" height="18" rx="2" style="stroke:none"/>
-<line class="mz-axis" x1="348.2" y1="161.0" x2="356.9" y2="161.0" style="stroke-width:2"/><line class="mz-axis" x1="356.9" y1="155.0" x2="356.9" y2="167.0"/>
+<g><title>XMage · random: 1.82 games/core-s (min 1.69, max 2.02), measured 2026-11-25</title><rect class="s2" x="210.0" y="152.0" width="141.2" height="18" rx="2" style="stroke:none"/>
+<line class="mz-axis" x1="347.6" y1="161.0" x2="356.3" y2="161.0" style="stroke-width:2"/><line class="mz-axis" x1="356.3" y1="155.0" x2="356.3" y2="167.0"/>
 </g>
-<text x="362.9" y="165.0" text-anchor="start">1.82</text>
+<text x="362.3" y="165.0" text-anchor="start">1.82</text>
 <text x="16.0" y="191.0" class="mz-title" text-anchor="start">Each engine's own AI</text>
 <text x="202.0" y="217.0" text-anchor="end">dirac · heuristic bot</text>
-<g><title>dirac · heuristic bot: 1,250 games/core-s (min 1,210, max 1,290), measured 2026-11-25</title><rect class="s3" x="210.0" y="204.0" width="461.2" height="18" rx="2" style="stroke:none"/>
-<line class="mz-axis" x1="669.6" y1="213.0" x2="672.7" y2="213.0" style="stroke-width:2"/><line class="mz-axis" x1="672.7" y1="207.0" x2="672.7" y2="219.0"/>
+<g><title>dirac · heuristic bot: 1,320 games/core-s (min 1,280, max 1,360), measured 2026-11-28</title><rect class="s3" x="210.0" y="204.0" width="461.7" height="18" rx="2" style="stroke:none"/>
+<line class="mz-axis" x1="670.2" y1="213.0" x2="673.2" y2="213.0" style="stroke-width:2"/><line class="mz-axis" x1="673.2" y1="207.0" x2="673.2" y2="219.0"/>
 </g>
-<text x="678.7" y="217.0" text-anchor="start">1,250</text>
+<text x="679.2" y="217.0" text-anchor="start">1,320</text>
 <text x="202.0" y="243.0" text-anchor="end">gorge · bot (auto-pay)</text>
-<g><title>gorge · bot (auto-pay): 70.3 games/core-s (min 67.3, max 72.4), measured 2026-11-25</title><rect class="s1" x="210.0" y="230.0" width="320.5" height="18" rx="2" style="stroke:none"/>
-<line class="mz-axis" x1="528.4" y1="239.0" x2="531.9" y2="239.0" style="stroke-width:2"/><line class="mz-axis" x1="531.9" y1="233.0" x2="531.9" y2="245.0"/>
+<g><title>gorge · bot (auto-pay): 67.6 games/core-s (min 64, max 70.2), measured 2026-11-28</title><rect class="s1" x="210.0" y="230.0" width="317.1" height="18" rx="2" style="stroke:none"/>
+<line class="mz-axis" x1="524.5" y1="239.0" x2="529.0" y2="239.0" style="stroke-width:2"/><line class="mz-axis" x1="529.0" y1="233.0" x2="529.0" y2="245.0"/>
 </g>
-<text x="537.9" y="243.0" text-anchor="start">70.3</text>
+<text x="535.0" y="243.0" text-anchor="start">67.6</text>
 <text x="202.0" y="269.0" text-anchor="end">gorge · bot (manual)</text>
-<g><title>gorge · bot (manual): 85.6 games/core-s (min 83.4, max 89.5), measured 2026-11-25</title><rect class="s1" x="210.0" y="256.0" width="330.1" height="18" rx="2" style="stroke:none"/>
-<line class="mz-axis" x1="538.8" y1="265.0" x2="542.3" y2="265.0" style="stroke-width:2"/><line class="mz-axis" x1="542.3" y1="259.0" x2="542.3" y2="271.0"/>
+<g><title>gorge · bot (manual): 88.2 games/core-s (min 80.5, max 94.2), measured 2026-11-28</title><rect class="s1" x="210.0" y="256.0" width="330.1" height="18" rx="2" style="stroke:none"/>
+<line class="mz-axis" x1="535.6" y1="265.0" x2="543.3" y2="265.0" style="stroke-width:2"/><line class="mz-axis" x1="543.3" y1="259.0" x2="543.3" y2="271.0"/>
 </g>
-<text x="548.3" y="269.0" text-anchor="start">85.6</text>
+<text x="549.3" y="269.0" text-anchor="start">88.2</text>
 <text x="202.0" y="295.0" text-anchor="end">XMage · simple AI</text>
-<g><title>XMage · simple AI: 16 games/core-s (min 13.6, max 18.4), measured 2026-11-25</title><rect class="s2" x="210.0" y="282.0" width="248.1" height="18" rx="2" style="stroke:none"/>
-<line class="mz-axis" x1="450.2" y1="291.0" x2="465.0" y2="291.0" style="stroke-width:2"/><line class="mz-axis" x1="465.0" y1="285.0" x2="465.0" y2="297.0"/>
+<g><title>XMage · simple AI: 16 games/core-s (min 13.6, max 18.4), measured 2026-11-25</title><rect class="s2" x="210.0" y="282.0" width="247.0" height="18" rx="2" style="stroke:none"/>
+<line class="mz-axis" x1="449.1" y1="291.0" x2="463.8" y2="291.0" style="stroke-width:2"/><line class="mz-axis" x1="463.8" y1="285.0" x2="463.8" y2="297.0"/>
 </g>
-<text x="471.0" y="295.0" text-anchor="start">16</text>
+<text x="469.8" y="295.0" text-anchor="start">16</text>
 <text x="202.0" y="321.0" text-anchor="end">XMage · mad AI</text>
-<g><title>XMage · mad AI: 0.82 games/core-s (min 0.552, max 0.975), measured 2026-11-25</title><rect class="s2" x="210.0" y="308.0" width="102.9" height="18" rx="2" style="stroke:none"/>
-<line class="mz-axis" x1="293.5" y1="317.0" x2="321.3" y2="317.0" style="stroke-width:2"/><line class="mz-axis" x1="321.3" y1="311.0" x2="321.3" y2="323.0"/>
+<g><title>XMage · mad AI: 0.82 games/core-s (min 0.552, max 0.975), measured 2026-11-25</title><rect class="s2" x="210.0" y="308.0" width="102.4" height="18" rx="2" style="stroke:none"/>
+<line class="mz-axis" x1="293.1" y1="317.0" x2="320.8" y2="317.0" style="stroke-width:2"/><line class="mz-axis" x1="320.8" y1="311.0" x2="320.8" y2="323.0"/>
 </g>
-<text x="327.3" y="321.0" text-anchor="start">0.82</text>
+<text x="326.8" y="321.0" text-anchor="start">0.82</text>
 <text x="202.0" y="347.0" text-anchor="end">Forge · Forge AI</text>
-<g><title>Forge · Forge AI: 1.29 games/core-s (min 1.1, max 1.47), measured 2026-11-25</title><rect class="c4" x="210.0" y="334.0" width="125.0" height="18" rx="2" style="stroke:none"/>
-<line class="mz-axis" x1="327.2" y1="343.0" x2="341.4" y2="343.0" style="stroke-width:2"/><line class="mz-axis" x1="341.4" y1="337.0" x2="341.4" y2="349.0"/>
+<g><title>Forge · Forge AI: 1.29 games/core-s (min 1.1, max 1.47), measured 2026-11-25</title><rect class="c4" x="210.0" y="334.0" width="124.4" height="18" rx="2" style="stroke:none"/>
+<line class="mz-axis" x1="326.7" y1="343.0" x2="340.8" y2="343.0" style="stroke-width:2"/><line class="mz-axis" x1="340.8" y1="337.0" x2="340.8" y2="349.0"/>
 </g>
-<text x="347.4" y="347.0" text-anchor="start">1.29</text>
+<text x="346.8" y="347.0" text-anchor="start">1.29</text>
 <line class="mz-axis" x1="210.0" y1="40" x2="210.0" y2="356"/>
 <text x="450.0" y="390.0" class="mz-muted" text-anchor="middle">games per core-second (log scale); whisker = slowest to fastest run</text>
 </svg>
