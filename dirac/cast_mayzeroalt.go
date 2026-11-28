@@ -144,9 +144,11 @@ func (s *State) offerZeroAlt(k *prep, d *Decision, p uint8, o Obj, mode uint8, p
 // its own AltCostIndex; the kernel's canon cannot name the second one), and
 // so does a free non-granting static (gorge lists a free entry first, whose
 // cast the kernel canonizes as the AltCostIndex 1 cast) or the card's own
-// alternative cost (gorge's own statics take the earlier indexes,
+// alternative-cost static (gorge's own statics take the earlier indexes,
 // cast_altfree.go): the game stalls loudly rather than pair two casts on one
-// canon code.
+// canon code. A keyword's alternative cast (overload, evoke, dash and the
+// rest behind prep.altCost) takes no index: gorge lists it as its own cast
+// mode, so it stands beside this one.
 //
 //go:noinline
 func (s *State) offerMayPlayHandAlt(k *prep, d *Decision, p uint8, o Obj, c CardID, sorc bool, av *avail) {
@@ -157,7 +159,7 @@ func (s *State) offerMayPlayHandAlt(k *prep, d *Decision, p uint8, o Obj, c Card
 	if n == 0 {
 		return
 	}
-	if n > 1 || k.cards[c].altCost {
+	if n > 1 || k.gen.altFree != nil && k.gen.altFree[c] != 0 {
 		s.capFull(StallZeroAltShared)
 		return
 	}
