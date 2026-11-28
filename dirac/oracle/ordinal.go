@@ -107,3 +107,33 @@ func OrdinalCheck(n *int) func(ref *GorgeSide, k Side) *Divergence {
 	o := &ordinalTrack{n: n}
 	return o.check
 }
+
+// newCensus is a game's ordinal census, nil when ordinalCensus is off.
+func newCensus() *ordinalTrack {
+	if !ordinalCensus {
+		return nil
+	}
+	return &ordinalTrack{}
+}
+
+// decisionChecks runs, at a decision both sides agree on, the ordinal census
+// and then rc.Check, each only with a gorge reference. inSide names the side
+// a panic in rc.Check is charged to.
+func decisionChecks(rc *RunConfig, census *ordinalTrack, ref, ker Side, inSide *Side) *Divergence {
+	g, ok := ref.(*GorgeSide)
+	if !ok {
+		return nil
+	}
+	if census != nil {
+		if d := census.check(g, ker); d != nil {
+			return d
+		}
+	}
+	if rc.Check == nil {
+		return nil
+	}
+	*inSide = ref
+	d := rc.Check(g, ker)
+	*inSide = nil
+	return d
+}

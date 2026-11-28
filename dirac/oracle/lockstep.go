@@ -354,10 +354,7 @@ func LockstepLed(m *Matchup, seed uint64, lead, follow Side, pol Policy, rc RunC
 			defer rc.Finish(gorge)
 		}
 	}
-	var census *ordinalTrack // ordinal.go
-	if ordinalCensus {
-		census = &ordinalTrack{}
-	}
+	census := newCensus() // ordinal.go
 	var inSide Side
 	defer func() {
 		if r := recover(); r != nil {
@@ -470,25 +467,11 @@ func LockstepLed(m *Matchup, seed uint64, lead, follow Side, pol Policy, rc RunC
 			res.Div.Enablers = optionsEnablers(ref, res.Div)
 			return res
 		}
-		if dr.Kind != DNone && census != nil {
-			if g, ok := ref.(*GorgeSide); ok {
-				if d := census.check(g, ker); d != nil {
-					d.At = res.Decisions
-					res.Div = d
-					return res
-				}
-			}
-		}
-		if dr.Kind != DNone && rc.Check != nil {
-			if g, ok := ref.(*GorgeSide); ok {
-				inSide = ref
-				if d := rc.Check(g, ker); d != nil {
-					inSide = nil
-					d.At = res.Decisions
-					res.Div = d
-					return res
-				}
-				inSide = nil
+		if dr.Kind != DNone {
+			if d := decisionChecks(&rc, census, ref, ker, &inSide); d != nil {
+				d.At = res.Decisions
+				res.Div = d
+				return res
 			}
 		}
 		if dr.Kind == DNone {
