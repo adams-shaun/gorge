@@ -1,5 +1,14 @@
 #!/usr/bin/env bash
-# pr-dirac-invariant.sh <base>: a pull request's dirac walk/cache invariant gate (class B, 11-28 census).
+# pr-dirac-invariant.sh <base> [listfile]: a pull request's dirac walk/cache invariant gate (class B, 11-28 census).
+#
+# listfile is the selection ci.yml already wrote for the fast job (scripts/test-targets.sh list). When it holds a
+# `whole ./dirac` row, the fast batch's own `go test -short ./dirac` call already ran both tests below — neither
+# skips under -short (no testing.Short in quietVerifyRun or the type-cache test) — so running them again here is a
+# duplicate: a different -run key, so the Go cache does not absorb it, and the step sat serially after the batch
+# (9-24 s on run 46178513882 / 46176471451). The gate is not weakened: the same two tests still run on every diff
+# that can break them, in the batch when ./dirac is selected and here when it is not (a dirac/oracle/testdata/slices
+# change, which selects ./dirac/oracle, not ./dirac). An absent, unreadable or empty listfile falls back to running
+# them here.
 #
 # docs/agents/red-batches-20261128.md classes the red merge batches; class B is a `perf(dirac)` pull request that
 # relaxes a read-only invariant the heavy shards assert, so the queue is the first to see it and a whole batch is
@@ -20,7 +29,8 @@
 # is out of scope or the tests pass; make test-one's own exit (1 FAIL, 3 ENV, 4 EMPTY, 5 BUDGET, 75 BUSY) otherwise.
 set -uo pipefail
 
-base=${1:?usage: pr-dirac-invariant.sh <base>}
+base=${1:?usage: pr-dirac-invariant.sh <base> [listfile]}
+listfile=${2:-}
 top=$(git rev-parse --show-toplevel) || exit 2
 cd "$top" || exit 2
 mb=$(git merge-base "$base" HEAD) || {
@@ -58,4 +68,12 @@ fi
 echo "dirac walk/cache invariants: the diff touches:"
 # shellcheck disable=SC2086 # one changed path per line
 printf '  %s\n' $changed
+# The fast batch's own `go test -short ./dirac` call runs both tests when ./dirac is selected whole; they do not
+# skip under -short, so running them again here is the same two tests with a different -run key (no cache hit) and
+# a serial 9-24 s. Skip only then; any other trigger runs them here.
+if [ -n "$listfile" ] && [ -r "$listfile" ] &&
+	awk -F'\t' '$1 == "whole" && $2 == "./dirac" { found = 1 } END { exit !found }' "$listfile"; then
+	echo "dirac walk/cache invariants: the fast batch already runs ./dirac whole (these tests do not skip under -short); not running them twice"
+	exit 0
+fi
 exec make test-one PKG=./dirac RUN='^(TestQuietProofEDH|TestTyCacheExcludesNonObjectSources)$'
