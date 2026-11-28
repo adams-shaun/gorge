@@ -32,6 +32,9 @@ if [ "$#" -eq 0 ]; then
 fi
 attempts=${CI_CACHE_ATTEMPTS:-2}
 case $attempts in '' | *[!0-9]* | 0) attempts=2 ;; esac
+# The vanished-cache branch is defined once, as the cache-vanish row of ci-infra-signatures.txt, and shared with
+# ci-infra-retry.sh; read it rather than keeping a second copy that could drift.
+vanish_ere=$(LC_ALL=C awk -F'\t' '$1 == "cache-vanish" { print $2; exit }' "$(dirname "$0")/ci-infra-signatures.txt")
 log=$(mktemp "${TMPDIR:-/tmp}/ci-retry-cache.XXXXXX") || exit 1
 trap 'rm -f "$log"' EXIT
 rc=1
@@ -43,8 +46,8 @@ while [ "$i" -lt "$attempts" ]; do
   "$@" 2>&1 | tee "$log"
   rc=${PIPESTATUS[0]}
   [ "$rc" -eq 0 ] && exit 0
-  if [ "$i" -lt "$attempts" ] &&
-    grep -Eq 'go-build/[0-9a-f]{2}/[0-9a-f]{64}[A-Za-z0-9._/-]*:.*no such file or directory' "$log"; then
+  if [ "$i" -lt "$attempts" ] && [ -n "$vanish_ere" ] &&
+    grep -Eq "$vanish_ere" "$log"; then
     echo "ci-retry-cache: $label: a Go build-cache entry vanished mid-build (a shared-box trim); attempt $i/$attempts failed on it, retrying" >&2
     sleep 2
     continue
