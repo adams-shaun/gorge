@@ -621,9 +621,16 @@ func (e *Engine) protectionSource(source state.ObjID) state.ObjID {
 }
 
 // abilityHost is protectionSource's rule over the object table: an ability
-// stack object's Source permanent, else the object itself (CR 606.3).
+// stack object's Source permanent, else the object itself (CR 606.3). An
+// emblem's ability (or a copy of it) is the exception: its source is the
+// emblem, which has no characteristics but its abilities (CR 114.3), so it
+// answers EmblemSource, never the card whose resolution made the emblem.
 func abilityHost(g *state.Game, source state.ObjID) state.ObjID {
-	if o := g.Obj(source); o != nil && o.Ability != nil && o.Source != 0 {
+	o := g.Obj(source)
+	if o != nil && o.EmblemSource != 0 {
+		return o.EmblemSource
+	}
+	if o != nil && o.Ability != nil && o.Source != 0 {
 		return o.Source
 	}
 	return source
