@@ -12,8 +12,18 @@ import type { Running } from './queue';
  *   card, so a card that has since left the DOM still flies as itself), and
  *   the pre-change box of every float/shake recipient (a creature that died
  *   in the same batch still gets its damage number where it stood).
- * - `play` runs once the new board is painted: it resolves destinations,
- *   builds flyers in the overlay layer and animates them.
+ * - `play` runs once the new board is rendered, before the browser paints
+ *   it: it resolves destinations, builds flyers in the overlay layer and
+ *   animates them, so the first frame of the new board already has every
+ *   moved card under its flyer.
+ *
+ * Every moved card is seen once. A flight into a card the board draws (the
+ * battlefield, the stack, the viewer's hand) hides that card until the flyer
+ * lands on it. A pile (graveyard, exile) draws its new top card at once, so
+ * a flight into one covers the pile with a copy of what it showed before
+ * (cloned at capture, from the old board) until the last flyer lands there,
+ * then the cover goes and the pile bumps: the card is never both in the air
+ * and already on the pile.
  *
  * Nothing here blocks input. Flyers live in a `pointer-events: none` layer;
  * a destination card is only faded while its flight lands, never removed or
@@ -24,7 +34,12 @@ import type { Running } from './queue';
 export interface Captured {
   sources: (({ box: Box; clone: HTMLElement | null }) | null)[];
   targets: (Box | null)[];
+  /** per bump step: the destination pile as the old board drew it, and how much of it shows (a pile under the next one in its stack shows only its top strip) */
+  covers: (({ box: Box; shown: number; clone: HTMLElement }) | null)[];
 }
+
+/** The piles that draw their top card face up: a flight into one is covered until it lands. */
+const FACE_PILES = new Set(['graveyard', 'exile']);
 
 const CARD_W = 63;
 const CARD_H = 88;
@@ -69,10 +84,39 @@ function cloneCard(el: Element): HTMLElement {
   return c;
 }
 
+/**
+ * shownHeight is how much of a pile is not under the next pile of its stack
+ * (ZonePiles paints each slot over the one before it): a cover must hide
+ * the pile's own strip, never paint over the pile on top of it.
+ */
+function shownHeight(el: Element, box: Box): number {
+  const next = el.nextElementSibling;
+  if (!next?.hasAttribute('data-pile-slot')) return box.height;
+  const top = next.getBoundingClientRect().top - box.top;
+  return top > 0 && top < box.height ? top : box.height;
+}
+
+/** cloneCover copies a pile for its cover: a card clone that no pile or anchor query can mistake for the pile itself. */
+function cloneCover(el: Element): HTMLElement {
+  const c = cloneCard(el);
+  for (const n of [c, ...c.querySelectorAll('*')]) {
+    for (const a of ['data-pile', 'data-motion-anchor', 'data-pile-slot', 'aria-label', 'title']) n.removeAttribute(a);
+  }
+  return c;
+}
+
 export function capture(plan: BatchPlan, viewerSeat: number | null, root: ParentNode = document): Captured {
   const sources: Captured['sources'] = [];
   const targets: Captured['targets'] = [];
+  const covers: Captured['covers'] = [];
   for (const s of plan.steps) {
+    if (s.kind === 'bump' && s.zone.seat !== null && FACE_PILES.has(s.zone.zone)) {
+      // Only the pile's own anchor: a fallback (the seat box) is not a pile to cover.
+      const p = pick(root, [`[data-motion-anchor="${s.zone.seat}:${s.zone.zone}"]`]);
+      covers.push(p ? { box: p.box, shown: shownHeight(p.el, p.box), clone: cloneCover(p.el) } : null);
+    } else {
+      covers.push(null);
+    }
     if (s.kind === 'flight') {
       const obj = objPick(root, s.from, viewerSeat);
       if (obj) {
@@ -90,7 +134,7 @@ export function capture(plan: BatchPlan, viewerSeat: number | null, root: Parent
       targets.push(null);
     }
   }
-  return { sources, targets };
+  return { sources, targets, covers };
 }
 
 const EASE = 'cubic-bezier(.3,.7,.3,1)';
@@ -99,7 +143,7 @@ function centre(b: Box) {
   return { x: b.left + b.width / 2, y: b.top + b.height / 2 };
 }
 
-/** play starts every step of the batch in `layer` and returns the handle that finishes it early. */
+/** play starts every step of the batch in `layer` and returns the handle that finishes it early. MotionQueue.play calls it at once, never after an earlier batch. */
 export function play(plan: BatchPlan, cap: Captured, layer: HTMLElement, viewerSeat: number | null, root: ParentNode = document): Running {
   const anims: Animation[] = [];
   const nodes: HTMLElement[] = [];
@@ -191,6 +235,27 @@ export function play(plan: BatchPlan, cap: Captured, layer: HTMLElement, viewerS
         return;
       }
       case 'bump': {
+        // The cover holds the pile as it was until the flight lands, at the
+        // bump's delay; it sits under every flyer (first in the layer).
+        const cover = cap.covers[i];
+        if (cover && s.delay > 0) {
+          // The cover shows only the pile's own strip (overflow clips the
+          // rest), with room at the right for the count badge's overhang.
+          const c = document.createElement('div');
+          c.className = 'motion-cover';
+          c.setAttribute('data-motion-cover', `${s.zone.seat}:${s.zone.zone}`);
+          Object.assign(c.style, { left: `${cover.box.left}px`, top: `${cover.box.top}px`, width: `${cover.box.width + 8}px`, height: `${cover.shown}px` });
+          const card = document.createElement('div');
+          Object.assign(card.style, { position: 'absolute', left: '0', top: '0', width: `${cover.box.width}px`, height: `${cover.box.height}px` });
+          card.style.setProperty('--pile-w', `${cover.box.width}px`);
+          card.style.setProperty('--card-w', `${cover.box.width}px`);
+          card.appendChild(cover.clone);
+          c.appendChild(card);
+          layer.prepend(c);
+          nodes.push(c);
+          const hold = animate(c, [{ opacity: 1 }, { opacity: 1 }], { duration: s.delay, easing: 'linear' });
+          if (hold) hold.onfinish = () => c.remove();
+        }
         const el = pick(root, zoneSel(s.zone, viewerSeat))?.el;
         if (!el) return;
         animate(el, [{ scale: '1' }, { scale: '1.18', offset: 0.4 }, { scale: '1' }], { duration: s.duration, delay: s.delay, easing: 'ease-out' });

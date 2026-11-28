@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="UTF-8" /><title>ZonePiles geometry fixture</title></head>
+  <body>
+    <!-- Each host mounts one seat's zone-piles stack at a fixed width:
+         full piles at the largest pile width, a seat with empty
+         graveyard and exile, and the smallest width the column draws at. -->
+    <div id="full" style="display: flex; height: 200px; margin: 20px"></div>
+    <div id="empty" style="display: flex; height: 200px; margin: 20px"></div>
+    <div id="small" style="display: flex; height: 120px; margin: 20px"></div>
+    <div id="pilehost"></div>
+    <script type="module" src="/src/components/ZonePiles.geometry.ts"></script>
+  </body>
+</html>

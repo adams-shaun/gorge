@@ -1,14 +1,23 @@
 /**
- * MotionQueue plays batches one after another. It knows nothing about the DOM: a batch is a
- * duration plus a `start` callback that begins its animations and returns a
- * handle to finish them early. The clock is injected so tests are exact.
+ * MotionQueue runs the table's motion batches. It knows nothing about the
+ * DOM: a batch is a duration plus a `start` callback that begins its
+ * animations and returns a handle to finish them early. The clock is
+ * injected so tests are exact.
+ *
+ * A batch always starts at once. `play` is called right after the board
+ * has rendered the batch's view and before the browser paints it, so a
+ * flight begins on the frame where its card first stands at its
+ * destination: the card is hidden under its flyer from the start, and is
+ * seen once. A newer batch therefore finishes the one still running (its
+ * cards jump to where the board already shows them) instead of waiting
+ * behind it. It once waited: a queued batch's view was painted the moment
+ * it arrived, so every moved card was drawn at its destination first and
+ * then flown in again when its turn came, and a spectated game (a view at
+ * most every 200 ms, a flight into a pile 880 ms) queued nearly every batch.
+ * Falling behind the game is worse than cutting a replay short.
  *
  * Motion never blocks input, so the queue is always interruptible:
- * `finishAll` completes the running batch at once and drops everything
- * pending (the board already shows the end state of every batch — motion
- * only replays how it got there). A backlog longer than `maxPending` drops
- * its oldest waiting batches for the same reason: falling behind the game is
- * worse than skipping a replay.
+ * `finishAll` completes the running batch at once.
  */
 
 export interface MotionClock {
@@ -20,13 +29,6 @@ export interface Running {
   finish(): void;
 }
 
-interface Batch {
-  duration: number;
-  start: () => Running;
-}
-
-export const DEFAULT_MAX_PENDING = 2;
-
 const realClock: MotionClock = {
   setTimeout: (fn, ms) => setTimeout(fn, ms),
   clearTimeout: (id) => clearTimeout(id as Parameters<typeof clearTimeout>[0]),
@@ -34,56 +36,40 @@ const realClock: MotionClock = {
 
 export class MotionQueue {
   #clock: MotionClock;
-  #maxPending: number;
-  #pending: Batch[] = [];
   #running: { handle: Running; timer: unknown } | null = null;
 
-  constructor(clock: MotionClock = realClock, opts: { maxPending?: number } = {}) {
+  constructor(clock: MotionClock = realClock) {
     this.#clock = clock;
-    this.#maxPending = opts.maxPending ?? DEFAULT_MAX_PENDING;
   }
 
   get busy(): boolean {
     return this.#running !== null;
   }
 
-  get pending(): number {
-    return this.#pending.length;
-  }
-
-  enqueue(duration: number, start: () => Running): void {
+  /** play finishes whatever is still running and starts this batch now. An empty batch changes nothing. */
+  play(duration: number, start: () => Running): void {
     if (duration <= 0) return;
-    this.#pending.push({ duration, start });
-    while (this.#pending.length > this.#maxPending) this.#pending.shift();
-    if (!this.#running) this.#next();
-  }
-
-  finishAll(): void {
-    this.#pending = [];
-    const r = this.#running;
-    this.#running = null;
-    if (r) {
-      this.#clock.clearTimeout(r.timer);
-      r.handle.finish();
-    }
-  }
-
-  #next(): void {
-    const b = this.#pending.shift();
-    if (!b) return;
+    this.finishAll();
     let handle: Running;
     try {
-      handle = b.start();
+      handle = start();
     } catch {
-      this.#next();
       return;
     }
     const timer = this.#clock.setTimeout(() => {
       if (this.#running?.timer !== timer) return;
       this.#running = null;
       handle.finish();
-      this.#next();
-    }, b.duration);
+    }, duration);
     this.#running = { handle, timer };
+  }
+
+  finishAll(): void {
+    const r = this.#running;
+    this.#running = null;
+    if (r) {
+      this.#clock.clearTimeout(r.timer);
+      r.handle.finish();
+    }
   }
 }

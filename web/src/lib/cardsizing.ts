@@ -12,7 +12,8 @@ import { HAND_SCALE_DEFAULT, type Overflow } from './layoutprofile';
  *  - every full-size opponent uses the SMALLEST opponent size, so the table
  *    reads evenly; the viewer's own board is sized separately;
  *  - below the art-tile threshold a card renders as an art tile, and the
- *    zone-piles column hides (the header counts replace it).
+ *    zone-piles column hides (the header counts replace it);
+ *  - the zone piles are one vertical stack, one card wide.
  *
  * No DOM: the component measures the board once (a ResizeObserver) and
  * everything else is computed here, so a drag of the centre bar only
@@ -110,16 +111,39 @@ export function seatCardHeight(i: SeatBoxInput): number {
   return Math.round(Math.min(CARD_H_MAX, Math.max(i.minH ?? CARD_H_MIN, h)));
 }
 
-/** pileWidth sizes one zone pile from the panel body's height; 0 means the column is hidden. */
-export function pileWidth(bodyH: number, compact: boolean): number {
-  if (compact) return 0;
-  const w = Math.min(PILE_MAX_W, ((bodyH - GAP) / 2) * CARD_RATIO);
-  return w < PILE_MIN_W ? 0 : Math.floor(w);
+/**
+ * THE PILE STACK. A seat's library, exile and graveyard draw as ONE vertical
+ * stack of cards, the way they sit beside a player on a real table: every
+ * pile at the same x, each one a fixed step below the one before it, the
+ * last (the graveyard) fully visible on top. PILE_COUNT piles make the
+ * stack; each covered pile shows PILE_STEP of its height, never less than
+ * PILE_STEP_MIN px, which is room for its count badge.
+ */
+export const PILE_COUNT = 3;
+export const PILE_STEP = 0.3;
+export const PILE_STEP_MIN = 18;
+
+/** pileStep is the fixed vertical offset between consecutive piles of the stack, 0 when the column is hidden. */
+export function pileStep(pileW: number): number {
+  return pileW > 0 ? Math.max(PILE_STEP_MIN, Math.round((pileW / CARD_RATIO) * PILE_STEP)) : 0;
 }
 
-/** pilesColumnWidth is the column's total width (two piles side by side plus gaps), 0 when hidden. */
+/** pileStackHeight is the whole stack's height: one full card plus a step per covered pile, 0 when hidden. */
+export function pileStackHeight(pileW: number): number {
+  return pileW > 0 ? Math.ceil(pileW / CARD_RATIO) + (PILE_COUNT - 1) * pileStep(pileW) : 0;
+}
+
+/** pileWidth sizes one zone pile so the whole stack fits the panel body's height; 0 means the column is hidden. */
+export function pileWidth(bodyH: number, compact: boolean): number {
+  if (compact) return 0;
+  let w = Math.floor(Math.min(PILE_MAX_W, (bodyH / (1 + (PILE_COUNT - 1) * PILE_STEP)) * CARD_RATIO));
+  while (w >= PILE_MIN_W && pileStackHeight(w) > bodyH) w--;
+  return w < PILE_MIN_W ? 0 : w;
+}
+
+/** pilesColumnWidth is the column's total width (one pile wide, plus the gap to the rows), 0 when hidden. */
 export function pilesColumnWidth(pileW: number): number {
-  return pileW > 0 ? pileW * 2 + GAP * 2 : 0;
+  return pileW > 0 ? pileW + GAP : 0;
 }
 
 export interface SeatPanelInput {
