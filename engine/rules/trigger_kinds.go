@@ -289,8 +289,11 @@ func selfOnlySpec(spec string) bool {
 // departure MoveZone's LKI (the attachment still carrying its
 // pre-departure AttachedTo). checkFaceTriggers' split gate and
 // computeFaceLookBackZones read this one predicate, so the walk and its
-// inert-board proof agree. The granted-trigger walks (trigger_granted.go)
-// never see an Unattached trigger, so they keep their own copies unchanged.
+// inert-board proof agree, and the granted-trigger walks
+// (trigger_granted.go) read it too: they never see an Unattached trigger,
+// but a Sacrificed grant (Hearthhull's "whenever you sacrifice a land") is
+// common, and a stale ChangesZone-only copy dropped it from the look-back
+// pass.
 func looksBackOnDeparture(t *cards.Trigger) bool {
 	switch t.ModeKind() {
 	case cards.TriggerChangesZone, cards.TriggerChangesZoneAll:

@@ -1019,15 +1019,15 @@ func (e *Engine) checkGrantedStaticTriggersUsing(observer *Engine, statics []*Co
 				if e.finishingLifeLossBatch && t.Mode != "LifeLostAll" {
 					continue
 				}
-				// The leaves-the-battlefield split, mirrored from the face walk:
-				// a "from anywhere" graveyard trigger is NOT a
+				// The leaves-the-battlefield split, the face walk's own
+				// predicate: a "from anywhere" graveyard trigger is NOT a
 				// leaves-the-battlefield trigger (CR 603.6c) and belongs to the
 				// live pass even when this move leaves the battlefield, while a
-				// battlefield-origin "dies" trigger looks back and belongs to
-				// the look-back pass. Without the gate a gained dies trigger
-				// queued once per pass and resolved twice.
-				looksBack := t.Mode == "ChangesZone" && t.ParamStr(cards.PKOrigin) == "Battlefield"
-				if split && looksBack != leaving {
+				// battlefield-origin "dies" trigger, a sacrifice trigger (CR
+				// 603.10a names "sacrifices") or an unattach trigger looks back
+				// and belongs to the look-back pass. Without the gate a gained
+				// dies trigger queued once per pass and resolved twice.
+				if split && looksBackOnDeparture(&t) != leaving {
 					continue
 				}
 				// CR 603.8's outstanding-instance latch, mirrored from the face
@@ -1097,15 +1097,20 @@ func (e *Engine) checkGrantedStaticTriggersUsing(observer *Engine, statics []*Co
 		if e.finishingLifeLossBatch && t.Mode != "LifeLostAll" {
 			continue
 		}
-		// The leaves-the-battlefield split, mirrored from the face walk and
-		// the GainedTriggerFaces loop above: a battlefield-origin ChangesZone
-		// grant (Relic Vial's "whenever a creature you control dies") looks
-		// back (CR 603.10a) and belongs to the look-back pass alone. Without
-		// the gate the same grant queued once per pass on every
-		// leaves-the-battlefield event -- once against the pre-departure board
-		// and once against the live one -- and each opponent lost 2 life
-		// where the card says 1.
-		if split && (t.Mode == "ChangesZone" && t.ParamStr(cards.PKOrigin) == "Battlefield") != leaving {
+		// The leaves-the-battlefield split, the face walk's own predicate and
+		// the GainedTriggerFaces loop's above. A battlefield-origin
+		// ChangesZone grant (Relic Vial's "whenever a creature you control
+		// dies") and a Sacrificed grant (Hearthhull's "whenever you sacrifice
+		// a land") are both CR 603.10a look-back triggers -- the rule names
+		// "sacrifices" beside "dies" -- and belong to the look-back pass
+		// alone. A stale copy of this test that knew only ChangesZone skipped
+		// a granted Sacrificed trigger in the look-back pass while the live
+		// pass no longer visits its source, so the trigger never fired when
+		// the source itself was in the departing batch. Without the gate the
+		// same grant queued once per pass on every leaves-the-battlefield
+		// event -- once against the pre-departure board and once against the
+		// live one -- and each opponent lost 2 life where the card says 1.
+		if split && looksBackOnDeparture(&t) != leaving {
 			continue
 		}
 		// The live==replay gate: link the Execute$ body exactly the way
