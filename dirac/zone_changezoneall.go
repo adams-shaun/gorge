@@ -282,19 +282,19 @@ func (c *czallShuffleOwners) note(s *State, in *kop.Instr, o Obj) {
 // re-run cannot note them again: their cards are already in the library, not in
 // the swept zone.
 func (c *czallShuffleOwners) store(pre *preAsk) {
-	var v Obj
+	var v uint16 // packed seats, not an object code
 	for i := 0; i < len(c.recv); i++ {
-		seat := Obj(7) // terminator
+		seat := uint16(7) // terminator
 		if i < c.n {
-			seat = Obj(c.recv[i])
+			seat = uint16(c.recv[i])
 		}
 		v |= seat << (3 * i)
 	}
-	pre.ordPick[2] = v
+	pre.ordPick[2] = Obj(v)
 }
 
 // load restores store's receiving libraries at the start of a parked sweep's
-// re-run. A non-park leaves ordPick[2] zero (an empty order).
+// re-run. Only an answered commander park carries the word.
 func (c *czallShuffleOwners) load(pre *preAsk) {
 	if pre.kind != akCmdZone || (pre.state != preCmdZoneMove && pre.state != preCmdZoneCmd) {
 		return
