@@ -1,0 +1,14 @@
+{
+  "card": "Darksteel Monolith",
+  "class": "unmodelled-zeroaltshared",
+  "why": "gorge does something the kernel does not model here (stall zeroaltshared); 58 games in the corpus",
+  "repro": {
+    "pool": "custom",
+    "surface": "autopay",
+    "seed": 1,
+    "pair": 0,
+    "policy": "random",
+    "mulligans": 0,
+    "file": "darksteel_monolith_hosted_cmdr_focus"
+  }
+}
