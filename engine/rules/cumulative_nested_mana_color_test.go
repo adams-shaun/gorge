@@ -97,7 +97,7 @@ func TestSubAbilityColourChoiceWithStackDoesNotHijackStackTop(t *testing.T) {
 	onStack := e.G.AddObject(card(t, "Name:Waiting Bolt\nManaCost:R\nTypes:Instant\nA:SP$ GainLife | LifeAmount$ 3\nOracle:x\n"), 1)
 	onStack.Zone = state.ZStack
 	e.G.Stack = append(e.G.Stack, onStack.ID)
-	e.activateManaFor(0, grotto, false, false, true)
+	e.activateManaFor(0, grotto, false, false, true, nil)
 	d := e.Pending()
 	if d == nil || d.Kind != decision.KChoose {
 		t.Fatalf("want the colour ask, got %+v", d)

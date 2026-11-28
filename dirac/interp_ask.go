@@ -504,8 +504,10 @@ func (s *State) openManaRefused(k *prep, p uint8, sl Slot, d *payDesc) bool {
 			if k.gen.grantRestr[gi] == 0 {
 				return false
 			}
-			r := k.gen.grantOf[gi]
-			return !s.restrSrcAdmits(k, p, sl, &k.t.Cards[r.card].Abilities[r.ab], d)
+			// a later grant the payment may spend keeps the source (CR 106.6:
+			// gorge's window lists it, untappedManaSourceFor)
+			var gis [maxGrants]int16
+			return s.grantsAdmitted(k, sl, &gis, s.grantIdxs(k, sl, &gis), d) == 0
 		}
 	}
 	if k.gen != nil && k.gen.landSet && s.landSetLost(k, sl) {

@@ -1805,7 +1805,7 @@ func (e *Engine) cumulativeAnswer(chosen []decision.Option) {
 	}
 	switch cumulativeAnswerCodes.Code(string(chosen[0].Kind)) {
 	case cumulativeAnswerActivate:
-		e.activatePaymentMana(cu.player, chosen[0].Obj)
+		e.activatePaymentMana(cu.player, chosen[0].Obj, paymentDescriptor{ID: cu.source, Class: paymentCumulativeUpkeep})
 		return
 	case cumulativeAnswerDone:
 		cu.windowDone = true
@@ -1970,7 +1970,7 @@ func (e *Engine) triggeredCostAnswer(chosen []decision.Option) {
 	}
 	switch triggeredCostAnswerCodes.Code(string(chosen[0].Kind)) {
 	case triggeredCostAnswerActivate:
-		e.activatePaymentMana(tc.player, chosen[0].Obj)
+		e.activatePaymentMana(tc.player, chosen[0].Obj, paymentDescriptor{ID: tc.source, Class: paymentOther})
 		return
 	case triggeredCostAnswerDone:
 		tc.windowDone = true

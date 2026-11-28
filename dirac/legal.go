@@ -3202,8 +3202,9 @@ func (s *State) potentialTapExtraFixed(k *prep, sl Slot, pc *pcard, fold func(Sl
 // source's tap unit (no native {T} ability) or one that costs more than the
 // tap keeps the unit of its own. A source with no usable ability of its own
 // reads its first grant as its view, which the walk counted already, so the
-// grants past it are admitted here. A source with no further usable grant
-// leaves open and anyFree alone.
+// grants past it are admitted here; when d refuses that first grant, the
+// view's unit is the first grant d admits. A source with no further usable
+// grant leaves open and anyFree alone.
 func (s *State) potentialGrantedExtra(k *prep, sl Slot, d *payDesc, boundedAny bool, add, fold func(Slot, uint8, uint8), cen *potCensus, open *bool, anyFree *int) {
 	if k.gen == nil || len(k.gen.grantPC) == 0 || !s.grantMay(k, sl) {
 		return
@@ -3211,8 +3212,11 @@ func (s *State) potentialGrantedExtra(k *prep, sl Slot, d *payDesc, boundedAny b
 	var gi [maxGrants]int16
 	ng := s.potentialGrants(k, sl, &gi, d)
 	i := 0
-	if ng > 0 && !s.ownManaUsable(k, sl) && int(gi[0]) == s.grantIdx(k, sl) {
-		i = 1 // one entry only: a second copy of the same grant is its own ability
+	if vi := s.grantIdx(k, sl); ng > 0 && !s.ownManaUsable(k, sl) && vi >= 0 && (int(gi[0]) == vi || k.gen.grantRestr[vi] != 0) {
+		// one entry only: a second copy of the same grant is its own ability.
+		// A first grant d refuses was counted as the view only because a later
+		// one is admitted (openManaRefused), so that unit stands for gi[0]
+		i = 1
 	}
 	for ; i < ng; i++ {
 		gv := s.grantView(k.gen, gi[i], sl)
