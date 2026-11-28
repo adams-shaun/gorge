@@ -5,6 +5,8 @@
 # is the verdict: "pr-precheck: ok" or the first failure.
 set -uo pipefail
 base=${1:?usage: pr-precheck.sh BASE}
+# The day the rule-line step below stops being report-only (decision 12: a new gate reports for its first week).
+RULE_LINE_FROM=2026-12-06
 source scripts/pr-cards.sh
 cap=(systemd-run --user --scope -q -p MemoryMax=4G -p CPUQuota=400% env GOMAXPROCS=4 GOMEMLIMIT=3GiB)
 # go vet type-checks the test packages; a cold cache over ./dirac ./dirac/oracle ./engine/rules runs two compiles plus vet
@@ -20,6 +22,15 @@ vet_reason() {
   [ -n "$why" ] || why="rc $1: $(grep -v '^[[:space:]]*$' "$2" | tail -1 | cut -c1-200)"
   echo "$why"
 }
+# rule_line_missing MSGS: the changed-file list on stdin. True (exit 0) when a non-test Go file under engine/
+# changed and no line of MSGS states the ground. The file list is read whole (no grep -q mid-pipe): under pipefail an
+# early exit would SIGPIPE the first grep on a long list and turn a missing line into "not missing".
+rule_line_missing() {
+  local hit
+  hit=$(grep -E '^engine/.*\.go$' | grep -v '_test\.go$')
+  [ -n "$hit" ] || return 1
+  ! grep -qE '^[[:space:]]*(Rule: CR [0-9]|Rule: none \(|Oracle: (forge|xmage|ruling) )' <<<"$1"
+}
 fail() { echo "pr-precheck: $*"; exit 1; }
 # A pass is stamped by the hash of the branch's own diff against $base (the merge-base diff). When main moves and a
 # CLEAN merge or rebase leaves that diff unchanged, the stamp matches and the checks below are not run again: the
@@ -29,7 +40,9 @@ already_passed() {
   read -r key
   [ -n "$key" ] && [ -e "${PRECHECK_STAMP_DIR:-$HOME/.cache/gorge-precheck}/$key" ]
 }
-own_key=$(git diff --binary "$base"...HEAD | sha256sum | cut -d' ' -f1)
+# The key also covers the messages' Rule:/Oracle: lines, so a diff that passed without one (the rule-line step's
+# report-only week) is checked again once the step fails.
+own_key=$({ git diff --binary "$base"...HEAD; git log --format=%B "$base"..HEAD | grep -E '^[[:space:]]*(Rule|Oracle):' || true; } | sha256sum | cut -d' ' -f1)
 if [ -z "${PR_PRECHECK_FORCE:-}" ] && already_passed <<<"$own_key"; then
   echo "pr-precheck: ok (this diff already passed; main moving does not re-run it, the merge queue gates the merge)"
   exit 0
@@ -41,6 +54,19 @@ fi
 unformatted=$(git diff --name-only --diff-filter=ACMR "$base"...HEAD -- '*.go' | xargs -r gofmt -l)
 if [ -n "$unformatted" ]; then
   fail "gofmt: run gofmt -w $unformatted"
+fi
+# The rule line: a change to engine behaviour states its ground in a commit message ('Rule: CR <n>',
+# 'Oracle: <forge|xmage|ruling> <ref>', or 'Rule: none (<reason>)' for a refactor). refuse-on-red.sh reads the same
+# line, so without it a rules fix that reddens dirac is reverted instead of refused. Report-only before RULE_LINE_FROM.
+files=$(git diff --name-only "$base"...HEAD)
+msgs=$(git log --format=%B "$base"..HEAD)
+if rule_line_missing "$msgs" <<<"$files"; then
+  today=${PR_PRECHECK_TODAY:-$(date -u +%F)}
+  if [[ "$today" < "$RULE_LINE_FROM" ]]; then
+    echo "pr-precheck: note: an engine change with no Rule: or Oracle: line in its commit messages (fails from 2026-12-06)"
+  else
+    fail "rule line: a non-test change under engine/ needs 'Rule: CR <number>', 'Oracle: <forge|xmage|ruling> <reference>' or 'Rule: none (<reason>)' in a commit message"
+  fi
 fi
 # The gate for the golden-head step below, on a `git diff --name-only` list: the golden-head tests and the
 # corpus-wide ratchets it runs live in ./engine/rules, so the affected-package steps never select them when the
