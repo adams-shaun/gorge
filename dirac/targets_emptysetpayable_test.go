@@ -37,7 +37,7 @@ func emptySetTable(t *testing.T) (tbl *kop.Table, spell, reducer CardID) {
 		kop.CardDef{Name: "Test Reducer", Types: kop.TCreature, Power: 1, Toughness: 1,
 			Abilities: []kop.Ability{{Kind: kop.AbStatic, Static: kop.Static{Kind: kop.StatReduceCost,
 				Filter: fAny, Filter2: fMine, A: 3, StFlags: kop.StTargetsFilter2}}}})
-	if cardTgtDepCost(&tbl.Cards[spell]) {
+	if cardTgtDepCost(tbl, &tbl.Cards[spell]) {
 		t.Fatal("precondition: the spell carries no reduction itself")
 	}
 	return tbl, spell, reducer
