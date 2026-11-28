@@ -2989,6 +2989,13 @@ func (fs *filtSearch) terminal(k *prep, t *State, gapUsed bool) bool {
 	if !(gapUsed || fs.hands > 0 || fs.lifePainOnPath()) || !fs.offersOnPath(k, t) { // (a guide's mana makes the raw priority list the play with no gap used)
 		return false
 	}
+	if fs.a.Kind() == AkTurnFaceUp {
+		// The turn-up's offer re-runs this search (turnUpFilterPays), so it
+		// still counts a filter the action's payment cannot activate. The
+		// prefix runs on to a node the payment (pool or planner) reaches
+		// (face_turnupfilter.go turnUpFilterTerminal).
+		return fs.turnUpFilterTerminal(k, t)
+	}
 	// A filter gap whose own tap queues a Taps trigger is the window's
 	// colour-asked tap: the offer still counting it untapped has not
 	// activated it yet, so keep tapping until the floating pool pays the

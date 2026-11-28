@@ -34,6 +34,10 @@ var hostedCmdrProjectionRepros = []struct {
 	// CR 616.1: the kernel stalled here (replleave) instead of asking the dying
 	// creature's controller to order Kalitas and Forgotten Cellar's emblem.
 	{"emblem_exile_replacement_orders_one_death", 2857, emblemAnsweredDeath("Lotus Cobra")},
+	// CR 708.6, 605.3a: a disguise turn-up two chained filter lands pay
+	// (Sungrass Prairie's {G}{W} funds Mossfire Valley's {R}{G}); the filter
+	// prefix has to run on to a node the action's own payment reaches.
+	{"turn_up_chained_filter_prefix", 2908, turnUpOf("Boltbender")},
 }
 
 // commanderParkBetweenSweepMoves reports that a graveyard-to-library sweep had
