@@ -144,5 +144,88 @@ class Step0(unittest.TestCase):
         self.assertIn("== 1 path filter", out)
 
 
+class Step5(unittest.TestCase):
+    """Step 5 counts a transition bench only when the run printed its result line: a renamed or dropped bench
+    matches nothing, exits 0 and leaves perf counting process start-up alone.
+
+    The step's block is read back out of the script and run with stand-ins for perf, taskset and the test
+    binary."""
+
+    BENCHES = ("BenchmarkTransitionFDN", "BenchmarkTransitionBLB", "BenchmarkTransitionFDNPool")
+
+    # The test binary: a bench it has prints a result line and costs 1000 instructions per iteration; a
+    # pattern matching nothing prints Go's warning and costs nothing. Both exit 0.
+    TEST_BINARY = """#!/usr/bin/env bash
+while [ $# -gt 0 ]; do
+	case $1 in -test.bench) re=$2 ;; -test.benchtime) n=${2%x} ;; esac
+	shift
+done
+for b in $PRESENT; do
+	if [[ $b =~ $re ]]; then
+		printf 'goos: linux\\n%s \\t%8d\\t 12.3 ns/op\\nPASS\\n' "$b" "$n"
+		echo $((n * 1000)) >"$WORK"
+		exit 0
+	fi
+done
+echo 'testing: warning: no tests to run'
+echo PASS
+"""
+    # perf stat -x, -e instructions:u <command>: start-up plus the command's work, on stderr.
+    PERF = """#!/usr/bin/env bash
+shift 4
+echo 0 >"$WORK"
+"$@"
+rc=$?
+echo "$((5000000 + $(cat "$WORK"))),,instructions:u,1,100.00,," >&2
+exit $rc
+"""
+    TASKSET = """#!/usr/bin/env bash
+shift 2
+exec "$@"
+"""
+
+    def run_step5(self, present):
+        import shutil
+        import tempfile
+
+        with open(SCRIPT) as f:
+            m = re.search(r'^if \[ -n "\$dirac_changed" \]; then\n\techo "== 5 instructions.*?^fi$', f.read(), re.M | re.S)
+        assert m, "dirac-gate.sh has no step 5 block"
+        prelude = (
+            'set -uo pipefail\n'
+            'bad() { echo "dirac gate: FAIL -- $*"; exit 1; }\n'
+            'cache_put() { :; }\n'
+            'dirac_changed=1 have_base= head=h fail=0 INSTR_CORE=0 INSTR_MB_MAX=1.05 INSTR_PB_MAX=1.02\n'
+            'INSTR_PB_FDN=1000 INSTR_PB_BLB=1000\n'
+        )
+        tmp = tempfile.mkdtemp(prefix="gate-step5-")
+        try:
+            os.makedirs(os.path.join(tmp, "dirac"))
+            for name, body in (("head.test", self.TEST_BINARY), ("perf", self.PERF), ("taskset", self.TASKSET)):
+                with open(os.path.join(tmp, name), "w") as f:
+                    f.write(body)
+                os.chmod(os.path.join(tmp, name), 0o755)
+            env = dict(os.environ, PATH=tmp + os.pathsep + os.environ["PATH"], S=tmp, top=tmp,
+                       WORK=os.path.join(tmp, "work"), PRESENT=" ".join(present))
+            p = subprocess.run(["bash", "-c", prelude + m.group(0)], cwd=tmp, env=env,
+                               capture_output=True, text=True, check=False, timeout=60)
+            return p.returncode, p.stdout + p.stderr
+        finally:
+            shutil.rmtree(tmp)
+
+    def test_benches_that_run_pass(self):
+        rc, out = self.run_step5(self.BENCHES)
+        self.assertEqual(rc, 0, out)
+        for bench in self.BENCHES:
+            self.assertIn(f"{bench}: head 1000 instr/op", out)
+
+    def test_a_bench_that_matches_nothing_fails(self):
+        for missing in self.BENCHES:
+            with self.subTest(missing=missing):
+                rc, out = self.run_step5([b for b in self.BENCHES if b != missing])
+                self.assertEqual(rc, 1, out)
+                self.assertIn(f"dirac gate: FAIL -- {missing}: bench crashed or missing", out)
+
+
 if __name__ == "__main__":
     unittest.main()
