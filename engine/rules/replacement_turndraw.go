@@ -13,13 +13,22 @@ import "github.com/adams-shaun/gorge/engine/decision"
 // player holding priority with the active player's pass counted -- and the
 // active player never received priority in their own draw step (CR 117.3a).
 // The choice the turn draw parked is marked turnDraw, and its answer grants
-// the active player priority once the draw has finished.
+// the active player priority once the draw has finished. The same holds for
+// the CR 704.5j legend-rule choice a replaced draw can pose (Out of the
+// Tombs returning a legend beside its twin): handleChoose's legend answer
+// grants nothing either, so its parked batch carries the mark too.
 
-// markTurnDrawChoice marks the front parked replacement choice rcs[0] as the
-// turn draw's when the draw left a KReplacement ask pending.
-func markTurnDrawChoice(pending *decision.Decision, rcs []replChoice) {
-	if pending != nil && pending.Kind == decision.KReplacement && len(rcs) > 0 {
+// markTurnDrawChoice marks the turn draw's pending ask: the front parked
+// replacement choice rcs[0] for a KReplacement ask, or the parked legend
+// batch lb for the legend-rule KChoose (legend is set when that ask is the
+// one posed, e.choosing == chooseLegend).
+func markTurnDrawChoice(pending *decision.Decision, rcs []replChoice, lb *legendBatch, legend bool) {
+	switch {
+	case pending == nil:
+	case pending.Kind == decision.KReplacement && len(rcs) > 0:
 		rcs[0].turnDraw = true
+	case pending.Kind == decision.KChoose && legend && lb != nil:
+		lb.turnDraw = true
 	}
 }
 
