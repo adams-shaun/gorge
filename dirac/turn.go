@@ -592,7 +592,7 @@ func (s *State) sba(k *prep) bool {
 	}
 	var sm sbaMasks // each pass's board scan (sbaBoard fills it in place)
 	for {
-		if s.g.retHold {
+		if s.sbaReturnHeld() {
 			// an until-leaves return batch is held behind a returning Aura's
 			// queued host ask (flushReturns): gorge suspends its sweep on
 			// that ask inside the pass, so no further pass runs until the

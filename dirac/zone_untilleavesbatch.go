@@ -157,6 +157,11 @@ func (s *State) flushReturns(k *prep, resume bool) bool {
 		if was == 0 && s.g.nask > nask && s.holdBehindQueuedAsk(i, n, ctrl) {
 			return true // zone_untilleavesqask.go
 		}
+		if was == 0 && s.g.pre.state == preReturnCost && (holdQ || resume) {
+			s.holdBehindCostAsk(i, n, ctrl) // zone_untilleavescost.go
+			s.refreshTy(k)
+			return true
+		}
 		if was == 0 && s.g.pre.state == preReturn {
 			// a return's ask is parked: gorge asks it with the rest of the
 			// batch still in exile and returns them once it is answered

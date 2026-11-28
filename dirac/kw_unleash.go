@@ -12,8 +12,9 @@ import "github.com/adams-shaun/gorge/dirac/kop"
 // "counter" answer into the move as an entry counter grant
 // (EntryCounterGrantsForFace, beside Riot's). A resolution's move parks the
 // same way (unleashReturnKind through cloneReturnPark: the card waits in its
-// zone, and the rest of the resolution follows the answer, CR 614.12a). Any
-// other entry poses the ask from enterGen (before the entrant's ETB triggers)
+// zone, and the rest of the resolution follows the answer, CR 614.12a), and
+// so does an until-leaves return (a championed card), in or out of a
+// resolution (linkRetKind, zone_untilleavesask.go). Any other entry poses the ask from enterGen (before the entrant's ETB triggers)
 // over the generated ask queue (akUnleash, posed at the next priority like the
 // other as-enters asks) and, on "yes", puts the counter the way the entry
 // counters are put (placeEntryCounters: the would-enter-board settlement,
@@ -105,6 +106,12 @@ func (s *State) unleashEntryAsk(k *prep, sl Slot, o Obj) {
 			}
 			return
 		}
+		if s.g.pre.state == preReturnCost {
+			// another returning card's choice is outstanding: gorge enters this
+			// one unasked, with no counter (applyETBChoiceReplacement never
+			// parks behind a pending decision for Unleash)
+			return
+		}
 		s.queueAskAt(sl, akUnleash, NoCard, 0, 0)
 	}
 }
@@ -187,7 +194,7 @@ func (s *State) unleashPermGranted(k *prep, sl Slot) bool {
 // creature's, a parked move's or a parked copy token's election rides s.g.pre
 // (asked before it enters); any other entry's is the queued ask[0].
 func (s *State) unleashAskObj() Obj {
-	if p := &s.g.pre; p.kind == akUnleash && (p.state == 1 || s.res.ask == raGenTokChoice || s.res.ask == raGenRetChoice) {
+	if p := &s.g.pre; p.kind == akUnleash && (s.preAskPosed() || s.res.ask == raGenTokChoice || s.res.ask == raGenRetChoice) {
 		return p.obj
 	}
 	return s.perms[s.g.ask[0].sl].obj

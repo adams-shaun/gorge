@@ -961,9 +961,9 @@ func (s *State) returnLinked(k *prep, srcCtrl uint8, o Obj, held, holdQ bool) {
 				kind = s.cloneAskKind(k, x.card)
 			}
 			if kind == 0 {
-				kind = s.enterChoiceKind(k, x.card)
+				kind = s.linkRetKind(k, x.card) // zone_untilleavesask.go
 			}
-			if kind != 0 && s.res.active && (s.res.ask == raNone || s.res.ask == raGenPayPick || s.res.ask == raGenTopBottom) && s.g.pre.state == 0 {
+			if kind != 0 && s.linkRetMayPark() {
 				// during a resolution gorge asks the as-enters choice with
 				// the card still in exile (Heraldic Banner, pair 544); it
 				// enters once answered (runProg, raGenRetChoice); so does one whose
@@ -985,7 +985,7 @@ func (s *State) returnLinked(k *prep, srcCtrl uint8, o Obj, held, holdQ bool) {
 			if s.queueRiotRet(k, srcCtrl, o, l.obj) {
 				continue // behind a queued Aura host ask (kw_riotret.go)
 			}
-			if kind := s.enterChoiceKind(k, x.card); kind != 0 && s.parkReturnCost(k, srcCtrl, o, l.obj, kind) {
+			if kind := s.linkRetKind(k, x.card); kind != 0 && s.parkReturnCost(k, srcCtrl, o, l.obj, kind) {
 				continue // a cost's sacrifice outside a resolution: asked before priority (zone_untilleavescost.go)
 			}
 			ctrN := 0
