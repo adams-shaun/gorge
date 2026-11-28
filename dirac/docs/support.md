@@ -36,7 +36,7 @@ A card is **supported** when kgen lowers it, it is not refused by name, and it h
 | MH2 | 309 | 275 | 2 | 15 | 258 | 258 | 1 | 1 | 309 | 275 | 258 |
 | CM2 | 279 | 247 | 1 | 5 | 241 | 241 | 10 | 10 | 279 | 247 | 241 |
 | hosted-cmdr | 1234 | 1223 | 22 | 123 | 1078 | 1078 | 33 | 33 | 1233 | 1222 | 1078 |
-| ALL | 34480 | 27476 | 71 | 1069 | 26336 | 26331 | 33 | 33 | 32729 | 26981 | 25960 |
+| ALL | 34480 | 27477 | 71 | 1070 | 26336 | 26331 | 33 | 33 | 32729 | 26982 | 25960 |
 
 The `4-seat` column is a ceiling; `4-seat pod-evidenced` is its proven subset, the `4-seat` cards with an evidence row whose seats field is four or more. The `4-seat` definition has not changed.
 
