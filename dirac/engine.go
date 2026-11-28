@@ -429,11 +429,12 @@ func (s *State) posePriority(k *prep, d *Decision, kindOnly bool) {
 // Apply answers the last Decision with a, which must be one of its Options.
 func (s *State) Apply(a Action) {
 	k := s.k()
-	s.filtMemoReset()
-	s.clearPlanSacWitness() // the witness is this answer's payment alone (mana_othersac.go)
 	if !s.pickKeepsOpen(k, a) {
 		s.Decisions++ // gorge's answered decisions (searchapi.go pickKeepsOpen)
 	}
+	head, queued := s.queuedAskHead()
+	s.filtMemoReset()       // after pickKeepsOpen: its census may memo against a pick it records only for the look
+	s.clearPlanSacWitness() // the witness is this answer's payment alone (mana_othersac.go)
 	switch s.ctl {
 	case ctlMullDeclare:
 		s.applyMulligan(a)
@@ -460,6 +461,7 @@ func (s *State) Apply(a Action) {
 		s.applyBlock(k, a)
 	case ctlResolve:
 		s.applyResolve(k, a)
+		s.uncountRequeued(head, queued)
 	case ctlLegend:
 		s.applyLegend(k, a)
 	case ctlBand:
@@ -504,6 +506,7 @@ func (s *State) Apply(a Action) {
 		}
 	case ctlGenAsk:
 		s.applyGen(k, a)
+		s.uncountRequeued(head, queued)
 	default:
 		panic("kernel: Apply with no pending decision")
 	}

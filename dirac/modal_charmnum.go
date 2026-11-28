@@ -95,14 +95,7 @@ func (s *State) charmModesStep(k *prep, a *kop.Ability, d *Decision) int {
 		return s.charmRepeatModes(k, a, d)
 	}
 	e := &s.bld().e
-	var feas [4]bool
-	n := 0
-	for m := 0; m < int(a.NModes); m++ {
-		if e.mode&(1<<m) == 0 && s.modeFeasible(k, a, m) {
-			feas[m] = true
-			n++
-		}
-	}
+	feas, n := s.charmModesOpen(k, a, e.mode)
 	need := charmMin(a)
 	if k.t.Cards[e.card].ModesMinCount {
 		if c, dyn := s.charmCap(k); dyn {
@@ -144,6 +137,18 @@ func (s *State) charmModesStep(k *prep, a *kop.Ability, d *Decision) int {
 		d.add(MakeAction(AkDone, 0, 0, 0))
 	}
 	return cmPosed
+}
+
+// charmModesOpen is the census charmModesStep offers: the feasible modes of
+// a multi-pick charm not among the chosen ones (mode).
+func (s *State) charmModesOpen(k *prep, a *kop.Ability, mode uint8) (feas [4]bool, n int) {
+	for m := 0; m < int(a.NModes); m++ {
+		if mode&(1<<m) == 0 && s.modeFeasible(k, a, m) {
+			feas[m] = true
+			n++
+		}
+	}
+	return feas, n
 }
 
 // charmSlots is the target slots owned by a chosen mode.
