@@ -25,6 +25,10 @@ On every push to main (.github/workflows/queue-precheck.yml) this script:
    turn into a dequeue before its batch runs. An item that is not a vet error or a top-level test failure (a go test
    timeout, a panic, a dead test binary) cannot be re-run against a prefix, so no PR is blamed for it; the run exits
    non-zero and the queue is not reported green.
+5. Re-checks, after the healthy queue and bounded by RETRY_N, the PRs an earlier run failed on this same head
+   (retryable(), stalest status first). A failure status is only ever re-derived from a real merge onto the main of
+   now: a stale one is never taken as proof, and a still-failing one is refreshed. Without this a PR that failed once
+   is frozen for its head, and `@mergifyio requeue` leaves it waiting forever (11-28 #6204).
 
 Run: python3 scripts/queue_precheck.py [--dry-run] [--head N]   (GITHUB_TOKEN, GITHUB_REPOSITORY in the env)
 """
@@ -96,11 +100,43 @@ def queued(prs, repo):
         if pr.get("mergeable") == "CONFLICTING":
             continue  # Mergify leaves a conflicting PR out of its batches too
         if checks.get(CONTEXT, ("", ""))[0] in ("FAILURE", "ERROR"):
-            continue  # already dequeued by an earlier run, for this head
+            continue  # retryable() re-checks it after the healthy queue; never taken as proof of anything
         at = max(checks["fast"][1] or "", checks["lint"][1] or "")
         out.append(dict(pr, queuedAt=at))
     out.sort(key=lambda p: (-priority(p), p["queuedAt"], p["number"]))
     return out
+
+
+# Previously-failed PRs re-checked per run, after the healthy queue. Each one is another merge in the combined tree
+# and, if it still breaks an item, another red run (attribution probes cost 400-650 s); 5 bounds that growth while
+# still reaching the stalest failures. The status is refreshed on every re-check, so a PR that keeps failing moves
+# to the back of this order and the next run reaches a different one.
+RETRY_N = 5
+
+
+def retryable(prs, repo, n=None):
+    """The queueable PRs an earlier run failed on this same head (queue-precheck FAILURE/ERROR), stalest status first,
+    at most n. The failure is re-derived by merging the head onto the main of now (merge_queue), never assumed stale:
+    a green merge earns a success status and the PR can queue again; one that still breaks an item keeps its failure,
+    refreshed so its age reflects the re-check. 11-28 #6204 was dequeued at 22:06Z, requeued at 22:14Z, and sat in
+    Mergify's `waiting` state because queued() skipped its frozen failure forever."""
+    out = []
+    for pr in prs:
+        if pr["isDraft"] or pr["baseRefName"] != "main" or pr.get("headRepo") != repo:
+            continue
+        if pr["headRefName"].startswith("mergify/"):
+            continue
+        checks = pr.get("checks", {})
+        if checks.get("fast", ("", ""))[0] != "SUCCESS" or checks.get("lint", ("", ""))[0] != "SUCCESS":
+            continue
+        if pr.get("mergeable") == "CONFLICTING":
+            continue
+        state, at = checks.get(CONTEXT, ("", ""))
+        if state not in ("FAILURE", "ERROR"):
+            continue
+        out.append(dict(pr, failedAt=at or ""))
+    out.sort(key=lambda p: (p["failedAt"], p["number"]))
+    return out[:RETRY_N if n is None else n]
 
 
 # Mergify's own order (11-20: #2744 was in batch #2869 but outside this script's estimate of the head, which also
@@ -169,6 +205,16 @@ def merge_until(order, target, merge):
         else:
             print("#%d conflicts; left to Mergify" % p["number"])
     return merged
+
+
+def merge_queue(order, target, retry, merge):
+    """Merges the healthy order until target of it merged, then every retry PR not already merged, each in turn; a
+    conflicting PR is skipped. The retries go last so a stale red can never delay or displace the healthy queue, and
+    they enter the same combined tree (and so the same checks and attribution) as every other PR."""
+    merged = merge_until(order, target, merge)
+    seen = {p["number"] for p in merged}
+    rest = [p for p in retry if p["number"] not in seen]
+    return merged + merge_until(rest, len(rest), merge)
 
 
 QUERY = """query($owner:String!,$name:String!,$after:String){repository(owner:$owner,name:$name){
@@ -475,6 +521,26 @@ def set_status(repo, token, sha, state, desc, dry):
             {"state": state, "context": CONTEXT, "description": desc[:140]})
 
 
+def statuses(merged, blame, unattributable, short, red):
+    """(pr, state, description) for every merged PR. A culprit is failed. Every other PR is cleared when the red is
+    attributable (the failure was main's or another PR's), so it is not held for a later run: queue_conditions require
+    this status. One exception, unchanged: an unattributable red (a go test timeout, a panic, a dead test binary) has
+    no re-runnable item and clears nobody. A green run is red=False with no blame."""
+    out, culprits = [], set(blame)
+    for p in merged:
+        if p["number"] in culprits:
+            what = "; ".join("%s %s %s" % f for f in blame[p["number"]])
+            out.append((p, "failure", "red merged onto main %s: %s" % (short, what)))
+        elif unattributable:
+            continue
+        elif not red:
+            out.append((p, "success", "green merged onto main %s with the queue ahead" % short))
+        else:
+            out.append((p, "success", "not the cause of a red merged onto main %s (culprits: %s)"
+                        % (short, " ".join("#%d" % c for c in sorted(culprits)) or "main itself")))
+    return out
+
+
 def comment(repo, token, number, body, dry):
     """One comment on a PR. A compiler collision is a fact about two PRs; a status description has no room for both."""
     print("comment #%d: %s" % (number, body))
@@ -515,7 +581,11 @@ def main():
     since = sh("git", "show", "-s", "--format=%cI", base).stdout.strip()
     since = datetime.datetime.fromisoformat(since).astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     batch = []
-    est = queued(list_prs(repo, token), repo)
+    prs = list_prs(repo, token)
+    est = queued(prs, repo)
+    # A PR an earlier run failed on this head is re-checked after the healthy queue, bounded by RETRY_N: its status is
+    # frozen otherwise, and queue_conditions require a success, so a requeue would wait forever (11-28 #6204).
+    retry = retryable(prs, repo)
     # A batch forms only from PRs that already passed here (queue_conditions, 11-21): with none passed there is no
     # batch to wait for, and waiting would only delay the statuses the queue needs.
     expect_batch = any(p["checks"].get(CONTEXT, ("", ""))[0] == "SUCCESS" for p in est)
@@ -532,13 +602,17 @@ def main():
     # mergeable read UNKNOWN for 18 conflicting PRs at the head, every run merged none of them and posted no status,
     # and the gated queue merged nothing for 5.5 h).
     order = head_order(batch, est, a.head, fresh=len(est))
-    print(time.strftime("%H:%M:%S"), "candidates (%d): %s" % (len(order), " ".join("#%d" % p["number"] for p in order)))
-    if not order:
+    seen = {p["number"] for p in order}
+    candidates = order + [p for p in retry if p["number"] not in seen]
+    print(time.strftime("%H:%M:%S"), "candidates (%d): %s (retries after the queue: %s)"
+          % (len(candidates), " ".join("#%d" % p["number"] for p in order),
+             " ".join("#%d" % p["number"] for p in retry) or "-"))
+    if not candidates:
         return 0
     wt = os.path.abspath(".worktrees/queue-precheck")
     t = Tree(wt, base)
     nbatched = sum(1 for p in order if p["number"] in batch)
-    merged = merge_until(order, nbatched + fresh, t.merge)
+    merged = merge_queue(order, nbatched + fresh, retry, t.merge)
     print(time.strftime("%H:%M:%S"), "merged (%d): %s" % (len(merged), " ".join("#%d" % p["number"] for p in merged)))
     files = touched(wt, base)
     pk, kgen, replays, state = plan(files, census_packages(wt))
@@ -552,8 +626,8 @@ def main():
     t.close()
     short = base[:10]
     if not fails:
-        for p in merged:
-            set_status(repo, token, p["sha"], "success", "green merged onto main %s with the queue ahead" % short, a.dry_run)
+        for p, state, desc in statuses(merged, {}, [], short, red=False):
+            set_status(repo, token, p["sha"], state, desc, a.dry_run)
         return 0
     print("%s combined tree failed: %s" % (time.strftime("%H:%M:%S"), fails))
 
@@ -578,7 +652,6 @@ def main():
             tp.close()
 
     blame = attribute(fails, merged, on_main, on_prefix)
-    culprits = set(blame)
     # A compiler collision is a semantic conflict between two PRs, each green alone: name the pair in one comment.
     # The status loop below still vetoes the culprit (a failure status is a veto only, never a required success), so
     # the pair cannot reach a batch, but the split no longer has to start from a bisect.
@@ -602,16 +675,8 @@ def main():
     # "a failing status keeps a PR out, a missing one does not"), and a red batch is split by Mergify itself, never
     # dumped (batch_max_failure_resolution_attempts is unset there, default null: split until the root cause).
     unattributable = [f for f in fails if not attributable(f)]
-    for p in merged:
-        if p["number"] in culprits:
-            what = "; ".join("%s %s %s" % f for f in blame[p["number"]])
-            set_status(repo, token, p["sha"], "failure", "red merged onto main %s: %s" % (short, what), a.dry_run)
-        elif not unattributable:
-            # queue_conditions require this status (11-21): a PR the attribution did not blame (the red was main's
-            # alone, or another PR's) must not wait for a later run to batch.
-            set_status(repo, token, p["sha"], "success",
-                       "not the cause of a red merged onto main %s (culprits: %s)"
-                       % (short, " ".join("#%d" % c for c in sorted(culprits)) or "main itself"), a.dry_run)
+    for p, state, desc in statuses(merged, blame, unattributable, short, red=True):
+        set_status(repo, token, p["sha"], state, desc, a.dry_run)
     if unattributable:
         print(time.strftime("%H:%M:%S"), "UNATTRIBUTABLE red (not a vet or top-level test failure): %s; no PR blamed"
               % unattributable, file=sys.stderr)
