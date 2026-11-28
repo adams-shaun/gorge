@@ -76,3 +76,23 @@ func (bt *Bot) commanderZone(s *dirac.State, d *dirac.Decision) int {
 	}
 	return home
 }
+
+// closesClock is botpolicy's closesClock: whether an unblocked swing from
+// the creature o, of power power, takes player p to 21 or more combat
+// damage from that commander (CR 903.10a, a loss that ignores life). Any
+// seat's commander counts, a departed seat's included (gorge's Commanders
+// covers every player); a creature that is no commander never closes one,
+// nor does any on a board built without a game (the unit tests' boards).
+func (b *board) closesClock(p uint8, o dirac.Obj, power int32) bool {
+	if o == dirac.NoObj || b.s == nil || !b.s.FeatCommanderGame() {
+		return false
+	}
+	for q := uint8(0); q < b.n; q++ {
+		for j := uint8(0); j < 2; j++ {
+			if b.s.FeatCommanderN(q, j) == o {
+				return int32(b.s.FeatCommanderDamageN(p, q, j))+power >= 21
+			}
+		}
+	}
+	return false
+}
