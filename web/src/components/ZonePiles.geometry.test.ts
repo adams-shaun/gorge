@@ -5,11 +5,11 @@ import { PILE_MAX_W, PILE_MIN_W, pileStackHeight, pileStep } from '../lib/cardsi
 
 /**
  * ZonePiles.geometry.test.ts holds the zone-piles column's shape in a real
- * Chromium: library, exile and graveyard are ONE vertical stack of cards,
- * not the two-column grid whose three tiles read as a triangle. Every pile
- * has the same x and the same size, each top is one fixed step below the
- * last, the graveyard on top is fully visible, and each covered pile still
- * shows its count and opens its pile.
+ * Chromium: library, exile and graveyard are ONE column of whole cards, not
+ * the two-column grid whose three tiles read as a triangle, and no pile
+ * covers another. Every pile has the same x and the same size, each top is
+ * one whole card and the gap below the last, and every pile shows its whole
+ * card and count and opens its pile.
  */
 
 let browser: Browser;
@@ -63,9 +63,9 @@ function hitSlot(page: Page, x: number, y: number): Promise<number | null> {
   }, [x, y] as const);
 }
 
-describe('ZonePiles: library, exile and graveyard are one vertical stack', () => {
+describe('ZonePiles: library, exile and graveyard are one column of whole cards', () => {
   for (const [host, width] of [['#full', PILE_MAX_W], ['#empty', PILE_MAX_W], ['#small', PILE_MIN_W]] as const) {
-    it(`${host}: every pile has the same x and size, and each top is one fixed step below the last`, async () => {
+    it(`${host}: every pile has the same x and size, and each top is one whole card and the gap below the last`, async () => {
       const page = await browser.newPage({ viewport: { width: 800, height: 800 } });
       await page.goto(`${url}src/components/ZonePiles.geometry.html`);
       await page.locator(`${host} [data-zone-piles]`).waitFor();
@@ -90,33 +90,32 @@ describe('ZonePiles: library, exile and graveyard are one vertical stack', () =>
     });
   }
 
-  it('the graveyard on top is fully visible, and each covered pile shows a strip of itself with its count', async () => {
+  it('no pile covers another: every pile is hit across its whole card, and its count sits inside it', async () => {
     const page = await browser.newPage({ viewport: { width: 800, height: 800 } });
     await page.goto(`${url}src/components/ZonePiles.geometry.html`);
     await page.locator('#full [data-zone-piles]').waitFor();
     const s = await measure(page, '#full');
-    const [lib, exile, grave] = s.slots;
 
-    // Every corner and the centre of the top pile hit the top pile.
     const inset = 3;
-    for (const [x, y] of [
-      [grave.left + inset, grave.top + inset], [grave.left + grave.width - inset, grave.top + inset],
-      [grave.left + inset, grave.top + grave.height - inset], [grave.left + grave.width - inset, grave.top + grave.height - inset],
-      [grave.left + grave.width / 2, grave.top + grave.height / 2],
-    ]) {
-      expect(await hitSlot(page, x, y)).toBe(2);
-    }
-    // A covered pile is hit inside its visible strip, and its count sits in that strip.
-    for (const p of [lib, exile]) {
-      expect(await hitSlot(page, p.left + p.width / 2, p.top + s.step / 2)).toBe(p.slot);
+    for (const p of s.slots) {
+      for (const [x, y] of [
+        [p.left + inset, p.top + inset], [p.left + p.width - inset, p.top + inset],
+        [p.left + inset, p.top + p.height - inset], [p.left + p.width - inset, p.top + p.height - inset],
+        [p.left + p.width / 2, p.top + p.height / 2],
+      ]) {
+        expect(await hitSlot(page, x, y)).toBe(p.slot);
+      }
       expect(p.badge).not.toBeNull();
       expect(p.badge!.top).toBeGreaterThanOrEqual(p.top - 0.5);
-      expect(p.badge!.bottom).toBeLessThanOrEqual(p.top + s.step + 0.5);
+      expect(p.badge!.bottom).toBeLessThanOrEqual(p.top + p.height + 0.5);
+    }
+    for (let i = 1; i < s.slots.length; i++) {
+      expect(s.slots[i].top).toBeGreaterThanOrEqual(s.slots[i - 1].top + s.slots[i - 1].height);
     }
     await page.close();
   });
 
-  it('the counts read the zones, and clicking a covered pile opens that pile', async () => {
+  it('the counts read the zones, and clicking a pile opens that pile', async () => {
     const page = await browser.newPage({ viewport: { width: 800, height: 800 } });
     await page.goto(`${url}src/components/ZonePiles.geometry.html`);
     await page.locator('#full [data-zone-piles]').waitFor();
@@ -124,11 +123,8 @@ describe('ZonePiles: library, exile and graveyard are one vertical stack', () =>
     expect(await page.locator('#full [data-pile="exile"] .n').textContent()).toBe('1');
     expect(await page.locator('#full [data-pile="graveyard"] .n').textContent()).toBe('3');
 
-    // The exile pile is covered by the graveyard but for its strip; a real
-    // click there (Playwright refuses one an overlapping pile would take)
-    // opens the exile through the shared opener.
-    const s = await measure(page, '#full');
-    await page.locator('#full [data-pile="exile"]').click({ position: { x: s.slots[1].width / 2, y: s.step / 2 } });
+    // A real click on the exile pile opens it through the shared opener.
+    await page.locator('#full [data-pile="exile"]').click();
     expect(await page.evaluate(() => (window as unknown as { __pile: { current: { zone: string; seat: number } | null } }).__pile.current)).toMatchObject({ zone: 'exile', seat: 0 });
     expect(await page.getByRole('dialog').count()).toBe(1);
     await page.keyboard.press('Escape');
@@ -139,7 +135,7 @@ describe('ZonePiles: library, exile and graveyard are one vertical stack', () =>
     await page.close();
   });
 
-  it('an empty zone keeps its slot as an opaque outline, so the stack never reflows as cards arrive', async () => {
+  it('an empty zone keeps its slot as an opaque outline, so the column never reflows as cards arrive', async () => {
     const page = await browser.newPage({ viewport: { width: 800, height: 800 } });
     await page.goto(`${url}src/components/ZonePiles.geometry.html`);
     await page.locator('#empty [data-zone-piles]').waitFor();
