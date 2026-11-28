@@ -32,6 +32,11 @@
 #               evidence --pools pod-<pool> copies into dirac/support/evidence, and its
 #               evidence-games row carries the clean pod games; a pod run writes no coverage,
 #               so it names no card's plays
+#   POD_POOL_ROOT a directory of pool trees outside the repository, one <set>/ each (decks/ and pool.tsv,
+#               dirac/oracle/pools/decks.py ... --four-seat --label decksample <tree>): a run pod-<set>
+#               whose $POD_POOL_ROOT/<set>/pool.tsv exists plays -kernel fdn -set <set> -decks <tree>/decks
+#               -pool <tree>/pool.tsv -seats 4 with the pod flags above (the deck sample's dsv1-<bracket>
+#               sets, whose decks are never committed); unset, every run's command line is unchanged
 #
 # POOLS, SURFACES and MULLIGANS narrow a run, and only the named runs' files change.
 # PLAY_REFUSED=1 plays the refused cards too; GATE_SLICE=1 plays a deck pool's supported cards
@@ -67,6 +72,11 @@ for pool in $pools; do
 	fx-*) what=(-synth "std-${pool#fx-}" -focus "$top/dirac/support/focus/$pool.txt") ;;
 	pod-*)
 		what=(-kernel "${pool#pod-}" -seats 4 -pods "${PODS:-1500}")
+		# a pool tree outside the repository (the deck sample's brackets): its own set, decks and pool.tsv
+		if [ -n "${POD_POOL_ROOT:-}" ] && [ -e "$POD_POOL_ROOT/${pool#pod-}/pool.tsv" ]; then
+			what=(-kernel fdn -set "${pool#pod-}" -decks "$POD_POOL_ROOT/${pool#pod-}/decks"
+				-pool "$POD_POOL_ROOT/${pool#pod-}/pool.tsv" -seats 4 -pods "${PODS:-1500}")
+		fi
 		# CMD_MINI=0 plays the full decks: kfuzz refuses an explicit -cmd-mini 0
 		[ "${CMD_MINI:-60}" = 0 ] || what+=(-cmd-mini "${CMD_MINI:-60}")
 		[ -z "${POD_POLICY:-}" ] || what+=(-policy "$POD_POLICY")
