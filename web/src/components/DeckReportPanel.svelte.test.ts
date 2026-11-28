@@ -51,4 +51,15 @@ describe('DeckReportPanel', () => {
     });
     expect(html).toContain('dirac: cannot play 1 cards: Leyline of the Hidden');
   });
+
+  it('shows the reason dirac refuses the whole deck when it names no card', () => {
+    const { html } = render(DeckReportPanel, {
+      props: { report: { ...report, dirac: { engine: 'dirac', set: 'a202511', playable: false, unsupported: [], problems: ['deck is too large'] } }, substitute: false },
+    });
+    // The fixture's own problems never carry this string, so it can only come from the dirac verdict.
+    expect(report.problems).not.toContain('deck is too large');
+    expect(html).toContain('dirac: cannot play this deck');
+    expect(html).toMatch(/data-testid="deck-report-dirac-problem">deck is too large</);
+    expect(html).not.toContain('cannot play 0 cards');
+  });
 });
