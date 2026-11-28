@@ -13,16 +13,17 @@ import (
 // TestRootEvalUnsetMatchesBase pins the search without a RootEval: the
 // digests were recorded on the base commit before Searcher.RootEval
 // existed (re-pinned once when the per-decision search seed came to fold
-// decisions answered: a declaration's picks count as one, Decision.Ordinal),
-// so any change that leaks into the unset path fails here.
+// decisions answered: a declaration's picks count as one, Decision.Ordinal,
+// and again when the open-list world deal came to draw gorge's redeal stream,
+// redeal_order.go), so any change that leaks into the unset path fails here.
 func TestRootEvalUnsetMatchesBase(t *testing.T) {
 	for _, tc := range []struct {
 		name string
 		o    Options
 		want uint64
 	}{
-		{"plain", rootnetBaseOpts(false), 0xf447d564de3d3c7f},
-		{"cached", rootnetBaseOpts(true), 0x4efbf8850314d7f7},
+		{"plain", rootnetBaseOpts(false), 0x148387b43835880a},
+		{"cached", rootnetBaseOpts(true), 0xeebde03a18e3920f},
 	} {
 		h := fnv.New64a()
 		var buf [8]byte

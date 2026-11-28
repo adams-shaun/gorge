@@ -165,6 +165,9 @@ type world struct {
 	plies  int // every submit since the root
 	capped bool
 	react  reactTrack // InstWinReact: the world's turn tracker (the seat's)
+	// floatPass[p] is 1 + the turn in which seat p passed a floated point
+	// (GorgeVocab, gorgevocab.go), 0 none
+	floatPass [dirac.MaxSeats]int
 }
 
 func (w *world) copyFrom(src *world) {
@@ -172,6 +175,7 @@ func (w *world) copyFrom(src *world) {
 	w.d = src.d
 	w.steps, w.plies, w.capped = src.steps, src.plies, src.capped
 	w.react = src.react
+	w.floatPass = src.floatPass
 }
 
 // Searcher holds one search's preallocated tree, worlds and scratch.
@@ -227,13 +231,18 @@ type Searcher struct {
 	logits  [dirac.MaxOptions]float32
 	botPick [dirac.MaxOptions]bool
 
-	pathN   [maxDepth]int32
-	pathE   [maxDepth]int32
-	marks   [maxMarks]int32
-	pool    [2 * dirac.MaxDeck]dirac.CardID
-	seenC   [2 * dirac.MaxDeck]dirac.CardID
-	cache   nodeCache
-	cacheOn bool
+	pathN [maxDepth]int32
+	pathE [maxDepth]int32
+	marks [maxMarks]int32
+	pool  [2 * dirac.MaxDeck]dirac.CardID
+	// nameRank and byRank order rankTab's cards by name (redeal_order.go
+	// byName)
+	nameRank []uint32
+	byRank   []dirac.CardID
+	rankTab  *dirac.Table
+	seenC    [2 * dirac.MaxDeck]dirac.CardID
+	cache    nodeCache
+	cacheOn  bool
 	// hint is the node the next successfully built point belongs to, or -1
 	// for none (root, world root, expansion, node-cache walk): buildPoint's
 	// LazyPriors skip reads it.
@@ -461,13 +470,7 @@ func (sr *Searcher) Search(root *dirac.State, seatSeed uint64) *Result {
 	sr.seed = DecisionSeed(seatSeed, uint64(sr.root.SeqNo()))
 	sr.envSeed = splitmix(sr.seed ^ 0x656e762d73656564)
 	sr.ik.wseed = sr.seed
-	n := sr.root.NumObjs()
-	for o := 0; o < n; o++ {
-		sr.seen[o] = !sr.root.Hidden(dirac.Obj(o), sr.seat)
-	}
-	// objects a simulation creates (tokens) are not the root's: clear what
-	// an earlier, larger root left past n, or their keys name stale objects
-	clear(sr.seen[n:])
+	sr.markSeen(d) // gorgevocab.go
 	if sr.Opts.InfoSeed {
 		sr.ik.wseed = sr.infoSeed(seatSeed) // instkeys.go
 	}
@@ -734,6 +737,7 @@ func (sr *Searcher) runTree(sims, wi int, fixed bool) {
 func (sr *Searcher) newWorld(w *world, sim, wi int, fixed bool) {
 	w.s.CopyFrom(&sr.root)
 	w.steps, w.plies, w.capped = 0, 0, false
+	w.floatPass = [dirac.MaxSeats]int{}
 	var a, b uint64
 	if fixed {
 		a, b = redealSeed(sr.ik.wseed, wi)
@@ -779,21 +783,30 @@ func sameDecision(a, b *dirac.Decision) bool {
 }
 
 // redeal deals the unseen cards of world s (azmcts RedealSource.World ->
-// searchprobe Redealer.Deal): per seat in order, the searching seat's
-// library order, the opponent's hand and library (from a closed-list draw
-// under ClosedList); the world's chance is re-seeded with b.
+// searchprobe Redealer.Deal): per seat in order, skipping a seat that has
+// left the game, the searching seat's library order, the opponent's hand
+// and library (from a closed-list draw under ClosedList); the open-list deal
+// draws gorge's stream (redeal_order.go). The world's chance is re-seeded
+// with b.
 func (sr *Searcher) redeal(s *dirac.State, a, b uint64) {
 	r := dirac.NewRand(a, b)
 	for p := uint8(0); p < s.NumSeats(); p++ {
-		if p == sr.seat || sr.Opts.Clairvoyant {
-			// the seat's own library; under Clairvoyant the opponent's
-			// real hand stays and its real library is re-shuffled
+		if s.FeatLost(p) {
+			continue
+		}
+		if sr.Opts.Clairvoyant {
+			// the opponent's real hand stays and its real library is
+			// re-shuffled
 			s.RedealOwnLibrary(p, &r)
 			continue
 		}
 		// a hand revealed to the searching seat (its choice from it is
 		// pending) is kept; only the library is dealt
 		revealed := s.HandRevealed(p, sr.seat)
+		if p == sr.seat || (revealed && sr.bel == nil && !sr.closedList()) {
+			sr.dealLibrary(s, p, &r)
+			continue
+		}
 		n := s.HandSize(p) + s.LibrarySize(p)
 		if revealed {
 			n = s.LibrarySize(p)
@@ -802,28 +815,24 @@ func (sr *Searcher) redeal(s *dirac.State, a, b uint64) {
 			sr.beliefRedeal(s, p, sr.seat, &r, n, revealed) // beliefnet.go
 			continue
 		}
-		pool := sr.pool[:n]
-		if sr.Opts.ClosedList && sr.Belief != nil {
-			ns := s.SeenCards(p, sr.seat, sr.seenC[:])
-			seen := sr.seenC[:ns]
-			for i := 1; i < ns; i++ {
-				for j := i; j > 0 && seen[j] < seen[j-1]; j-- {
-					seen[j], seen[j-1] = seen[j-1], seen[j]
-				}
-			}
-			var mask uint8
-			for _, c := range seen {
-				mask |= CardColours(s.Table(), c)
-			}
-			sr.Belief.deal(&r, seen, mask, n, pool)
-			sr.St.MarkedDealt += sr.Belief.marked(pool)
-		} else if revealed {
-			h := s.HandSize(p)
-			m := s.HiddenCards(p, sr.pool[:h+n])
-			copy(pool, sr.pool[h:m])
-		} else {
-			s.HiddenCards(p, pool)
+		if !sr.closedList() {
+			sr.dealOpen(s, p, &r)
+			continue
 		}
+		pool := sr.pool[:n]
+		ns := s.SeenCards(p, sr.seat, sr.seenC[:])
+		seen := sr.seenC[:ns]
+		for i := 1; i < ns; i++ {
+			for j := i; j > 0 && seen[j] < seen[j-1]; j-- {
+				seen[j], seen[j-1] = seen[j-1], seen[j]
+			}
+		}
+		var mask uint8
+		for _, c := range seen {
+			mask |= CardColours(s.Table(), c)
+		}
+		sr.Belief.deal(&r, seen, mask, n, pool)
+		sr.St.MarkedDealt += sr.Belief.marked(pool)
 		if revealed {
 			r.ShuffleCards(pool)
 			s.DealLibrary(p, pool)
@@ -833,6 +842,10 @@ func (sr *Searcher) redeal(s *dirac.State, a, b uint64) {
 	}
 	s.ReseedChance(b, b^0x9e3779b97f4a7c15)
 }
+
+// closedList reports whether opponents' cards are drawn from the closed-list
+// belief.
+func (sr *Searcher) closedList() bool { return sr.Opts.ClosedList && sr.Belief != nil }
 
 // leaf evaluates w for the searching seat (azmcts engineEnv.Leaf).
 func (sr *Searcher) leaf(w *world) (v float64, terminal bool) {
@@ -882,6 +895,7 @@ func (sr *Searcher) play(w *world, pt *point, idx int, next *point) (ok, undone 
 	}
 	u0 := w.s.Undos()
 	k0, p0 := w.d.Kind, w.d.Player // the decision pt answers
+	w.passFloated(pt, idx)         // gorgevocab.go
 	for j := pt.off[idx]; j < pt.off[idx+1]; j++ {
 		a := dirac.Action(pt.acts[j])
 		if j > pt.off[idx] && !Offered(&w.s, a, k0, p0, &sr.td) {
@@ -920,6 +934,7 @@ func (sr *Searcher) advance(w *world, next *point) bool {
 			return true
 		}
 		bot := sr.endFireBot(&w.s, &w.d, sr.instBot(&w.s, &w.d, sr.pickBot(&w.s, &w.d)))
+		bot = sr.spentBot(w, bot) // gorgevocab.go
 		if abNow && sr.landAbNow(&w.s, &w.d, &bot) {
 			// the land ability is played at once, unsearched (landsearch.go)
 		} else if sr.tmWalk {

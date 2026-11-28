@@ -78,13 +78,20 @@
 //     kinds' set candidates (modes / choose / multitarget sets) are one
 //     option per candidate at each pick; trigger order, mulligan and the
 //     dirac's arrange picks are bot-answered.
-//   - Priority candidate order: gorge sorts non-payment plays by their
-//     actions' JSON; dirac keeps option order (casts in hand order,
-//     then activations). Dirac's autopay offers every affordable cast,
-//     so its vocabulary is gorge's payment casts plus X spells.
+//   - Priority candidate order: gorge lists its payment casts in its legal
+//     walk's order and sorts the other plays by their actions' JSON; dirac
+//     keeps its decision's option order. Dirac's autopay offers every
+//     affordable cast, so its vocabulary is gorge's payment casts plus X
+//     spells. Options.GorgeVocab (the search mirror's, gorgevocab.go)
+//     drops those X casts and lists casts, and picks among hand cards, in
+//     gorge's order; the JSON order stays unmirrored.
 //   - Keys of objects the seat did not see at the root use the card, not
 //     gorge's observer-local introduction-order reference (NameKeys
-//     semantics for the seat too).
+//     semantics for the seat too). Under GorgeVocab the objects keyed by
+//     index are only those the root decision names, and a walk's candidates
+//     sharing a key keep the first, as azmcts does with NameKeys on (the
+//     search mirror's setting); with it off (azmcts's default) gorge's
+//     reference names a different card in each re-dealt world.
 //   - Redeal: the seat's knowledge is its hand plus public zones; gorge's
 //     KnownCardTracker facts (cards seen going into a library, scry tops,
 //     revealed cards) and the deal's probe verification are not modelled.
@@ -104,9 +111,13 @@
 //     declaration's subset score.
 //   - Seeds: the per-decision seed input matches (DecisionSeed folds
 //     SeqNo, which is gorge's Decision.Ordinal at every decision both
-//     engines pose; the oracle's lockstep census holds it). The streams
-//     drawn from it do not: gorge's redealer (bots/searchprobe redeal.go)
-//     and the redeal here differ, and gorge seeds a world's chance from its
-//     own stream (engine/rules chance.go) where dirac reseeds it
-//     (ReseedChance).
+//     engines pose; the oracle's lockstep census holds it), and so does
+//     the open-list deal drawn from it: both shuffle from name order
+//     (redeal_order.go, gorge's redealPlayer), and a world's chance is
+//     PCG(b, b^golden) on both (ReseedChance, gorge's
+//     CloneHypotheticalInto). The deals part where gorge pins a card and
+//     dirac shuffles it: one the seat knows from its KnownCardTracker (see
+//     Redeal above), or a commander in a hidden zone (an opponent's hand,
+//     any library), which searchprobe's NewRedealer pins without the
+//     tracker.
 package search

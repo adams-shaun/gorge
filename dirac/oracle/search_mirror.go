@@ -31,13 +31,15 @@ import (
 // options, the worlds and the candidates of that search are the production
 // seat's, read through its search tap. Each difference is recorded, in game
 // order, under a class: the candidate lists (mapped to canonical actions), the
-// hidden zones of the two root worlds, the chosen candidate and the visits per
-// candidate. The harness stops at none of those: the caller decides which
-// classes it tolerates. Two searches that ran on different per-decision seeds,
-// or spent different visit totals, are no class: they fail the run.
+// hidden zones of the two root worlds and of every simulation's world, the
+// chosen candidate and the visits per candidate. The harness stops at none of
+// those: the caller decides which classes it tolerates. Two searches that ran
+// on different per-decision seeds, or spent different visit totals, are no
+// class: they fail the run.
 
-// searchMirrorSims is the simulation budget the mirror is measured at.
-const searchMirrorSims = 8
+// SearchMirrorSims is the simulation budget the mirror is measured at: the
+// simulation worlds each compared decision deals.
+const SearchMirrorSims = 8
 
 // searchMirrorWideLimit is the candidate limit two full, differing lists are
 // enumerated again at: the most candidates a kernel point holds.
@@ -61,6 +63,14 @@ const (
 	// MirrorRootWorld: the two root worlds hold the same cards, dealt to
 	// different places.
 	MirrorRootWorld = "root-world"
+	// MirrorSimWorld: a simulation's world (gorge's RedealSource world k,
+	// the kernel's RootWorld k) holds different hidden cards, or different
+	// cards in a different place, on the two engines.
+	MirrorSimWorld = "sim-world"
+	// MirrorSimPinned: a simulation's world differs at a decision where
+	// gorge's redeal holds a hidden card in place that the kernel shuffles
+	// (redealPins).
+	MirrorSimPinned = "sim-world-pinned"
 	// MirrorChoice and MirrorVisits: equal candidate lists, a different chosen
 	// candidate or different visits on a candidate.
 	MirrorChoice = "choice"
@@ -121,6 +131,9 @@ type SearchMirrorResult struct {
 	// compared among them; Refused honest roots or redeals the gorge source
 	// refused.
 	Compared, Worlds, Refused int
+	// SimWorlds counts the simulation worlds compared, over all compared
+	// decisions.
+	SimWorlds int
 	// Equal counts the compared decisions whose candidate lists are equal, and
 	// Agreed those among them with equal visits on every candidate.
 	Equal, Agreed int
@@ -153,7 +166,7 @@ func SearchMirrorPod(m *Matchup, tbl *kop.Table, set cardset.Set, seed uint64, s
 	res := Lockstep(m, seed, k, pol, rc)
 	out := SearchMirrorResult{
 		Res: res, Mismatches: pol.mismatches,
-		Compared: pol.compared, Worlds: pol.worlds, Refused: pol.refused, Kinds: pol.kinds,
+		Compared: pol.compared, Worlds: pol.worlds, SimWorlds: pol.simWorlds, Refused: pol.refused, Kinds: pol.kinds,
 		Equal: pol.equal, Agreed: pol.agreed,
 	}
 	if pol.broken != nil {
@@ -182,6 +195,7 @@ type searchMirrorPol struct {
 	queue      []Canon
 	compared   int
 	worlds     int
+	simWorlds  int
 	kinds      []string
 	refused    int
 	equal      int
@@ -200,11 +214,16 @@ func newSearchMirrorPol(k *realSide, set cardset.Set, seatSeeds [MaxSeats]uint64
 	}
 	p.seatCfg = azmcts.DefaultSeatConfig()
 	p.seatCfg.World = azmcts.WorldRedeal
-	p.seatCfg.Search.Sims = searchMirrorSims
+	p.seatCfg.Search.Sims = SearchMirrorSims
 	p.seatCfg.Search.Kinds = azmcts.FullKinds()
 	p.seatCfg.Search.AutoPayment = true
 	p.seatCfg.Search.OpponentNodes = true
 	p.seatCfg.Search.OpponentMirror = true
+	// The kernel keys a walk's objects as NameKeys does (dirac/search
+	// doc.go); without it gorge keys them by observer-local reference, which
+	// names a different card in each re-dealt world, so one tree edge plays
+	// a different cast from one simulation to the next.
+	p.seatCfg.Search.NameKeys = true
 	for i := 0; i < int(k.n); i++ {
 		s, err := azmcts.NewSeat(seatSeeds[i], nil, p.seatCfg)
 		if err != nil {
@@ -306,7 +325,7 @@ func (p *searchMirrorPol) ask(c *PickCtx, gd *decision.Decision) {
 	p.compared++
 	p.kinds = append(p.kinds, string(gd.Kind))
 	p.holdSearches(c, gd, &run, kres)
-	p.compareWorlds(c, gd, run.zones)
+	p.compareWorlds(c, gd, &run)
 	p.compareResults(c, gd, &run, kres)
 }
 
@@ -339,12 +358,14 @@ func (p *searchMirrorPol) holdSearches(c *PickCtx, gd *decision.Decision, run *g
 }
 
 // compareWorlds holds the hidden zones gorge's honest root was dealt (root)
-// against the first world the kernel's search deals for the same decision.
+// against the first world the kernel's search deals for the same decision,
+// then each simulation's world of the two searches (run.sims) against each
+// other, recording the first that differs.
 // The true zones of the two engines are compared first: if they read
 // differently, the extraction or the lockstep is wrong and a world difference
 // would say nothing.
-func (p *searchMirrorPol) compareWorlds(c *PickCtx, gd *decision.Decision, root mirrorZones) {
-	n := int(p.k.n)
+func (p *searchMirrorPol) compareWorlds(c *PickCtx, gd *decision.Decision, run *gorgeRun) {
+	root, n := run.zones, int(p.k.n)
 	truth, ktruth := gorgeZones(c.G.E, n), p.kernelZones(&p.k.s)
 	if d := truth.diff(&ktruth, n); d != "" {
 		p.record(c, gd, MirrorTruth, "", nil, nil, d)
@@ -357,6 +378,20 @@ func (p *searchMirrorPol) compareWorlds(c *PickCtx, gd *decision.Decision, root 
 		p.record(c, gd, MirrorRootPool, "", nil, nil, d)
 	} else if d := root.diff(&kworld, n); d != "" {
 		p.record(c, gd, MirrorRootWorld, "", nil, nil, d)
+	}
+	class := MirrorSimWorld
+	if run.pinned {
+		class = MirrorSimPinned
+	}
+	differs := false
+	for sim := range run.sims {
+		p.ksrch[int(gd.Player)].RootWorld(&p.world, sim)
+		kw := p.kernelZones(&p.world)
+		p.simWorlds++
+		if d := run.sims[sim].diff(&kw, n); d != "" && !differs {
+			differs = true
+			p.record(c, gd, class, "", nil, nil, fmt.Sprintf("simulation %d: %s", sim, d))
+		}
 	}
 }
 
@@ -551,7 +586,7 @@ func (p *searchMirrorPol) ksearcher(seat int) *search.Searcher {
 
 func (p *searchMirrorPol) newKSearcher(limit int) *search.Searcher {
 	o := search.DefaultOptions()
-	o.Sims = searchMirrorSims
+	o.Sims = SearchMirrorSims
 	o.Limit = limit
 	o.Kinds = search.FullKinds()
 	o.OpponentNodes, o.OpponentMirror = true, true
@@ -575,6 +610,11 @@ type gorgeRun struct {
 	opts  azmcts.Options
 	res   azmcts.Result
 	zones mirrorZones
+	// sims is the hidden zones of each simulation's world, in simulation
+	// order, as the seat's redeal source deals them; pinned reports that the
+	// source can hold a card in place in them (redealPins).
+	sims   []mirrorZones
+	pinned bool
 }
 
 // gorgeSearch has the seat answer gd as the bench driver does:
@@ -606,7 +646,39 @@ func (p *searchMirrorPol) gorgeSearch(c *PickCtx, gd *decision.Decision) (gorgeR
 	if searches != 1 || run.res.Stats.RedealRefused != 0 {
 		return run, fmt.Errorf("DecideSearch ran %d searches, redeal refused %d", searches, run.res.Stats.RedealRefused)
 	}
+	if err := p.gorgeSimWorlds(setup, f, root, &run); err != nil {
+		return run, err
+	}
 	return run, nil
+}
+
+// gorgeSimWorlds deals into run the worlds of every simulation its search
+// drew from, from the inputs the seat's redeal source read (azmcts
+// Seat.redealSource): the feed's History, known-card projection and
+// collector over the honest root, under the search's seed.
+func (p *searchMirrorPol) gorgeSimWorlds(setup searchprobe.PublicGame, f *searchseat.Feed, root *rules.Engine, run *gorgeRun) error {
+	known, err := f.Known()
+	if err != nil {
+		return err
+	}
+	run.pinned = redealPins(root.G, known, run.root.Decision.Player)
+	in := azmcts.RedealInput{
+		Setup: setup, History: f.History(), Known: known,
+		Base: searchprobe.RedealBase{Engine: root, Observer: f.Collector()},
+	}
+	src, err := azmcts.NewRedeal(in, run.root.Observer, run.opts.Seed, p.seatCfg.Worlds)
+	if err != nil {
+		return err
+	}
+	run.sims = make([]mirrorZones, run.opts.Sims)
+	for sim := range run.sims {
+		w, err := src.World(sim)
+		if err != nil {
+			return err
+		}
+		run.sims[sim] = gorgeZones(w.Engine, int(p.k.n))
+	}
+	return nil
 }
 
 // gorgeCands maps res.Candidates to canonical action sets, in candidate
