@@ -670,7 +670,11 @@ func (s *State) restrViewW(k *prep, p uint8, sl Slot, own *pcard, d *payDesc) (v
 	// a card may hold several restricted abilities (Steelswarm Operator):
 	// the first whose half admits the payment is the source's unit. A
 	// widened record the payment may not spend still ranks as the source it
-	// is (dmask), so it is remembered when no record admits.
+	// is (dmask), so it is remembered when no record admits -- unless the
+	// record is a fee ability: that ability is deferred from gorge's census
+	// (PaymentPlanTapOnlyCost), so planalts never counts its colours in
+	// Alt.Flex/Alt.Colours, and the source ranks as its census unit alone
+	// (Great Hall of the Citadel's {1}, {T} beside its {T}: Add {C}).
 	for i := range g.rs.recs {
 		rec := &g.rs.recs[i]
 		if rec.card != c {
@@ -703,8 +707,8 @@ func (s *State) restrViewW(k *prep, p uint8, sl Slot, own *pcard, d *payDesc) (v
 				continue
 			}
 			if !s.restrSrcAdmits(k, p, sl, a, d) {
-				if dmask == 0 {
-					dmask = srcMask(&g.rs.views[rec.view])
+				if v := &g.rs.views[rec.view]; (v.restrFee == 0 && v.restrFeeCol == 0) && dmask == 0 {
+					dmask = srcMask(v)
 				}
 				continue
 			}
