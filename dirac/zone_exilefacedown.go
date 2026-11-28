@@ -15,7 +15,12 @@ import "github.com/adams-shaun/gorge/dirac/kop"
 //
 // It rides the exiled-with link pool (zone_exiledwith.go) as two flag bits of
 // the osExw record (zone_objsets.go): exwFace (the card is exiled face down)
-// and exwLook1 (the looker is player 1). No State byte. Readers that gorge
+// and exwLook1 (the looker is player 1). No State byte. exwLook1 records seats
+// 0 and 1 only, and nothing reads it: no decision and no projection asks who
+// the looker is (the projection reads exwFace alone, faceDownExiled; the may
+// play is the MayPlay record's own player), and exwLeaveExile (zone_exiledwith.go) only clears it. A
+// four-seat looker at seat 2 or 3 (a library search into exile face down,
+// zone_exilefacedownmove.go) is therefore exact without a wider record. Readers that gorge
 // makes skip a face-down
 // object (hasXCost, faceUp, the exile ability walk) are not reached by this
 // pool: the kernel lowers no ActivationZone$ Exile ability and no CMC-partial
@@ -23,7 +28,7 @@ import "github.com/adams-shaun/gorge/dirac/kop"
 
 const (
 	exwFace  uint8 = 1 << 6 // the card is exiled face down (a Dig's ExileFaceDown$ WithMayLook$)
-	exwLook1 uint8 = 1 << 7 // its looker is player 1 (else player 0)
+	exwLook1 uint8 = 1 << 7 // its looker is player 1 (else player 0, or seat 2 or 3); read by nothing
 )
 
 // DebugExileFaceUp is the mutation hook (TestExilefdMutation): the Dig's
@@ -77,21 +82,6 @@ func (s *State) faceDownExiled(o Obj) bool {
 		}
 	}
 	return false
-}
-
-// FaceDownLooker is the player who may look at the face-down exiled card o
-// (gorge MayLookPlayer), or 255 when o is not exiled face down.
-func (s *State) FaceDownLooker(o Obj) uint8 {
-	r := s.cold.objSets
-	for i := range r {
-		if r[i].kind == 0 {
-			break
-		}
-		if rec := &r[i]; rec.o == o && rec.osKind() == osExw && rec.kind&exwFace != 0 {
-			return rec.kind >> 7 & 1
-		}
-	}
-	return 255
 }
 
 // prepExileFD sets anyFaceExile: some program is a Dig with DigFaceDown, or

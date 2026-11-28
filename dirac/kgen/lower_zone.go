@@ -521,7 +521,13 @@ func (lc *lowerCtx) changeZoneMove(ps *params) error {
 				return err
 			}
 			lc.eachSearchLoop(obj) // lower_eachsearch.go
+
+			fd, err := lc.searchFaceDown(ps, dest) // lower_exilefacedownmove.go
+			if err != nil {
+				return err
+			}
 			lc.emit(lInstr{Op: "Search", Obj: obj, A: n, F: f, C: dest, CS: strings.Join(flags, "|"), Obj2: attachTo})
+			lc.faceDownAfter(fd)
 			if clear != nil {
 				lc.emit(*clear)
 			}
@@ -5946,6 +5952,7 @@ func (lc *lowerCtx) partitionMayPlay(ps *params, ss []cards.Static) (bool, error
 		}
 		lc.blind = nil
 	}
+	lc.fdSeenLook(may) // lower_exilefacedownmove.go
 	if owner {
 		flags = kop.MayPlayOwner
 	}
