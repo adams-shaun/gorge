@@ -61,8 +61,11 @@ Bot and policy work starts at [`docs/site/bots/`](docs/site/bots/index.md).
 - **No cgo, no third-party deps** in the card pipeline and rules core.
 - **A card dirac supports plays identically to gorge, decision by decision.** gorge
   leads. A gorge change that alters behaviour on a supported card fixes dirac in the
-  same change, or makes kgen refuse the card by name (`kgen -refuse`). There is no
-  list of tolerated divergences; capacity stalls are declared limits and always
+  same change, or makes kgen refuse the card by name (`kgen -refuse`). A gorge fix
+  that states its ground in a commit message (`Rule: CR <number>` or
+  `Oracle: <forge|xmage|ruling> <reference>`) is never reverted because dirac
+  diverges from it: dirac refuses the diverging cards by name until it follows. There
+  is no list of tolerated divergences; capacity stalls are declared limits and always
   counted. `scripts/dirac-gate.sh` holds this.
 - **`dirac.State` holds no references** beyond its views of one pointer-free buffer
   and its fork pool, and the transition loop allocates nothing
