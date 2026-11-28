@@ -656,7 +656,7 @@ func (b *board) cardWorth(o dirac.Obj) int32 {
 // the X ask, can't raise above 0. It would die at once (CR 704.5f), and from the
 // graveyard the bot would repeat the cast forever.
 func (b *board) diesAtZeroX(c *cand, cf *cardF, pool int32) bool {
-	if cf.f == nil || c.mode == 0 && !c.offHand || !cf.f.Creature || !cf.f.NoToughness || !cf.f.HasX {
+	if cf.f == nil || c.mode == 0 && (!c.offHand || cf.inCmd) || !cf.f.Creature || !cf.f.NoToughness || !cf.f.HasX {
 		return false
 	}
 	return pool < int32(cf.f.CMC)+int32(cf.f.PerX)
@@ -712,7 +712,13 @@ func (bt *Bot) chooseCast(me uint8, cs []cand) int {
 			}
 			pool = producible
 		}
-		if res > 0 && pool-cost >= res {
+		if cf.inCmd {
+			// the recast has priced itself out (botpolicy CR1); a
+			// command-zone cast is never held for the reserve's sake
+			if s -= commandTax(cf.casts, cf.cmc); s < 0 {
+				continue
+			}
+		} else if res > 0 && pool-cost >= res {
 			s += res * wReserve
 		}
 		if Debugf != nil {
@@ -1055,7 +1061,7 @@ func (bt *Bot) potential(c *cardF) bool {
 
 // poolPaysCard is tap.go's poolPays.
 func (b *board) poolPaysCard(c *cardF) bool {
-	if b.poolTotal() < c.cmc {
+	if b.poolTotal() < c.castCost() {
 		return false
 	}
 	for k := 0; k < 5; k++ {
@@ -1145,7 +1151,7 @@ func (bt *Bot) castableNowCard(me uint8, c *cardF) bool {
 	if c.counter && !b.foreignSpell(me) {
 		return false
 	}
-	if c.cmc > b.producible() && !b.indeterminateUntapped() {
+	if c.castCost() > b.producible() && !b.indeterminateUntapped() {
 		return false
 	}
 	return true

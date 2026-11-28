@@ -30,11 +30,18 @@ const searchMirrorPods = 24
 // search change moves them), and a pass in which none shows is only logged:
 // deleting such a row is the change that closes its cause, proved by that
 // class failing no pod over a wider range.
+//
+// "choice" and "visits" have no row: two searches with equal candidate lists
+// must give every candidate the same visits and pick the same one. That holds
+// on these pods only. Pods 24 to 119 still part so at a few decisions (two
+// activations, for one, which gorge orders by their actions' encoding and the
+// kernel does not), so a change that moves a gated pod onto one fails here.
 var searchMirrorKnown = map[string]searchMirrorClass{
-	// The root worlds, and the picks over equal candidate lists.
-	"root-world": {structural: true, cause: "the two redealers draw different streams over the same hidden cards; the kernel deals no honest root"},
-	"choice":     {cause: "equal candidate lists, a different pick; the searches walk different worlds (root-world)"},
-	"visits":     {cause: "equal candidate lists, different visits; the same, and candidate order is not held equal"},
+	// The root worlds.
+	"root-world": {structural: true, cause: "gorge searches from an honest root (its own redeal under RootSeed); the kernel deals no honest root, so its world 0 is not that root"},
+	// Every simulation's world is equal where gorge pins no card (sim-world
+	// is not listed).
+	"sim-world-pinned": {cause: "gorge's redeal holds a known card or a hidden commander in place; the kernel shuffles it (dirac/search/doc.go)"},
 	// The candidate enumerators.
 	"candidates/limit-cut":            {cause: "outside target decisions over players and permanents (dirac/search/gorgevocab.go), the engines order candidates differently, so the candidate limit keeps different ones"},
 	"candidates/multi-select":         {cause: "gorge searches sets of options where the kernel poses the pick one option at a time (dirac/search/doc.go)"},
@@ -43,14 +50,6 @@ var searchMirrorKnown = map[string]searchMirrorClass{
 	// The decision counters.
 	"ordinal": {cause: "gorge answers decisions beneath the canonical surface that SeqNo never counts (OrdinalCheck holds the gap to those)"},
 }
-
-// searchMirrorVisitFloor is the least percentage, over all pods together, of
-// the compared decisions with equal candidate lists that must also agree in
-// visits on every candidate, so the tolerated "visits" class cannot grow to
-// swallow the comparison. 155 of 190 agreed when it was set; the floor holds
-// with all of any one pod's agreement lost (at worst 138 of 190), so it does
-// not rest on one pod's game.
-const searchMirrorVisitFloor = 70
 
 // searchMirrorExactPods are the pods whose target, attackers and priority
 // candidate lists must be equal at the seats' candidate limit: no
@@ -76,11 +75,12 @@ type searchMirrorClass struct {
 // leaf, seat seeds 11, 22, 33 and 44. It fails at the first compared decision
 // whose two searches ran on different per-decision seeds or spent different
 // visit totals. It compares the candidate lists, the root worlds' hidden
-// zones, the chosen candidate and the visits per candidate, and fails at the
-// first difference searchMirrorKnown does not name, on any candidate difference
-// searchMirrorExactPods holds out, when a structural row shows nowhere, and when visits agree at fewer decisions than
-// searchMirrorVisitFloor. The searches do not mirror yet: the table is what is
-// left.
+// zones, every simulation's world, the chosen candidate and the visits per
+// candidate, and fails at the first difference searchMirrorKnown does not name
+// (a choice or a visit count among them), on any candidate difference
+// searchMirrorExactPods holds out, when a structural row shows nowhere, and
+// when no equal candidate list was compared. The searches do not mirror yet:
+// the table is what is left.
 func TestSearchMirrorsAzmctsFourSeat(t *testing.T) {
 	cardsDir, err := cardset.CorpusDir()
 	if err != nil {
@@ -119,7 +119,7 @@ func TestSearchMirrorsAzmctsFourSeat(t *testing.T) {
 	}
 
 	seen := map[string]int{}
-	compared, worlds := 0, 0
+	compared, worlds, simWorlds := 0, 0, 0
 	equal, agreed := 0, 0
 	for pod := range searchMirrorPods {
 		p := oracle.PodAt(decks, pod, 1, 4)
@@ -149,6 +149,7 @@ func TestSearchMirrorsAzmctsFourSeat(t *testing.T) {
 		}
 		compared += res.Compared
 		worlds += res.Worlds
+		simWorlds += res.SimWorlds
 		equal += res.Equal
 		agreed += res.Agreed
 		if slices.Contains(searchMirrorExactPods, pod) && res.Compared == 0 {
@@ -173,9 +174,12 @@ func TestSearchMirrorsAzmctsFourSeat(t *testing.T) {
 	if worlds != compared {
 		t.Fatalf("%d root worlds compared at %d searched decisions", worlds, compared)
 	}
-	t.Logf("visits agree at %d of %d equal candidate lists (floor %d%%)", agreed, equal, searchMirrorVisitFloor)
-	if equal == 0 || agreed*100 < equal*searchMirrorVisitFloor {
-		t.Errorf("visits agree at %d of %d equal candidate lists, under the %d%% floor", agreed, equal, searchMirrorVisitFloor)
+	if want := compared * oracle.SearchMirrorSims; simWorlds != want {
+		t.Fatalf("%d simulation worlds compared at %d searched decisions, want %d", simWorlds, compared, want)
+	}
+	t.Logf("visits agree at %d of %d equal candidate lists", agreed, equal)
+	if equal == 0 || agreed != equal {
+		t.Errorf("visits agree at %d of %d equal candidate lists, want every one of at least one", agreed, equal)
 	}
 	for _, class := range slices.Sorted(maps.Keys(searchMirrorKnown)) {
 		k := searchMirrorKnown[class]

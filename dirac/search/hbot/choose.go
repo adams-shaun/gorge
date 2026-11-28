@@ -184,6 +184,8 @@ func (b *board) discardWorth(o dirac.Obj) int32 {
 func (bt *Bot) choose(s *dirac.State, d *dirac.Decision) int {
 	b := &bt.b
 	switch d.Sub {
+	case dirac.ChCommanderZone:
+		return bt.commanderZone(s, d)
 	case dirac.ChArrange, dirac.ChScry, dirac.ChSurveil:
 		// KArrange has no arm: the empty answer (every card to the
 		// bottom / the graveyard)

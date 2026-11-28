@@ -468,10 +468,10 @@ func (b *board) hasSpareManaAfter(pend pendCost) bool {
 		if !c.own || !c.castable || !c.instant || c.cmc <= 0 {
 			continue
 		}
-		if minCost < 0 || c.cmc < minCost {
-			minCost, nr = c.cmc, 0
+		if cost := c.castCost(); minCost < 0 || cost < minCost {
+			minCost, nr = cost, 0
 		}
-		if c.cmc == minCost {
+		if c.castCost() == minCost {
 			rs[nr] = c
 			nr++
 		}
