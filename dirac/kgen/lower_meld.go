@@ -29,7 +29,8 @@ const (
 )
 
 // commanderPools are the pools whose games are Commander pods.
-var commanderPools = map[string]bool{"cmd5": true, "edh": true, "hosted-cmdr": true, "mbc": true}
+var commanderPools = map[string]bool{"cmd5": true, "dsv1-casual": true, "dsv1-cedh": true, "dsv1-precon": true,
+	"edh": true, "hosted-cmdr": true, "mbc": true}
 
 var (
 	meldPrimaryRe   = regexp.MustCompile(`Primary\$\s*([^|]+?)\s*(?:\||$)`)
