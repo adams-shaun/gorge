@@ -48,6 +48,7 @@ contains the word, including your own shell or editor. Or pick another `-addr`.
 | `-bot-opt "bot.depth=3": bot policy "bot" declares no options` | only `forge-heuristic` declares an option, `hold-instant` ([Bots](../bots/catalogue.md#the-six-registered-bots)) |
 | `-bot-policy "az-redeal" reads opponents' decklists and cannot be the default` | the default must be registered, offered, support both formats, seat two or more, and not read decklists (`gorged -h` lists the registered names) |
 | `-pprof requires a loopback listener (got [::]:8080)` | `-pprof` needs a loopback `-addr` (`127.0.0.1:…`) |
+| `-pprof-addr ":6060": want a loopback host (127.0.0.1, ::1 or localhost); …` | `-pprof-addr` binds loopback only (`127.0.0.1:6060`); reach it with ssh or `kubectl port-forward` |
 | `-manabrew requires a seat gate: pass -humans or -vsbot`, and the same for `-sbv2` | these wires only serve seats |
 | `-engine: engine "x" is not linked into this server (available: dirac, gorge)` | `-engine` takes `gorge`, the default, or `dirac` ([Serving dirac](dirac.md)) |
 | `dirac plays two seats: pass -seats 2` | `-seats` defaults to 4, and dirac has two |

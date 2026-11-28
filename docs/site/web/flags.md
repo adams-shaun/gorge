@@ -61,7 +61,8 @@ The table is generated from the flag set of the `cmd/gorged` binary; `TestFlagsD
 | `-perpetual` | `true` | start a new match when one ends |
 | `-pod-bot-decks` | none | enable the az-closed-maxn bot policy: the directory of deck JSON files (e.g. draftsim -decks-out) it guesses an opponent's list from. A closed-list max^n search for Commander pods of up to four seats, offered to tables, draft events (-events-bot-policy) and as a paired bot; it never reads an opponent's real list. Off when empty |
 | `-pod-bot-sims` | `64` | with -pod-bot-decks: simulations per searched decision of az-closed-maxn (>= 1) |
-| `-pprof` | `false` | serve Go runtime profiles at /debug/pprof/ on the main listener; refused unless -addr is loopback, and anything proxied to that port can reach them |
+| `-pprof` | `false` | serve Go runtime profiles at /debug/pprof/ on the main listener; refused unless -addr is loopback, and anything proxied to that port can reach them (prefer -pprof-addr) |
+| `-pprof-addr` | none | serve Go runtime profiles at /debug/pprof/ on this separate loopback address (e.g. 127.0.0.1:6060), never on the main listener; a non-loopback address is refused. Empty is off |
 | `-prewarm` | `true` | prewarm the card-art cache for every card in every dealt deck at startup (disable with -prewarm=false) |
 | `-prewarm-art-budget` | `0s` | with -prewarm-art-only: stop the fill after this much wall-clock time and exit non-zero (0 = no limit) |
 | `-prewarm-art-max-consecutive-failures` | `0` | with -prewarm-art-only: stop the fill once this many names in a row have failed and exit non-zero (0 = no limit) |
