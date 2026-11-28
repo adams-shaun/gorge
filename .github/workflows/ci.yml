@@ -98,11 +98,13 @@ jobs:
   prepare:
     needs: prior
     if: ${{ !cancelled() && needs.prior.outputs.passed != 'true' && (github.event_name != 'pull_request' || startsWith(github.head_ref, 'mergify/merge-queue/')) }}
-    # Once per box: the corpus and tables for this tree, then the compile work two or more jobs share — a
-    # small representative set's test binaries plus ./dirac/oracle — into the box's shared Go cache (its
-    # runners share ~/.cache/go-build); every shard's own binaries compile in that shard's job. 11-17: six
-    # shards on a box compiled the same changed packages at once, and test (0) spent ~6 min compiling for
-    # 97 s of kgen tests; one owner per compile action is what keeps that from coming back.
+    # Once per box: the corpus and tables for this tree, then the compile work the test shards share — a
+    # small representative set's test binaries — into the box's shared Go cache (its runners share
+    # ~/.cache/go-build); every shard's own binaries compile in that shard's job. 11-17: six shards on a box
+    # compiled the same changed packages at once, and test (0) spent ~6 min compiling for 97 s of kgen tests;
+    # one owner per compile action is what keeps that from coming back. Only `test` waits on prepare
+    # (speed-S1, 11-28): the corpus/tables jobs run ci-corpus.sh themselves, so the shared compile is the
+    # one thing they cannot get on their own and no longer sit behind this gate.
     strategy:
       matrix:
         # The boxes come from the repo variable CI_BOXES (a JSON list of box names), so adding or
@@ -237,8 +239,10 @@ jobs:
           # package of each top-level directory (the balancer's own weights, scripts/ci-pkg-times.tsv,
           # default 3 as ci_shard.sh's) — 11 packages whose test builds cover 95 of the 118 repo packages
           # two or more shard closures share (measured at tree 61f994c1fc); the rest compile lazily in
-          # the first shard that needs them. ./dirac/oracle stays here: ci_shard.sh leaves it out and the
-          # sentinels, slices and repros read it warm. Each shard's own binaries compile at the head of
+          # the first shard that needs them. dirac/oracle is NOT here (speed-S1, 11-28): ci_shard.sh leaves
+          # it out, so no test shard runs it; only dirac-repros and oracle-sentinels do, and they start at
+          # batch dispatch and compile it themselves. Keeping it in prepare made every test shard wait for
+          # work none of them used. Each shard's own binaries compile at the head of
           # that shard's job (the test stage's compile step). The split rides go test's cache identity —
           # a go build does not serve a later go test (shard 2's warm-up was still 25.6 s of its 31.9 s
           # after a go build of the shared set, but 2.1 s after another shard's go test) — so no package
@@ -249,7 +253,7 @@ jobs:
               if (!(top in best) || wt > bw[top]) { best[top] = $1; bw[top] = wt } }
             END { for (t in best) print best[t] }' scripts/ci-pkg-times.tsv <(printf '%s\n' "$pkgs") | sort)
           # shellcheck disable=SC2086
-          go test -exec /bin/true $repkgs ./dirac/oracle >/dev/null &
+          go test -exec /bin/true $repkgs >/dev/null &
           compile=$!
           # speed-S1 (11-28): the shard-split gate needs only `go list` and touches neither .cards nor the build
           # cache the compile writes, so it runs beside them instead of in front of them. The wait below still
@@ -779,8 +783,12 @@ jobs:
 
   # Each engine / wire / consumer cell that has a test (docs/site/architecture/wires.md).
   wire-matrix:
-    needs: [prior, prepare]
-    if: ${{ !cancelled() && needs.prior.outputs.passed != 'true' && needs.prepare.result == 'success' && (github.event_name != 'pull_request' || startsWith(github.head_ref, 'mergify/merge-queue/')) }}
+    # speed-S1 (11-28): starts at batch dispatch, not after prepare. It does not use prepare's shared compile
+    # (the test shards' representative set); it runs ci-corpus.sh itself, which locates or builds this tree's
+    # corpus and tables under the box lock exactly as prepare would. Only `test`, which needs the shared
+    # compile, waits on prepare.
+    needs: prior
+    if: ${{ !cancelled() && needs.prior.outputs.passed != 'true' && (github.event_name != 'pull_request' || startsWith(github.head_ref, 'mergify/merge-queue/')) }}
     runs-on: ${{ vars.CI_SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && 'gorge-box' || 'ubuntu-24.04' }}
     steps:
       - name: Heal the runner's workspace (self-hosted)
@@ -948,8 +956,10 @@ jobs:
   # Not on a pull request's fast stage: it runs on every Mergify queue batch, on main,
   # nightly and on demand. The whole of dirac/oracle runs about every 2 hours in oracle.yml.
   dirac-slices:
-    needs: [prior, prepare]
-    if: ${{ !cancelled() && needs.prior.outputs.passed != 'true' && needs.prepare.result == 'success' && (github.event_name != 'pull_request' || startsWith(github.head_ref, 'mergify/merge-queue/')) }}
+    # speed-S1 (11-28): does not use prepare's shared compile of the test shards' representative set; it
+    # builds kfuzz and runs ci-corpus.sh itself, so it starts at batch dispatch instead of after prepare.
+    needs: prior
+    if: ${{ !cancelled() && needs.prior.outputs.passed != 'true' && (github.event_name != 'pull_request' || startsWith(github.head_ref, 'mergify/merge-queue/')) }}
     runs-on: ${{ vars.CI_SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && 'gorge-box' || 'ubuntu-24.04' }}
     steps:
       - name: Heal the runner's workspace (self-hosted)
@@ -1070,8 +1080,10 @@ jobs:
   # pods ~3-5 min, then the replays ~4 min) and that job set every batch's wall time, 385-975 s after prepare against
   # a slowest test shard of ~350 s. Same trigger, same tree, same tables; it now runs beside dirac-slices.
   dirac-repros:
-    needs: [prior, prepare]
-    if: ${{ !cancelled() && needs.prior.outputs.passed != 'true' && needs.prepare.result == 'success' && (github.event_name != 'pull_request' || startsWith(github.head_ref, 'mergify/merge-queue/')) }}
+    # speed-S1 (11-28): starts at batch dispatch. It compiles ./dirac/oracle itself (prepare no longer does,
+    # because no test shard runs it) and runs ci-corpus.sh itself, so it no longer waits on prepare.
+    needs: prior
+    if: ${{ !cancelled() && needs.prior.outputs.passed != 'true' && (github.event_name != 'pull_request' || startsWith(github.head_ref, 'mergify/merge-queue/')) }}
     runs-on: ${{ vars.CI_SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && 'gorge-box' || 'ubuntu-24.04' }}
     # Two parts (11-20): alone, the replay was 326-335 s of tests plus ~100-170 s compiling ./dirac/oracle, and it set
     # the batch's wall time (#2711's first batches: 441-519 s against dirac-slices' 204-223 s).
@@ -1204,8 +1216,10 @@ jobs:
   # result cache never answers for a shard.
   # G1 (11-23): a fixed set of oracle tests in every batch, beside dirac-repros (see sentinels.txt).
   oracle-sentinels:
-    needs: [prior, prepare]
-    if: ${{ !cancelled() && needs.prior.outputs.passed != 'true' && needs.prepare.result == 'success' && (github.event_name != 'pull_request' || startsWith(github.head_ref, 'mergify/merge-queue/')) }}
+    # speed-S1 (11-28): starts at batch dispatch. It compiles ./dirac/oracle itself (prepare no longer does,
+    # because no test shard runs it) and runs ci-corpus.sh itself, so it no longer waits on prepare.
+    needs: prior
+    if: ${{ !cancelled() && needs.prior.outputs.passed != 'true' && (github.event_name != 'pull_request' || startsWith(github.head_ref, 'mergify/merge-queue/')) }}
     # 11-24: one job ran every sentinel in 8-12 min against its 15 min cap; on a box at load 50 it timed out with every
     # test passing (batch #4244 dequeued #4205). Three shards (every third name) keep each far inside the cap.
     # 11-26 (speed-S3): #5165's four cost-dealt processes per shard left each job 107-209 s of work, but as three
