@@ -14,7 +14,9 @@ import "github.com/adams-shaun/gorge/dirac/kop"
 // same way (unleashReturnKind through cloneReturnPark: the card waits in its
 // zone, and the rest of the resolution follows the answer, CR 614.12a), and
 // so does an until-leaves return (a championed card), in or out of a
-// resolution (linkRetKind, zone_untilleavesask.go). Any other entry poses the ask from enterGen (before the entrant's ETB triggers)
+// resolution (linkRetKind, zone_untilleavesask.go), except one met while
+// another return's ask is parked, which enters unasked (unleashEntryAsk). Any
+// other entry poses the ask from enterGen (before the entrant's ETB triggers)
 // over the generated ask queue (akUnleash, posed at the next priority like the
 // other as-enters asks) and, on "yes", puts the counter the way the entry
 // counters are put (placeEntryCounters: the would-enter-board settlement,
@@ -107,9 +109,15 @@ func (s *State) unleashEntryAsk(k *prep, sl Slot, o Obj) {
 			return
 		}
 		if s.g.pre.state == preReturnCost {
-			// another returning card's choice is outstanding: gorge enters this
-			// one unasked, with no counter (applyETBChoiceReplacement never
-			// parks behind a pending decision for Unleash)
+			// Another returning card's choice is outstanding and the sweep ran
+			// on past it (a cost's sacrifice, the state-based pass before
+			// priority, the damage step after a division answer: returnLinked
+			// parks one card and returns the rest): this card enters unasked,
+			// with no counter. This mirrors a gorge deviation from CR 614.12a
+			// (the choice is made before the permanent enters; CR 702.98a
+			// makes it a "may"), not a rule: gorge's applyETBChoiceReplacement
+			// and applyUnleashReplacement never park an Unleash entry behind a
+			// pending decision. Change both engines together.
 			return
 		}
 		s.queueAskAt(sl, akUnleash, NoCard, 0, 0)

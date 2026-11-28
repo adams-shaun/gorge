@@ -157,20 +157,11 @@ func (s *State) flushReturns(k *prep, resume bool) bool {
 		if was == 0 && s.g.nask > nask && s.holdBehindQueuedAsk(i, n, ctrl) {
 			return true // zone_untilleavesqask.go
 		}
-		if was == 0 && s.g.pre.state == preReturnCost && (holdQ || resume) {
-			s.holdBehindCostAsk(i, n, ctrl) // zone_untilleavescost.go
-			s.refreshTy(k)
-			return true
-		}
-		if was == 0 && s.g.pre.state == preReturn {
+		if was == 0 && (s.g.pre.state == preReturn || s.g.pre.state == preReturnCost && (holdQ || resume)) {
 			// a return's ask is parked: gorge asks it with the rest of the
 			// batch still in exile and returns them once it is answered
-			// (resumeReturns)
-			if i+1 < n {
-				copy(s.g.retHeld[:], s.g.retHeld[i+1:n])
-				s.g.retCtrl = ctrl >> uint(2*(i+1))
-				s.g.nretHeld = uint8(n - i - 1)
-			}
+			// (resumeReturns; answerReturnCost for a damage step's sweep)
+			s.holdFrom(i, n, ctrl) // zone_untilleavesask.go
 			s.refreshTy(k)
 			return true
 		}

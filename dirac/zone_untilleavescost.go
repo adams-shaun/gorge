@@ -73,8 +73,7 @@ func (s *State) poseReturnCost(k *prep, d *Decision) bool {
 }
 
 // answerReturnCost applies the answer to the parked choice: the card enters
-// from exile with it, then the returns held behind it follow
-// (holdBehindCostAsk).
+// from exile with it, then the returns held behind it follow (holdFrom).
 func (s *State) answerReturnCost(k *prep, a Action) bool {
 	if s.g.pre.state != preReturnCost {
 		return false
@@ -93,17 +92,6 @@ func (s *State) answerReturnCost(k *prep, a Action) bool {
 	s.ctl = s.g.ctlRet
 	s.resumeQueuedReturns(k)
 	return true
-}
-
-// holdBehindCostAsk keeps the returns after source i (of n held sources,
-// controllers ctrl) in retHeld while source i's parked choice waits: in the
-// damage step gorge's sweep suspends on that ask, so the later cards stay in
-// exile and ask in turn, and the batch's enters checks wait for the last one
-// (CR 614.12a, 610.3d). The frame stays open even with nothing left to return.
-func (s *State) holdBehindCostAsk(i, n int, ctrl uint16) {
-	copy(s.g.retHeld[:], s.g.retHeld[i+1:n])
-	s.g.retCtrl = ctrl >> uint(2*(i+1))
-	s.g.nretHeld = uint8(n - i - 1)
 }
 
 // sbaReturnHeld reports that no further state-based pass runs: an until-leaves
