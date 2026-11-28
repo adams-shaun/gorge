@@ -48,18 +48,19 @@ func grantedBodySVars(base map[string]string, g *state.Object, body *cards.SA) m
 // targetGrantor names the grantor (and the granted body) of the ability whose
 // target census targetSpecContext is building for source/stack: the stack
 // object's GrantedBy once the ability is on the stack, the pending
-// activation's grantSource while its targets are asked, or the grant the
-// offer walk is judging (Engine.offerGrant). Zero when the ability is not a
-// cross-object grant.
-func (e *Engine) targetGrantor(source, stack state.ObjID) (state.ObjID, *cards.SA) {
-	if o := e.G.Obj(stack); o != nil && o.Ability != nil && o.GrantedBy != 0 && o.GrantedBy != o.Source {
+// activation's grantSource while its targets are asked (pc), or the grant the
+// offer walk is judging (og, Engine.offerGrant). Zero when the ability is not
+// a cross-object grant. In the pending-activation case the body is nil: the
+// caller resolves it (Engine.pcAbility), since only it can.
+func targetGrantor(g *state.Game, pc *pendingCast, og grantOffer, source, stack state.ObjID) (state.ObjID, *cards.SA) {
+	if o := g.Obj(stack); o != nil && o.Ability != nil && o.GrantedBy != 0 && o.GrantedBy != o.Source {
 		return o.GrantedBy, o.Ability
 	}
-	if pc := e.cast; pc != nil && (pc.card == source || pc.stackObj == source) &&
+	if pc != nil && (pc.card == source || pc.stackObj == source) &&
 		pc.grantSVar != "" && pc.grantSource != 0 && pc.grantSource != pc.card {
-		return pc.grantSource, e.pcAbility(pc)
+		return pc.grantSource, nil
 	}
-	if og := e.offerGrant; og.grantor != 0 && og.recipient == source && og.grantor != source {
+	if og.grantor != 0 && og.recipient == source && og.grantor != source {
 		return og.grantor, og.body
 	}
 	return 0, nil
