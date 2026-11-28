@@ -20,6 +20,7 @@
   function diracLine(d: DeckEngineVerdict): string {
     if (d.playable) return `dirac: playable on ${d.set}`;
     const names = d.unsupported.map((c) => c.name).join(', ');
+    if (names.length === 0 && d.problems.length > 0) return 'dirac: cannot play this deck';
     return names.length === 0 ? `dirac: cannot play ${d.unsupported.length} cards` : `dirac: cannot play ${d.unsupported.length} cards: ${names}`;
   }
 </script>
@@ -40,7 +41,12 @@
       <p class="substituted" data-testid="deck-report-substituted">{s.out} → {s.in} ×{s.count}</p>
     {/each}
     {#if notice}<p class="notice">{notice}</p>{/if}
-    {#if report.dirac}<p class="dirac">{diracLine(report.dirac)}</p>{/if}
+    {#if report.dirac}
+      <p class="dirac">{diracLine(report.dirac)}</p>
+      {#each report.dirac.problems as p, i (i)}
+        <p class="dirac" data-testid="deck-report-dirac-problem">{p}</p>
+      {/each}
+    {/if}
     {#if report.unsupported.length > 0}
       <label class="consent">
         <input type="checkbox" data-testid="deck-substitute" bind:checked={substitute} />
