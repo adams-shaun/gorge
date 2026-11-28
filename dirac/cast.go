@@ -1044,7 +1044,7 @@ func (s *State) buildStep(k *prep, d *Decision) bool {
 				// only a free cast. A PayLife<X> is bounded by the X ask.
 				// buildPickCost is the chosen either-or part: an alt-add cast
 				// paying its mana part owes no life (Redirect Lightning).
-				if pc := s.buildPickCost(k); pc != nil && pc.Flags&kop.CostPayLife != 0 && int(s.pl[SeatIx(e.ctrl)].life) < lifeCostOwed(pc) {
+				if pc := s.buildPickCost(k); pc != nil && pc.Flags&kop.CostPayLife != 0 && s.payLife(k, SeatIx(e.ctrl)) < lifeCostOwed(pc) {
 					s.reverseCast(k)
 					return false
 				}
@@ -2984,7 +2984,7 @@ func (s *State) pickCostPayable(k *prep, p uint8, c *kop.Cost, exclude Obj) bool
 	if c.CloseEnc && s.chooseEncCands(k, p, nil) < 1 {
 		return false // the choose pick owes one candidate (cost_closeenc.go)
 	}
-	if f&kop.CostPayLife != 0 && int(s.pl[p].life) < lifeCostOwed(c) {
+	if f&kop.CostPayLife != 0 && s.payLife(k, p) < lifeCostOwed(c) {
 		return false
 	}
 	if f&(costObjFlags|kop.CostPayEnergy) != 0 && !s.costObjPayable(k, p, c, NoObj, exclude) {

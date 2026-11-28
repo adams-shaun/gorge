@@ -13,7 +13,7 @@ package dirac
 // the face-down permanent at sl (true when it has none).
 func (s *State) turnUpLifeOK(k *prep, p uint8, sl Slot) bool {
 	n := k.t.Cards[s.cardAt(sl)].MorphLife
-	return n == 0 || int(s.pl[p].life) >= int(n)
+	return n == 0 || s.payLife(k, p) >= int(n)
 }
 
 // payTurnUpLife pays the keyword turn-up life of the permanent at sl: p

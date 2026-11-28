@@ -2646,6 +2646,8 @@ const StatCanBlockIfReach StaticKind = 46
 const StatCantChangeDayTime StaticKind = 47
 
 // stat CantChangeLife (dirac/manifest/StaticKind/StatCantChangeLife)
+//
+// StatCantChangeLife is "your life total can't change" (CR 119.7, 119.8; Teferi's Protection's Effect emblem): while it functions the bound player (StRaiseYou: its controller; StBanOpp: the opponents; neither: every player) gains no life (playerBanned's StatCantGainLife read), loses no life (loseLife skips the loss; damage is still dealt) and pays no positive life (payLife is at most 0 at every payment read; static_cantchangelife.go).
 const StatCantChangeLife StaticKind = 48
 
 // stat CantDiscard (dirac/manifest/StaticKind/StatCantDiscard)

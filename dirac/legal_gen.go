@@ -388,7 +388,7 @@ func (s *State) poolOfferPays(k *prep, p uint8, c CardID, o Obj, base, cost *kop
 	fromHand := s.objs[o].zone == kop.ZoneHand
 	var pav avail
 	s.availPool(p, &pav)
-	pav.life = s.pl[SeatIx(p)].life
+	pav.life = int16(s.payLife(k, SeatIx(p)))
 	pav.delve = s.tbDelveCredit(k, p, c, o, fromHand)
 	pcost := s.adjustFit(k, &pav, p, c, o, *base, true)
 	if !pav.tbLeafCredited(base) {

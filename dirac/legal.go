@@ -3614,7 +3614,7 @@ func (s *State) potentialAdmits(k *prep, p uint8, sl Slot, j int, ab *kop.Abilit
 	if ab.Cost.Flags&kop.CostOncePerGame != 0 && s.onceBlocked(k, sl, ab) {
 		return false // Loot, the Pathfinder's exhaust mana ability
 	}
-	if ab.Cost.Flags&kop.CostPayLife != 0 && int(s.pl[SeatIx(p)].life) < lifeCostOwed(&ab.Cost) {
+	if ab.Cost.Flags&kop.CostPayLife != 0 && s.payLife(k, SeatIx(p)) < lifeCostOwed(&ab.Cost) {
 		return false
 	}
 	if k.gen.anyCantAct && s.actForbidden(k, sl, true) {

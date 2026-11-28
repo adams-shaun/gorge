@@ -39,6 +39,16 @@ func init() {
 		}
 		return nil, banOppFlag(s.Flags, st)
 	})
+	registerStaticBuild("CantChangeLife", func(cb *cardBuilder, s lStatic, st *kop.Static) ([]uint8, error) {
+		st.Kind = kop.StatCantChangeLife // static_cantchangelife.go
+		for _, fl := range s.Flags {
+			if fl != "BanYou" {
+				return nil, fmt.Errorf("CantChangeLife flag %q", fl)
+			}
+			st.StFlags |= kop.StRaiseYou // read as "binds only its controller" (static_cantchangelife.go)
+		}
+		return nil, nil
+	})
 	registerStaticBuild("CantDraw", func(cb *cardBuilder, s lStatic, st *kop.Static) ([]uint8, error) {
 		st.Kind = kop.StatCantDraw
 		if err := banOppFlag(s.Flags, st); err != nil {
