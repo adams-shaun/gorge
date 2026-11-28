@@ -223,12 +223,38 @@ export PLAYWRIGHT_BROWSERS_PATH
 echo "== smoke: ensuring Playwright Chromium =="
 bash "$REPO_ROOT/scripts/ensure-playwright.sh"
 
+# speed-S6: CI sets SMOKE_INSTALL_DEPS=1 (the browser job's former YAML step was moved here).
+# Run the install in the background so its ~25 s hides under the client, tables and binary builds
+# below; every Playwright launch waits for it further down. The security.ubuntu.com->Azure mirror
+# swap and the single retry are the old step's, kept verbatim: one transient apt/mirror blip used
+# to fail a whole merge-queue batch (46025989080). A local `make smoke` leaves the variable unset
+# and keeps its old contract: the maintainer's machine already has Chromium's libraries and is
+# never asked for sudo.
+DEPS_PID=""
+if [ "${SMOKE_INSTALL_DEPS:-0}" = 1 ]; then
+  echo "== smoke: installing Chromium's system libraries (background) =="
+  (
+    cd "$REPO_ROOT/web"
+    # The mirror swap is best-effort: no apt source naming the host is not a failure.
+    sudo grep -rl security.ubuntu.com /etc/apt/ | xargs -r sudo sed -i 's#http://security.ubuntu.com/ubuntu#http://azure.archive.ubuntu.com/ubuntu#g' || true
+    npx playwright install-deps chromium || {
+      echo "::warning::install-deps failed once (transient apt/mirror); retrying" >&2
+      sleep 15
+      npx playwright install-deps chromium
+    }
+  ) &
+  DEPS_PID=$!
+fi
+
 # Vite writes a mutable cache; point it at our own scratch dir rather than
 # through web/node_modules, so the build never touches the shared install.
 export VITE_CACHE_DIR="${VITE_CACHE_DIR:-/tmp/gorge-smoke-vite-$$}"
 
-echo "== smoke: building client =="
-( cd web && npm run build )
+# speed-S6: the client build is independent of dirac's card tables, so run it beside them
+# instead of before them. The gorged build must follow the tables.
+echo "== smoke: building client (background) =="
+( cd web && npm run build ) &
+CLIENT_PID=$!
 # dirac's tables MUST be built BEFORE gorged: the binary embeds the pool
 # ids.tsv bytes, and kgen rewrites a pool's ids.tsv (exit 3, then the make
 # target rebuilds kgen and reruns) the first time it is built in a checkout
@@ -237,6 +263,7 @@ echo "== smoke: building client =="
 # this binary" — which the old farm loop reported as a port bind race.
 echo "== smoke: building dirac's card tables =="
 make dirac-tables
+wait "$CLIENT_PID"
 echo "== smoke: building gorged =="
 mkdir -p bin
 CGO_ENABLED=0 go build -trimpath -o bin/gorged ./cmd/gorged
@@ -411,9 +438,38 @@ if ! wait_ready "$WIREDIRACPORT"; then
   exit 1
 fi
 echo "== smoke: driving the browser gate =="
+# speed-S6: every Playwright launch needs Chromium's system libraries, installed in the background
+# above. A failed install (after its one retry) fails the gate here, never silently.
+if [ -n "$DEPS_PID" ] && ! wait "$DEPS_PID"; then
+  echo "smoke: Chromium system-library install failed" >&2
+  exit 1
+fi
 set +e
-( cd web && SMOKE_PUBLIC="http://127.0.0.1:$PUBPORT" SMOKE_OMNI="http://127.0.0.1:$OMNPORT" SMOKE_SEATED="http://127.0.0.1:$SEATPORT" SMOKE_FIXTURE="http://127.0.0.1:$FIXTUREPORT" SMOKE_WHEEL="http://127.0.0.1:$FIXTUREPORT" SMOKE_TALISMAN="http://127.0.0.1:$TALISPORT" SMOKE_WIRE_GORGE="http://127.0.0.1:$WIREGORGEPORT" SMOKE_WIRE_DIRAC="http://127.0.0.1:$WIREDIRACPORT" npx playwright test )
-status=$?
+export SMOKE_PUBLIC="http://127.0.0.1:$PUBPORT" SMOKE_OMNI="http://127.0.0.1:$OMNPORT" \
+  SMOKE_SEATED="http://127.0.0.1:$SEATPORT" SMOKE_FIXTURE="http://127.0.0.1:$FIXTUREPORT" \
+  SMOKE_WHEEL="http://127.0.0.1:$FIXTUREPORT" SMOKE_TALISMAN="http://127.0.0.1:$TALISPORT" \
+  SMOKE_WIRE_GORGE="http://127.0.0.1:$WIREGORGEPORT" SMOKE_WIRE_DIRAC="http://127.0.0.1:$WIREDIRACPORT"
+# speed-S6: the suite drives seven servers, but the two wire servers (and the [dirac] picker that
+# uses the dirac wire server) share no state with the public/omniscient/seated/fixture/talisman
+# servers. With SMOKE_PARALLEL=1 (CI) run those two disjoint halves as concurrent Playwright
+# invocations: every test still runs exactly once, and neither half touches the other's servers.
+# Each writes its own --output dir so their trace/screenshot cleanup cannot race. Locally
+# (SMOKE_PARALLEL unset) the single serial invocation is unchanged.
+if [ "${SMOKE_PARALLEL:-0}" = 1 ]; then
+  wire_grep='seated game|\[dirac\] lobby and table'
+  ( cd web && npx playwright test --output=test-results-wire --grep "$wire_grep" ) & wire_pid=$!
+  ( cd web && npx playwright test --output=test-results-rest --grep-invert "$wire_grep" ) & rest_pid=$!
+  wire_rc=0; wait "$wire_pid" || wire_rc=$?
+  rest_rc=0; wait "$rest_pid" || rest_rc=$?
+  status=0
+  if [ "$wire_rc" -ne 0 ] || [ "$rest_rc" -ne 0 ]; then
+    echo "smoke: Playwright halves failed (wire rc=$wire_rc, rest rc=$rest_rc)" >&2
+    status=1
+  fi
+else
+  ( cd web && npx playwright test )
+  status=$?
+fi
 set -e
 
 if [ "$status" -eq 0 ]; then
