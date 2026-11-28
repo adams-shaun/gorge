@@ -28,54 +28,73 @@ function recorder(log: string[], name: string) {
 }
 
 describe('MotionQueue', () => {
-  it('plays batches in order, each after the last ends', () => {
+  it('plays a batch at once and finishes it when its time is up', () => {
     const { clock, advance } = fakeClock();
     const q = new MotionQueue(clock);
     const log: string[] = [];
-    q.enqueue(100, recorder(log, 'a'));
-    q.enqueue(50, recorder(log, 'b'));
+    q.play(100, recorder(log, 'a'));
     expect(log).toEqual(['start a']);
+    expect(q.busy).toBe(true);
     advance(99);
     expect(log).toEqual(['start a']);
     advance(1);
+    expect(log).toEqual(['start a', 'finish a']);
+    expect(q.busy).toBe(false);
+  });
+
+  it('a newer batch never waits: it finishes the running one and starts in the same call', () => {
+    // A waiting batch is the double render: its view is already painted, so
+    // its cards stand at their destinations before its flights begin.
+    const { clock, advance } = fakeClock();
+    const q = new MotionQueue(clock);
+    const log: string[] = [];
+    q.play(100, recorder(log, 'a'));
+    advance(30);
+    q.play(100, recorder(log, 'b'));
     expect(log).toEqual(['start a', 'finish a', 'start b']);
-    advance(50);
+    // a's own timer is gone: it never finishes twice, and b runs its full time.
+    advance(99);
+    expect(log).toEqual(['start a', 'finish a', 'start b']);
+    advance(1);
     expect(log).toEqual(['start a', 'finish a', 'start b', 'finish b']);
     expect(q.busy).toBe(false);
   });
 
-  it('finishAll completes the running batch and drops the pending ones', () => {
+  it('every batch starts exactly once, in arrival order, however fast they come', () => {
     const { clock, advance } = fakeClock();
     const q = new MotionQueue(clock);
     const log: string[] = [];
-    q.enqueue(100, recorder(log, 'a'));
-    q.enqueue(100, recorder(log, 'b'));
+    for (const n of ['a', 'b', 'c', 'd']) {
+      q.play(100, recorder(log, n));
+      advance(10);
+    }
+    advance(500);
+    expect(log.filter((l) => l.startsWith('start'))).toEqual(['start a', 'start b', 'start c', 'start d']);
+    expect(log.filter((l) => l.startsWith('finish'))).toEqual(['finish a', 'finish b', 'finish c', 'finish d']);
+  });
+
+  it('finishAll completes the running batch', () => {
+    const { clock, advance } = fakeClock();
+    const q = new MotionQueue(clock);
+    const log: string[] = [];
+    q.play(100, recorder(log, 'a'));
     q.finishAll();
     advance(500);
     expect(log).toEqual(['start a', 'finish a']);
     expect(q.busy).toBe(false);
-    expect(q.pending).toBe(0);
   });
 
-  it('a backlog past the cap drops its oldest waiting batches', () => {
-    const { clock, advance } = fakeClock();
-    const q = new MotionQueue(clock, { maxPending: 1 });
-    const log: string[] = [];
-    q.enqueue(100, recorder(log, 'a'));
-    q.enqueue(100, recorder(log, 'b'));
-    q.enqueue(100, recorder(log, 'c'));
-    advance(300);
-    expect(log).toEqual(['start a', 'finish a', 'start c', 'finish c']);
-  });
-
-  it('an empty batch never starts; a throwing start is skipped', () => {
+  it('an empty batch never starts and leaves the running one alone; a throwing start is skipped', () => {
     const { clock, advance } = fakeClock();
     const q = new MotionQueue(clock);
     const log: string[] = [];
-    q.enqueue(0, recorder(log, 'empty'));
-    q.enqueue(10, () => { throw new Error('no dom'); });
-    q.enqueue(10, recorder(log, 'b'));
+    q.play(50, recorder(log, 'a'));
+    q.play(0, recorder(log, 'empty'));
+    expect(log).toEqual(['start a']);
+    q.play(10, () => { throw new Error('no dom'); });
+    expect(q.busy).toBe(false);
+    q.play(10, recorder(log, 'b'));
     advance(10);
-    expect(log).toEqual(['start b', 'finish b']);
+    expect(log).toEqual(['start a', 'finish a', 'start b', 'finish b']);
   });
 });
