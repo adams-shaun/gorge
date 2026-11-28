@@ -15,8 +15,8 @@ import (
 )
 
 const manaBatteryFixture = "Name:Mana Battery Probe\nManaCost:4\nTypes:Artifact\n" +
-	"A:AB$ Mana | Cost$ T SubCounter<X/CHARGE> | Produced$ B | AINoRecursiveCheck$ True | SubAbility$ DBMana | SpellDescription$ Add {B}, then add an additional {B} for each charge counter removed this way.\n" +
-	"SVar:DBMana:DB$ Mana | Produced$ B | Amount$ X\n" +
+	"A:AB$ Mana | Produced$ B | Cost$ T SubCounter<X/CHARGE> | SubAbility$ DBProbeMore | SpellDescription$ Probe battery.\n" +
+	"SVar:DBProbeMore:DB$ Mana | Amount$ X | Produced$ B\n" +
 	"SVar:X:Count$xPaid\n" +
 	"Oracle:x\n"
 
