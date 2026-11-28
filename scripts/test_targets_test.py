@@ -641,6 +641,9 @@ def smart_fixture(repo, tmp_path):
     (repo / "scripts" / "docs_sets_test.py").write_text(
         "import unittest\n\n\nclass T(unittest.TestCase):\n    def test_ok(self):\n        pass\n")
     shutil.copy(repo / "scripts" / "docs_sets_test.py", repo / "scripts" / "docs_flags_test.py")
+    # Step 2 also runs the evidence script's pod command-line test; stub it passing like docs_sets_test.py.
+    (repo / "scripts" / "dirac_evidence_pod_policy_test.py").write_text(
+        "import unittest\n\n\nclass T(unittest.TestCase):\n    def test_ok(self):\n        pass\n")
     fake = tmp_path / "bin"
     fake.mkdir()
     stream = tmp_path / "stream.json"

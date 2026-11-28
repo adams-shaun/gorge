@@ -27,7 +27,7 @@
 #               (its verdict line reads cmd5:, see run_kernel in scripts/dirac-first-refusals.py)
 #   the pods    a run named pod-<pool> (POOLS="pod-cmd5 pod-edh") plays <pool>'s decks as
 #               four-seat pods, PODS pods (one game each, 0: 1500) cut to CMD_MINI cards (0: the
-#               full decks), answered by kfuzz -policy POD_POLICY (unset: random): its
+#               full decks; unset: 60) under the POD_POLICY kfuzz -policy (unset: random): its
 #               -evidence rows carry the seat count, which scripts/dirac-first-refusals.py
 #               evidence --pools pod-<pool> copies into dirac/support/evidence, and its
 #               evidence-games row carries the clean pod games; a pod run writes no coverage,
