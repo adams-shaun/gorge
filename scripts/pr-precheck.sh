@@ -217,7 +217,11 @@ if [ -n "$fresh" ]; then
   git archive HEAD | tar -x -C "$scratch"
   # A clone has a .git, as scripts/fresh-clone-check.sh gives its export: without one testutil.CorpusDirOrSkip fails
   # rather than skips, a false red on every PR with a new corpus test (the #788 seat found it, 11-17).
-  git init -q "$scratch"
+  # Strip the inherited repository addressing first. Under the pre-push hook of a LINKED WORKTREE git exports an
+  # ABSOLUTE GIT_DIR (…/.git/worktrees/<id>), and `git init <dir>` with GIT_DIR set initializes THAT repository,
+  # leaving the scratch without a .git: every new corpus test then fails "could not resolve git repo root" instead
+  # of skipping (#6188). The child git inside the tests already strips GIT_* (cards.GitEnv).
+  env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_COMMON_DIR -u GIT_OBJECT_DIRECTORY git init -q "$scratch"
   for pkg in $fresh; do
     rx=$(grep "^$pkg/[^/]*_test\.go$" <<<"$changed" | while read -r f; do [ -f "$f" ] && sed -n 's/^func \(Test[A-Za-z0-9_]*\)(t \*testing\.T).*/\1/p' "$f"; done | sort -u | paste -sd'|')
     [ -n "$rx" ] || continue
