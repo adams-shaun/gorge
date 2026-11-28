@@ -269,27 +269,37 @@ func (s *State) offerBargainOnly(k *prep, d *Decision, p uint8, o Obj, c CardID,
 }
 
 // tgtDepCost: a is a cost static whose application waits for the chosen
-// target (a ReduceCost or RaiseCost with a ValidTarget$). gorge's cast
-// planner declines such a cast's witness ("shape:target_dependent_cost",
-// paymentPlanTargetDependentFor reads the RaiseCost group too), and its
-// potential planner prices one from the composed cost (gorgeLowers,
-// witnessAtCheapest).
+// target: a ReduceCost or RaiseCost with a ValidTarget$, or one whose Amount$
+// reads the targets (Not of This World's Count$ over TargetedByTarget$, which
+// carries no ValidTarget$). gorge's cast planner declines such a cast's witness
+// ("shape:target_dependent_cost", paymentPlanTargetDependentFor and
+// costStaticReadsTargets, the RaiseCost group too), so the autopay surface
+// offers it only from the floating pool, and its potential planner prices one
+// from the composed cost (gorgeLowers, witnessAtCheapest; CR 601.2c, 601.2f).
 //
 // Only a ZoneCommand static prices the card's own cast: a battlefield one
 // (ZoneNone) taxes spells that target the permanent carrying it, which its
 // cast from hand is not (CR 601.2f; cost_raise.go's own-cast split).
-func tgtDepCost(a *kop.Ability) bool {
-	if a.Kind == kop.AbStatic && a.Static.Kind == kop.StatIncreaseCost && a.Static.StFlags&kop.StRaisePerTarget != 0 {
+func tgtDepCost(t *kop.Table, a *kop.Ability) bool {
+	if a.Kind != kop.AbStatic || a.Static.Kind != kop.StatReduceCost && a.Static.Kind != kop.StatIncreaseCost {
+		return false
+	}
+	if a.Static.Kind == kop.StatIncreaseCost && a.Static.StFlags&kop.StRaisePerTarget != 0 {
 		return true // priced by the targets chosen: "more for each target beyond the first"
 	}
-	return a.Kind == kop.AbStatic && (a.Static.Kind == kop.StatReduceCost || a.Static.Kind == kop.StatIncreaseCost) &&
-		a.Static.Zone == kop.ZoneCommand && a.Static.StFlags&kop.StTargetsFilter2 != 0 && a.Static.StFlags&kop.StRaiseLife == 0 // (a life raise prices no mana: cost_raiselife.go)
+	if a.Static.Zone != kop.ZoneCommand {
+		return false
+	}
+	if a.Static.StFlags&kop.StDynamic != 0 && exprReadsNestedTgts(t, a.Static.VA) {
+		return true
+	}
+	return a.Static.StFlags&kop.StTargetsFilter2 != 0 && a.Static.StFlags&kop.StRaiseLife == 0 // (a life raise prices no mana: cost_raiselife.go)
 }
 
-// cardTgtDepCost: cd carries such a static.
-func cardTgtDepCost(cd *kop.CardDef) bool {
+// cardTgtDepCost: cd, a card of table t, carries such a static.
+func cardTgtDepCost(t *kop.Table, cd *kop.CardDef) bool {
 	for i := range cd.Abilities {
-		if tgtDepCost(&cd.Abilities[i]) {
+		if tgtDepCost(t, &cd.Abilities[i]) {
 			return true
 		}
 	}

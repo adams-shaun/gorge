@@ -85,10 +85,10 @@ func TestBattlefieldSelfTargetRaiseDoesNotDeclineOwnCast(t *testing.T) {
 	if sc.s.spellTgtDep(sc.k, 0, taxed, o) {
 		t.Fatal("spellTgtDep says the taxed creature's own cast is target-priced")
 	}
-	if cardTgtDepCost(&tbl.Cards[taxed]) {
+	if cardTgtDepCost(tbl, &tbl.Cards[taxed]) {
 		t.Fatal("the battlefield self-target raise prices the card's own cast")
 	}
-	if !cardTgtDepCost(&tbl.Cards[ownCost]) {
+	if !cardTgtDepCost(tbl, &tbl.Cards[ownCost]) {
 		t.Fatal("the ZoneCommand own-cast reduction is still target-priced")
 	}
 }

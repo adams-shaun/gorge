@@ -3793,8 +3793,8 @@ func (s *State) tapForHyb(k *prep, p uint8, cost *kop.ManaCost, x int, exclude O
 	return true
 }
 
-// lowerTargetDepCostCast sends a cast whose ValidTarget$ cost static waits
-// for the chosen target through the manual CR 601.2g payment window: gorge's
+// lowerTargetDepCostCast sends a cast whose target-dependent cost static
+// (cardTgtDepCost) waits for the chosen target through the manual CR 601.2g payment window: gorge's
 // planner declines it ("shape:target_dependent_cost"), so no witness prices
 // it and its payment taps the first useful source in battlefield order, not
 // the planner's ObjID-ordered witness. Marking it lowered keeps the plan out
@@ -3802,7 +3802,7 @@ func (s *State) tapForHyb(k *prep, p uint8, cost *kop.ManaCost, x int, exclude O
 // planner prices as target-paid (targetPaidPlanned, kw_spree.go) keeps its
 // witness.
 func (s *State) lowerTargetDepCostCast(k *prep, e *stackEntry) {
-	if s.bld().bfl&bflLowered != 0 || !cardTgtDepCost(&k.t.Cards[e.card]) || s.targetPaidPlanned(k, e.ctrl, e.obj) {
+	if s.bld().bfl&bflLowered != 0 || !cardTgtDepCost(k.t, &k.t.Cards[e.card]) || s.targetPaidPlanned(k, e.ctrl, e.obj) {
 		return
 	}
 	s.bld().bfl |= bflLowered
