@@ -206,8 +206,9 @@ type Options struct {
 	// PriorTopK lets the network choose the candidates. Limit cuts a
 	// decision's candidates in enumeration order before any prior is
 	// formed, and past the bot's answer and Pass that order is the
-	// enumerator's (a priority decision's other plays sort by key bytes),
-	// not quality: a strong play can be cut while a weak one is searched.
+	// enumerator's (a priority decision's other plays in gorge's option
+	// order), not quality: a strong play can be cut while a weak one is
+	// searched.
 	// With PriorTopK > 0 and a network prior in use (a net, UniformPrior
 	// off), every searched point -- the root and every in-walk point -- is
 	// enumerated in full (BenchCandidateLimit), the prior is formed over
