@@ -262,7 +262,13 @@ func (s *State) multiSacAtomLeft(prog []kop.CostAtom) int {
 // KChoose, Min=Max the excess: the pick after which no more than the cap's
 // count is left tapped closes it.
 func (s *State) genAskPickKeepsOpen(k *prep, a Action) bool {
-	if a.Kind() != AkChoose || s.drawBodyAsked() {
+	if s.drawBodyAsked() {
+		// a turn draw's replacement body Dig asks on the body's own resCtx
+		// (repl_drawbody.go): its rest's arrange is one gorge KArrange, as at
+		// a resolution (TestReplDrawReplLockstep tomorrow, sages)
+		return s.resolvePickKeepsOpen(k, a)
+	}
+	if a.Kind() != AkChoose {
 		return false
 	}
 	if !s.g.untapOn {
