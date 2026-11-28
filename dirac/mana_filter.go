@@ -1986,6 +1986,19 @@ func (s *State) filtScript(k *prep, a Action, p uint8, apply bool) bool {
 		d := s.grantPayDesc(k, a)
 		g0, o0 := fs.gaps, fs.other
 		fs.gaps, fs.other = s.gapSpendableMask(k, fs.gaps, &d), s.gapSpendableMask(k, fs.other, &d)
+		// A source the play's payment refuses may still fund a filter's
+		// activation fee (Hydraulic Helper's artifact-only {U} paying
+		// Surveillance Room's {1}: the {U} is the activation's, not the
+		// spell's, CR 106.6). gapSpendableMask drops it, since the play may
+		// not spend its mana; keep it for the fee the filter search funds
+		// (gapFeeSpendable, the same test coveredSpendable uses).
+		for b := o0.andNot(fs.other); b.any(); b = b.rest() {
+			sl := b.first()
+			fs.other = fs.other.with(sl)
+			if !fs.gapFeeSpendable(k, s, sl) {
+				fs.other = fs.other.without(sl)
+			}
+		}
 		fs.dead = g0.andNot(fs.gaps).or(o0.andNot(fs.other))
 		if !fs.gaps.any() && !fs.other.any() {
 			return false
