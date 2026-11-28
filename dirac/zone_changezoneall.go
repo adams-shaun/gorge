@@ -276,6 +276,41 @@ func (c *czallShuffleOwners) note(s *State, in *kop.Instr, o Obj) {
 	}
 }
 
+// store keeps the receiving libraries recorded before a CR 903.9b park in the
+// parked ask's spare pick slot (ordPick[2]: three bits a seat, seven a
+// terminator), so the re-run shuffles them in gorge's placement order. The
+// re-run cannot note them again: their cards are already in the library, not in
+// the swept zone.
+func (c *czallShuffleOwners) store(pre *preAsk) {
+	var v uint16 // packed seats, not an object code
+	for i := 0; i < len(c.recv); i++ {
+		seat := uint16(7) // terminator
+		if i < c.n {
+			seat = uint16(c.recv[i])
+		}
+		v |= seat << (3 * i)
+	}
+	pre.ordPick[2] = Obj(v)
+}
+
+// load restores store's receiving libraries at the start of a parked sweep's
+// re-run. Only an answered commander park carries the word.
+func (c *czallShuffleOwners) load(pre *preAsk) {
+	if pre.kind != akCmdZone || (pre.state != preCmdZoneMove && pre.state != preCmdZoneCmd) {
+		return
+	}
+	v := uint32(pre.ordPick[2])
+	for i := 0; i < len(c.recv); i++ {
+		seat := uint8(v>>(3*i)) & 7
+		if seat >= MaxSeats {
+			break
+		}
+		c.owners |= 1 << seat
+		c.recv[c.n] = seat
+		c.n++
+	}
+}
+
 // shuffle is the sweep's tail, after placement. first is the sweep's first seat
 // (czallFirstSeat): the scope tail runs in AliveFrom(controller) order.
 func (c *czallShuffleOwners) shuffle(s *State, in *kop.Instr, first uint8) {
@@ -304,10 +339,10 @@ func (s *State) czallFirstSeat(in *kop.Instr) uint8 {
 	return 0
 }
 
-// czallPend collects the library-bound cards of a two-zone sweep per owner
-// across both zones, so they are placed once in move order (gorge
-// libraryOrderPlacement: zone-major moves, then the rest), not
-// per zone, which would leave the second zone's cards on top.
+// czallPend collects a library-bound sweep's cards per owner, across both
+// zones of a two-zone sweep, so they are placed once at the sweep's tail in
+// move order (gorge libraryOrderPlacement: zone-major moves, then the rest),
+// not per zone or per owner, which would leave a later group on top too early.
 type czallPend struct {
 	list [MaxSeats][2 * MaxDeck]Obj
 	from [MaxSeats][2 * MaxDeck]kop.Zone
