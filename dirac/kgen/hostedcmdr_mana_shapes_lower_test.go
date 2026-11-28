@@ -9,7 +9,8 @@ import (
 // this ticket started from. Virtue of Strength lowers: its ProduceMana
 // replacement over basic lands becomes a reflected tap-extra static (the
 // same shape as Mana Flare's "one more of the produced type", in the
-// unpriced StTapReflectDefer mode so the plan matches gorge's). Squandered
+// priced StTapReflect mode: gorge's planner folds the multiplier into the
+// land's production, rules paymentPlanProductionReplaced's fold). Squandered
 // Resources lowers to the sacrifice-reflected production (ManaSacrificed, read
 // off the victim at each activation). Vivi Ornitier lowers to a finite-mask
 // Combo Any gap over {U}/{R}: no tap, an ActivationLimit$ 1 once-each-turn
@@ -43,7 +44,7 @@ func TestHostedCmdrManaShapesLower(t *testing.T) {
 					continue
 				}
 				for _, fl := range st.Flags {
-					if fl == "TapReflectDefer" && st.TapAmt == 2 {
+					if fl == "TapReflect" && st.TapAmt == 2 {
 						found = true
 						// the filter pins the replacement's reach: Land.Basic only
 						// (a Land or Permanent filter would let nonbasics gain it)
