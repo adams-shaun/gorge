@@ -874,10 +874,12 @@ func playerHasCardsInZoneMatches(g *state.Game, p, you state.PlayerID, pc Player
 // PermanentInPlay (most permanents; ties match every holder) and
 // Type<X>[Only] (most battlefield permanents of type X; "Only" requires a
 // UNIQUE holder, and when the top count is shared nobody matches -- Forge
-// returns false for every player). Dead seats take part in the scan exactly
-// like Forge's game.getPlayers(); the control-grant caller walks only the
-// living seats before consulting this, so a dead seat can win a filter match
-// but never gain control.
+// returns false for every player). The Life arm skips a seat that has left
+// the game: it neither sets the bar nor holds it (CR 800.4a). The
+// CardsInHand, PermanentInPlay and Type<X> arms still scan every seat like
+// Forge's game.getPlayers(), but a departed seat's zones are empty after CR
+// 800.4a, so it never leads them; the control-grant caller walks only the
+// living seats before consulting this.
 func playerHasMost(g *state.Game, p state.PlayerID, kind string, pc *PlayerSpecCtx) bool {
 	if int(p) >= len(g.Players) {
 		return false
@@ -889,13 +891,14 @@ func playerHasMost(g *state.Game, p state.PlayerID, kind string, pc *PlayerSpecC
 	}
 	switch playerHasMostCodes.Code(string(kind)) {
 	case playerHasMostLife:
-		best := g.Players[0].Life
+		// A player who left the game sets no bar and holds none (CR 800.4a).
+		best, seen := g.Players[p].Life, false
 		for i := range g.Players {
-			if g.Players[i].Life > best {
-				best = g.Players[i].Life
+			if !g.Players[i].Lost && (!seen || g.Players[i].Life > best) {
+				best, seen = g.Players[i].Life, true
 			}
 		}
-		return g.Players[p].Life == best
+		return seen && !g.Players[p].Lost && g.Players[p].Life == best
 	case playerHasMostCardsInHand:
 		// Forge's getPlayerWithMostCardsInHand starts with no candidate and
 		// only binds when a player has a positive hand; all-empty hands name

@@ -52,13 +52,31 @@ const maskKinds = (1 << kop.NumManaKinds) - 1
 func (s *State) unspentProt() [MaxSeats]uint8 {
 	var out [MaxSeats]uint8
 	k := s.k()
-	if g := k.gen; g == nil || !g.uses.has(useUnspentMana) {
-		return out
+	if g := k.gen; g != nil && g.uses.has(useUnspentMana) {
+		for p := uint8(0); p < s.nSeats(); p++ {
+			out[p] = s.unspentMask(k, p)
+		}
+	}
+	s.keepLeft(&out, nil)
+	return out
+}
+
+// keepLeft protects every slot of a seat that left the game (CR 800.4a):
+// gorge's step boundary emits no ManaClear for it (rules/turn.go
+// finishStepBoundary), so its pool, restricted batches and tallies stay as
+// they were. old, when set, takes the seat's pool for the caller's restore.
+func (s *State) keepLeft(prot *[MaxSeats]uint8, old *[MaxSeats][kop.NumManaKinds]uint8) {
+	if s.duel() {
+		return
 	}
 	for p := uint8(0); p < s.nSeats(); p++ {
-		out[p] = s.unspentMask(k, p)
+		if s.out(p) {
+			prot[p] = maskKinds
+			if old != nil {
+				old[p] = s.pl[p].pool
+			}
+		}
 	}
-	return out
 }
 
 // unspentEmptyPool drops p's unprotected pool slots; prot holds the slots a

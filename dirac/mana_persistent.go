@@ -112,6 +112,7 @@ func (s *State) persistEmpty(ec bool) {
 			oldPools[p] = s.pl[p].pool
 		}
 	}
+	s.keepLeft(&prot, &oldPools)
 	var restr [MaxSeats]uint8
 	for p := range s.pl {
 		keep := s.persistKeep(uint8(p), ec)
@@ -153,6 +154,7 @@ func (s *State) persistTurn() {
 			oldPools[p] = s.pl[p].pool
 		}
 	}
+	s.keepLeft(&prot, &oldPools)
 	s.pm = [MaxSeats][kop.NumManaKinds]uint8{}
 	s.pmOn = 0
 	var restr [MaxSeats]uint8
