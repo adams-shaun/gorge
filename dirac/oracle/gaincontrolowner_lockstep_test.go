@@ -46,6 +46,12 @@ func kgcoDecks() [4][]string {
 // picks the autopay surface) and returns the first divergence ("" if none)
 // and the games that ended in a declared kernel stall.
 func kgcoRun(t *testing.T, lo, hi uint64) (div string, stalls map[string]int) {
+	div, stalls, _ = kgcoRunTurns(t, lo, hi)
+	return div, stalls
+}
+
+// kgcoRunTurns is kgcoRun that also returns the turns the games reached.
+func kgcoRunTurns(t *testing.T, lo, hi uint64) (div string, stalls map[string]int, turns int) {
 	t.Helper()
 	reg := synthReg(t)
 	set, err := cardset.RawByName("gctoowner")
@@ -83,20 +89,21 @@ func kgcoRun(t *testing.T, lo, hi uint64) (div string, stalls map[string]int) {
 			pol = RandomPolicy(seed)
 		}
 		res := Lockstep(m, seed, k, pol, rc)
+		turns += int(res.Turns)
 		CloseSide(k)
 		if len(res.Stall) >= len(KernelStallPrefix) && res.Stall[:len(KernelStallPrefix)] == KernelStallPrefix {
 			stalls[res.Stall]++
 		}
 		if res.StallUnmodelled {
-			return "unmodelled stall " + res.Stall + " seed " + strconv.FormatUint(seed, 10), stalls
+			return "unmodelled stall " + res.Stall + " seed " + strconv.FormatUint(seed, 10), stalls, turns
 		}
 		if d := res.Div; d != nil {
 			lo := max(d.At-8, 0)
 			t.Logf("seed %d last actions %v\ndiff %v %s %v / %v", seed, actionStrings(res.Actions[lo:d.At]), d.Diff, d.Detail, d.RefOptions, d.KerOptions)
-			return d.What + " " + d.Field + " seed " + strconv.FormatUint(seed, 10), stalls
+			return d.What + " " + d.Field + " seed " + strconv.FormatUint(seed, 10), stalls, turns
 		}
 	}
-	return "", stalls
+	return "", stalls, turns
 }
 
 // TestGainControlToOwnerLockstep: 64 four-seat games agree with gorge at
@@ -109,9 +116,9 @@ func TestGainControlToOwnerLockstep(t *testing.T) {
 		return
 	}
 	st := &dirac.GcvOwnerStats
-	div, stalls := kgcoRun(t, 1, 64)
-	t.Logf("owner grants %d, moves %d, three-way returns %d, later steals over an owner record %d; declared stalls %v",
-		st.Grants.Load(), st.Moves.Load(), st.ThreeWay.Load(), st.ReSteal.Load(), stalls)
+	div, stalls, turns := kgcoRunTurns(t, 1, 64)
+	t.Logf("owner grants %d, moves %d, three-way returns %d, later steals over an owner record %d; %d turns played; declared stalls %v",
+		st.Grants.Load(), st.Moves.Load(), st.ThreeWay.Load(), st.ReSteal.Load(), turns, stalls)
 	if div != "" {
 		t.Fatalf("diverged: %s", div)
 	}
