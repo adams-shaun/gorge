@@ -29,6 +29,12 @@ Limits: the args also turn on
 - `-trusted-proxy-header=CF-Connecting-IP`: the rate limiter keys on the client address in this header, not on the proxy's.
 - `-site-name=master-edh.net`: the name in the served page's title.
 - `-metrics`: serve Prometheus counts at `/metrics` on the main port, readable by anything proxied to it.
+- `-bot-policy=az-closed-maxn`: a vs-bot game defaults to the closed-list max^n search. It guesses each
+  opponent's list from `-pod-bot-decks=/app/decks` (the image's copy of `testkit/testutil/decks`) and never
+  reads the real one. It runs `-pod-bot-sims=64` simulations over `-pod-bot-worlds=5` deals per searched
+  decision. `-tables-bot-policy=lethal-pressure` and `-events-bot-policy=lethal-pressure` keep the four
+  always-on tables and the draft events on the cheap bot, so their sixteen seats do not queue a human's
+  bots behind them on the pod's two cores.
 - `-pprof-addr=127.0.0.1:6060`: Go runtime profiles on a listener of their own, bound to the pod's loopback. The
   container declares port `pprof` (6060), but the Service and the HTTPRoute do not name it, so only
   `kubectl --context k3d-bm -n gorge port-forward deploy/gorged 6060:6060` reaches it (then

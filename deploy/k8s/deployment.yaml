@@ -44,6 +44,12 @@ spec:
             - -metrics
             - -pprof-addr=127.0.0.1:6060
             - -vsbot
+            - -bot-policy=az-closed-maxn
+            - -pod-bot-decks=/app/decks
+            - -pod-bot-sims=64
+            - -pod-bot-worlds=5
+            - -tables-bot-policy=lethal-pressure
+            - -events-bot-policy=lethal-pressure
             - -events
             - -manabrew
           ports:
