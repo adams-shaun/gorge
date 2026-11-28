@@ -152,18 +152,19 @@ func typeNode(subj ir.Subject, w string) *ir.Filter {
 // predAtom is one exact-word predicate row: a predicate with an optional
 // reference, optionally negated.
 type predAtom struct {
-	p   ir.Pred
-	ref func() *ir.Ref
-	neg bool
-	z   ir.Zone // an origin zone (PWasCast, PEnteredThisTurn)
+	p      ir.Pred
+	ref    func() *ir.Ref
+	neg    bool
+	z      ir.Zone // an origin zone (PWasCast, PEnteredThisTurn)
+	player bool    // defined for a player subject too, not only for objects
 }
 
 // exactPreds are the predicate words read whole.
 var exactPreds = map[string]predAtom{
-	"Self":          {p: ir.PIs, ref: refSelf},
-	"StrictlySelf":  {p: ir.PIs, ref: refSelf},
-	"Other":         {p: ir.PIs, ref: refSelf, neg: true},
-	"StrictlyOther": {p: ir.PIs, ref: refSelf, neg: true},
+	"Self":          {p: ir.PIs, ref: refSelf, player: true},
+	"StrictlySelf":  {p: ir.PIs, ref: refSelf, player: true},
+	"Other":         {p: ir.PIs, ref: refSelf, neg: true, player: true},
+	"StrictlyOther": {p: ir.PIs, ref: refSelf, neg: true, player: true},
 	"YouCtrl":       {p: ir.PControlledBy, ref: refYou},
 	"YouDontCtrl":   {p: ir.PControlledBy, ref: refYou, neg: true},
 	"OppCtrl":       {p: ir.PControlledBy, ref: refOpponents},
@@ -213,13 +214,13 @@ var exactPreds = map[string]predAtom{
 	"IsCommander": {p: ir.PIsCommander},
 	"TopLibrary":  {p: ir.PTopOfLibrary},
 
-	"EnchantedBy": {p: ir.PIs, ref: refAttachedToSelf},
+	"EnchantedBy": {p: ir.PIs, ref: refAttachedToSelf, player: true},
 	"EquippedBy":  {p: ir.PIs, ref: refAttachedToSelf},
-	"AttachedBy":  {p: ir.PIs, ref: refAttachedToSelf},
+	"AttachedBy":  {p: ir.PIs, ref: refAttachedToSelf, player: true},
 
 	"ThisTurnEntered":        {p: ir.PEnteredThisTurn},
 	"attackedThisTurn":       {p: ir.PAttackedThisTurn},
-	"wasDealtDamageThisTurn": {p: ir.PDealtDamageThisTurn},
+	"wasDealtDamageThisTurn": {p: ir.PDealtDamageThisTurn, player: true},
 
 	"wasCast":                  {p: ir.PWasCast},
 	"wasCastByYou":             {p: ir.PWasCast, ref: refYou},
@@ -229,9 +230,9 @@ var exactPreds = map[string]predAtom{
 	"wasCastFromGraveyard":     {p: ir.PWasCast, z: ir.ZoneGraveyard},
 	"wasCastFromYourGraveyard": {p: ir.PWasCast, z: ir.ZoneGraveyard, ref: refYou},
 
-	"IsRemembered":        {p: ir.PIs, ref: refMem(ir.MemRemembered)},
+	"IsRemembered":        {p: ir.PIs, ref: refMem(ir.MemRemembered), player: true},
 	"IsImprinted":         {p: ir.PIs, ref: refMem(ir.MemImprinted)},
-	"IsTriggerRemembered": {p: ir.PIs, ref: refMem(ir.MemTriggerRemembered)},
+	"IsTriggerRemembered": {p: ir.PIs, ref: refMem(ir.MemTriggerRemembered), player: true},
 	"ChosenCard":          {p: ir.PIs, ref: refMem(ir.MemChosenCard)},
 	"nonChosenCard":       {p: ir.PIs, ref: refMem(ir.MemChosenCard), neg: true},
 	"ExiledWithSource":    {p: ir.PIs, ref: refMem(ir.MemExiledWithSource)},
@@ -297,9 +298,29 @@ var numericPreds = []struct {
 // player outside the table.
 var needsReferencePrefixes = []string{"ControlledBy ", "OwnedBy ", "Triggered", "Targeted", "Chosen", "Paired"}
 
-// lowerPred reads one predicate token, its '!' stripped: the exact-word map
-// first, then the prefix families in table order.
+// lowerPred reads one predicate token, its '!' stripped. On a player subject
+// a word that names an object property (a type, a colour, control, tapped) is
+// refused; a word refused for objects keeps that refusal.
 func lowerPred(tok string, subj ir.Subject) (*ir.Filter, *Refusal) {
+	n, r := lowerObjectPred(tok, subj)
+	if r == nil && subj == ir.SubjPlayer && !playerPred(tok) {
+		return nil, refuse(RefuseUnknownPredicate, tok)
+	}
+	return n, r
+}
+
+// playerPred reports whether tok is defined for a player: an exact word
+// marked player, Opponent, or a counters bound (poison).
+func playerPred(tok string) bool {
+	if a, ok := exactPreds[tok]; ok {
+		return a.player
+	}
+	return tok == "Opponent" || strings.HasPrefix(tok, "counters_")
+}
+
+// lowerObjectPred reads one predicate token: the exact-word map first, then
+// the prefix families in table order.
+func lowerObjectPred(tok string, subj ir.Subject) (*ir.Filter, *Refusal) {
 	if a, ok := exactPreds[tok]; ok {
 		return a.node(subj), nil
 	}
