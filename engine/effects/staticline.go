@@ -61,33 +61,41 @@ func cascadeKeywordGrantFromLine(params map[string]string) (kws []string, affect
 
 // setMaxHandSizeGrantFromLine reports whether a Mode$ Continuous static body
 // (an S: line or an SVar static an Effect SA registers) carries the
-// SetMaxHandSize$ grant this build implements, and resolves its readable
-// fields. The implemented shape is Affected$ plus SetMaxHandSize$ Unlimited
-// or a plain non-negative integer, with only display/placement metadata
+// SetMaxHandSize$ or RaiseMaxHandSize$ grant this build implements, and
+// resolves its readable fields. The implemented shape is Affected$ plus
+// SetMaxHandSize$ Unlimited or a plain non-negative integer, and/or a
+// RaiseMaxHandSize$ signed integer delta, with only display/placement metadata
 // alongside; a value this build cannot price (an SVar name like X or Y, the
 // numeric-SVar carriers) fails closed, exactly the way the printed-static
 // reader's value read does, so the two routes agree. A condition gate
 // (Condition$/CheckSVar$/IsPresent$/...) is not evaluated on this
 // registration path, so a line carrying one is refused rather than applied
 // blanket -- the permissive direction for a grant.
-func setMaxHandSizeGrantFromLine(params map[string]string) (val, affected, zone string, ok bool) {
+func setMaxHandSizeGrantFromLine(params map[string]string) (val string, raise int, affected, zone string, ok bool) {
 	val = strings.TrimSpace(params["SetMaxHandSize"])
-	if val == "" {
-		return "", "", "", false
+	if val != "" {
+		if _, ok := HandSizeValueOK(val); !ok {
+			return "", 0, "", "", false
+		}
 	}
-	if _, ok := HandSizeValueOK(val); !ok {
-		return "", "", "", false
+	if r, has := params["RaiseMaxHandSize"]; has {
+		if raise, ok = HandSizeDeltaOK(r); !ok {
+			return "", 0, "", "", false
+		}
+	}
+	if val == "" && raise == 0 {
+		return "", 0, "", "", false
 	}
 	for _, key := range []string{"Condition", "CheckSVar", "SVarCompare", "IsPresent", "IsPresent2", "PresentCompare"} {
 		if strings.TrimSpace(params[key]) != "" {
-			return "", "", "", false
+			return "", 0, "", "", false
 		}
 	}
 	affected = strings.TrimSpace(params["Affected"])
 	if affected == "" {
 		affected = "Card.Self"
 	}
-	return val, affected, strings.TrimSpace(params["AffectedZone"]), true
+	return val, raise, affected, strings.TrimSpace(params["AffectedZone"]), true
 }
 
 // hiddenKeywordGrantFromLine reports whether a Mode$ Continuous static body an

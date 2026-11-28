@@ -1166,7 +1166,7 @@ func effEffect(h Host, c *Ctx, sa *cards.SA) {
 				}
 				effectContinuousGrouped(h, clock, ce)
 				registered = true
-			} else if val, affected, zone, ok := setMaxHandSizeGrantFromLine(params); ok {
+			} else if val, raise, affected, zone, ok := setMaxHandSizeGrantFromLine(params); ok {
 				// SetMaxHandSize$ (the Effect-delivered "you have no maximum
 				// hand size" family: Finale of Revelation's STHandSize, Wrenn
 				// and Seven's UnlimitedHand emblem, Enter the Infinite's).
@@ -1202,6 +1202,7 @@ func effEffect(h Host, c *Ctx, sa *cards.SA) {
 					ExileOnMoved:   exileOn,
 					ForgetCounter:  forgetCounter,
 				}
+				ce.RaiseMaxHandSize = raise
 				effectContinuousGrouped(h, clock, ce)
 				registered = true
 			} else if effectGainControlDelivered(h, c, sa, ep, params, remembered, effectName, rawDur, dur, forgetOn, exileOn, forgetCounter, imprintOnHost) {
