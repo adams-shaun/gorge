@@ -105,7 +105,9 @@ func (s *State) untapStepGen(k *prep) {
 	if k.gen != nil && k.gen.anySkipUntap {
 		s.expireSkipUntap() // CR 611.3b: those effects end with this untap step
 	}
-	s.step = kop.StepUpkeep
+	// the untap step's end proposes the upkeep, which a printed phase-skip
+	// rewrites (Eon Hub, CR 500.11; turn.go's plain untap path does the same)
+	s.step = s.phaseSkipNext(k, kop.StepUpkeep)
 }
 
 // untapCands counts the "doesn't untap" replacements matching tapped
