@@ -2037,13 +2037,7 @@ func (s *State) askOptions(k *prep, d *Decision, kind uint8) {
 		return
 	}
 	if kind == akRiot {
-		// kw_riot.go: a cast creature's election rides s.g.pre (asked
-		// with the spell on the stack); any other entry's is ask[0]
-		if s.g.pre.state == 1 && s.g.pre.kind == akRiot {
-			s.riotOptions(d, s.g.pre.obj)
-			return
-		}
-		s.riotOptions(d, s.perms[s.g.ask[0].sl].obj)
+		s.riotOptions(d, s.riotAskObj()) // kw_riot.go
 		return
 	}
 	if kind == akUnleash {

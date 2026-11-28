@@ -197,6 +197,16 @@ func (s *State) riotCardGranted(k *prep, c CardID, o Obj, ctrl uint8) bool {
 	return granted
 }
 
+// riotAskObj is the object a Riot ask is over: the pre-entry ask's card while
+// it is still in its zone (a cast creature's spell on the stack, a return
+// parked on the election), else the entered permanent.
+func (s *State) riotAskObj() Obj {
+	if p := &s.g.pre; p.kind == akRiot && (p.state == 1 || s.res.ask == raGenTokChoice || s.res.ask == raGenRetChoice) {
+		return p.obj
+	}
+	return s.perms[s.g.ask[0].sl].obj
+}
+
 // riotOptions fills the queued as-enters ask: the counter-or-haste election
 // over the entering permanent, gorge's two options in its order (the
 // counter is option 0 and the kernel's mode 0, the haste option 1 and mode
