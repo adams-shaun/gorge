@@ -58,7 +58,7 @@ func cloneKeptTriggerOf(g *state.Game, o *state.Object, i int) bool {
 // such printed face is found, so a caller cannot tell printed from appended
 // and falls back to its own heuristic.
 func rootAbilityCount(g *state.Game, o *state.Object) int {
-	if o == nil || o.Face() == nil {
+	if g == nil || g.NameUniverse == nil || o == nil || o.Face() == nil {
 		return -1
 	}
 	if tok, face := rootTokenCard(g, o.Face().Name, o.Face().Triggers); tok != nil {
