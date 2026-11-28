@@ -235,15 +235,8 @@ func (s *State) graveMoveCompetes(k *prep, o Obj) bool {
 	if ob := &s.objs[o]; ob.zone == kop.ZoneBattlefield && g.ix[mechExileEx] != arenaNone {
 		n += s.exScopeN(k, ob.slot) // an Effect's turn-long scope (repl_turnrepl.go)
 	}
-	// an emblem's dies-to-exile replacement never parks a move: the ask's
-	// source list names only cards, so a parked ask beside an emblem would
-	// silently skip it. The move happens now; on the death dieZone's
-	// two-or-more count stalls StallReplLeave (repl_exileleaveemb.go), or
-	// exiles when the emblem is the only source.
-	if ob := &s.objs[o]; ob.zone == kop.ZoneBattlefield && s.embExileLeaveN(k, ob.slot) > 0 {
-		return false
-	}
-	return n > 1 && !s.moveAnswered(o)
+	emb, ok := s.embOrderN(k, o) // an emblem's replacement (repl_exileleaveemb.go)
+	return ok && n+emb > 1 && !s.moveAnswered(o)
 }
 
 // moveAnswered reports whether o's parked move has had its answer.
@@ -488,9 +481,15 @@ func (s *State) exileOrderAsk(k *prep, die, gy, pwz, aur *slotMask, askAfter *bo
 	return true
 }
 
+// exSrcMode is the order answer's mode of the first card source. A mark's mode
+// is its index, then come the emblems from maxExMarks: both are effect
+// replacements, which gorge lists before the printed ones, and two options of
+// one source object are told apart by their mode order.
+const exSrcMode = maxExMarks + maxExEmbSrc
+
 // exileOrderOptions asks the moving object's controller: a permanent's, a spell
 // on the stack's (its caster, who may not own it), else its owner. The mode
-// tells a mark, by its index, from a source.
+// tells a mark, an emblem and a card source apart (exSrcMode).
 func (s *State) exileOrderOptions(k *prep, d *Decision) {
 	o := s.cold.parked[0].obj
 	ob := &s.objs[o]
@@ -510,19 +509,24 @@ func (s *State) exileOrderOptions(k *prep, d *Decision) {
 			}
 			d.add(MakeAction(AkChoose, TCode(r.src), 0, uint8(i)))
 		}
+		var emb [maxExEmbSrc]Obj
+		n := min(s.embExileLeaveSources(k, ob.slot, &emb), maxExEmbSrc)
+		for i, src := range emb[:n] {
+			d.add(MakeAction(AkChoose, TCode(src), 0, uint8(maxExMarks+i)))
+		}
 	}
 	r := &s.cold.parked[0]
 	for i, src := range r.src[:r.nsrc()] {
-		d.add(MakeAction(AkChoose, TCode(src), 0, uint8(maxExMarks+i)))
+		d.add(MakeAction(AkChoose, TCode(src), 0, uint8(exSrcMode+i)))
 	}
 }
 
 // chosenExileCounter is the counter the order answer (mode) leaves on the
-// exiled card: none when a mark was chosen, else the chosen source's own
+// exiled card: none when a mark or an emblem was chosen, else the chosen source's own
 // ReplExileOnLeave counter. The source's card is read from its Obj record, so a
 // source that has left since the ask still counts (last known information).
 func (s *State) chosenExileCounter(k *prep, r parkedMove, mode int) (kop.CounterKind, uint8) {
-	i := mode - maxExMarks
+	i := mode - exSrcMode
 	if i < 0 || i >= r.nsrc() || k.gen == nil || k.gen.exileOnLeave == nil {
 		return 0, 0
 	}
@@ -633,7 +637,7 @@ func (s *State) massMovesGoOn(k *prep) {
 		r := &s.cold.parked[0]
 		var src [MaxPerm]Obj
 		n := s.graveMoveSources(k, r.obj, &src)
-		if n > 1 && n <= maxParkSrc {
+		if emb, ok := s.embOrderN(k, r.obj); ok && n+emb > 1 && n <= maxParkSrc {
 			r.setNsrc(n)
 			copy(r.src[:], src[:n])
 			return

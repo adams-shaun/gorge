@@ -248,7 +248,7 @@ func (s *State) settleExileRider(k *prep, r parkedMove, mode int) {
 	if int(ob.slot) >= len(m) || m[ob.slot].src == 0 {
 		return
 	}
-	i := mode - maxExMarks
+	i := mode - exSrcMode
 	if m[ob.slot].src == exRiderPick {
 		m[ob.slot] = s.exRiderPicked(k, r, i, &m[ob.slot])
 		return
