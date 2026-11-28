@@ -1,0 +1,43 @@
+package oracle
+
+import (
+	"strings"
+	"testing"
+)
+
+// hostedCmdrPodLaneRepros are four-seat hosted-cmdr pods of the evidence lane
+// (kfuzz -kernel hosted-cmdr -seats 4 -policy heuristic -seed 1), one row a
+// cause the lane found. Each replays clean past at, the decision the recording
+// failed at.
+var hostedCmdrPodLaneRepros = []struct {
+	name string
+	at   int
+}{
+	// CR 118.9a: Darksteel Monolith's {0} alternative beside Eldritch
+	// Immunity's overload. A keyword's alternative cast is its own cast mode
+	// and takes no entry in gorge's alternative-cost list; the kernel stalled
+	// (zeroaltshared).
+	{"zero_alt_beside_keyword_alternative_four_seat_pod", 2845},
+	// CR 205.3, 113.10: Folk Hero grants a commander "whenever you cast a spell
+	// that shares a creature type with this creature". The granted trigger's
+	// source is its bearer; the kernel read the spell being cast as the source,
+	// so a spell shared a type with itself and the trigger fired.
+	{"granted_shares_creature_type_reads_the_bearer_four_seat_pod", 1694},
+}
+
+func TestHostedCmdrPodLaneLockstep(t *testing.T) {
+	if isolate(t) {
+		return
+	}
+	for _, row := range hostedCmdrPodLaneRepros {
+		t.Run(row.name, func(t *testing.T) {
+			res := hostedCmdrPodReplay(t, row.name, func(*GorgeSide) {})
+			if res.Div != nil {
+				t.Fatalf("divergence at %d: %s %s %v", res.Div.At, res.Div.What, res.Div.Field, res.Div.Diff)
+			}
+			if strings.HasPrefix(res.Stall, KernelStallPrefix) || res.Decisions <= row.at {
+				t.Fatalf("stall %q after %d decisions, want a clean game past %d", res.Stall, res.Decisions, row.at)
+			}
+		})
+	}
+}
