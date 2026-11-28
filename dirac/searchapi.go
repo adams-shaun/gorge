@@ -570,6 +570,8 @@ func (s *State) buildPickKeepsOpen(k *prep, a Action) bool {
 			return b.pickLeft > 1
 		case pkTapX, pkExile, pkReturn:
 			return b.pickLeft > 1
+		case pkBehold:
+			return s.beholdPickKeepsOpen(k, a) // act_pickopen.go
 		}
 	}
 	return false

@@ -341,3 +341,22 @@ func (s *State) castWinTapKeepsOpen(k *prep) bool {
 	}
 	return s.winTapFirstOfTwo(k)
 }
+
+// beholdPickKeepsOpen: a Behold<N/Type> of N > 1 is one gorge "beholdcost"
+// KChoose, Min=Max=N; the kernel records a pick per answer (answerBehold) and
+// beholdOptions poses the next one unless N are made or exactly the owed
+// candidates are left (taken unasked). The pick is recorded for the count and
+// the build restored.
+func (s *State) beholdPickKeepsOpen(k *prep, a Action) bool {
+	b := s.bld()
+	cd := &k.t.Cards[b.e.card]
+	if cd.BeholdN <= 1 || int(b.pickN) >= len(b.picks) {
+		return false
+	}
+	saved := *b
+	s.recordPick(Obj(a.Source()))
+	left := int(cd.BeholdN) - s.beholdPicks()
+	open := left > 0 && s.beholdCands(k, b.e.ctrl, b.e.card, b.e.obj, nil) > left
+	*b = saved
+	return open
+}
