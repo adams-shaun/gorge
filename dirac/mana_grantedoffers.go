@@ -2732,6 +2732,16 @@ func (g *grantSrch) branchSel(t *State, i int, sl Slot, gi int16, mask, n uint8,
 			}
 		}
 		t.addXv(SeatIx(g.p), &xv)
+		deferExtra := g.k.gen.anyTapExtra && t.tapAnyColDeferExtra(g.k, slotMask{}.with(sl))
+		var preExtra [kop.NumManaKinds]uint8
+		if deferExtra {
+			// a Taps-deferred gap's any-colour extra rides this tap too: seed the
+			// answer the search's need names and float it at the tap (addGatedExtra),
+			// as the printed-{C} branch does (mana_tapextra.go)
+			t.eachAnyColStatic(g.k, sl, func(units int) [3]uint8 { return anyColFirst(&g.need, units) })
+			preExtra = t.pl[SeatIx(g.p)].pool
+			t.addGatedExtra(g.k, g.p, sl, t.perms[sl].ctrl)
+		}
 		g.path[g.np] = grantStep{i: uint8(i), col: c, n: n, gi: gi, sl: sl, restr: gi >= 0 && !skip && g.k.gen.grantRestr[gi] != 0}
 		g.np++
 		if g.next(t, sl) {
@@ -2745,6 +2755,9 @@ func (g *grantSrch) branchSel(t *State, i int, sl Slot, gi int16, mask, n uint8,
 			}
 		}
 		t.subXv(SeatIx(g.p), &xv)
+		if deferExtra {
+			t.pl[SeatIx(g.p)].pool = preExtra
+		}
 		t.pl[SeatIx(g.p)].pool[c] -= pn
 		t.g.poolArt[SeatIx(g.p)] = preBit
 		t.perms[sl].flags &^= pfTapped
@@ -3300,6 +3313,12 @@ func (s *State) grantApply(k *prep, g *grantSrch) {
 		if k.gen.anyTapExtra {
 			xv := s.srcExtraPick(k, sl, s.stepView(k, sl, st.gi), int(st.col))
 			s.addXv(SeatIx(g.p), &xv)
+			if s.tapAnyColDeferExtra(k, slotMask{}.with(sl)) {
+				// the same gated any-colour extra the search floated at this step:
+				// its answer is the search's (anyColFirst over g.need)
+				s.eachAnyColStatic(k, sl, func(units int) [3]uint8 { return anyColFirst(&g.need, units) })
+				s.addGatedExtra(k, g.p, sl, s.perms[sl].ctrl)
+			}
 		}
 		if sacrifice {
 			// at priority, outside the build's and a resolution's mana steps, so the
