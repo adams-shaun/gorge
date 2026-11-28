@@ -276,6 +276,41 @@ func (c *czallShuffleOwners) note(s *State, in *kop.Instr, o Obj) {
 	}
 }
 
+// store keeps the receiving libraries recorded before a CR 903.9b park in the
+// parked ask's spare pick slot (ordPick[2]: three bits a seat, seven a
+// terminator), so the re-run shuffles them in gorge's placement order. The
+// re-run cannot note them again: their cards are already in the library, not in
+// the swept zone.
+func (c *czallShuffleOwners) store(pre *preAsk) {
+	var v Obj
+	for i := 0; i < len(c.recv); i++ {
+		seat := Obj(7) // terminator
+		if i < c.n {
+			seat = Obj(c.recv[i])
+		}
+		v |= seat << (3 * i)
+	}
+	pre.ordPick[2] = v
+}
+
+// load restores store's receiving libraries at the start of a parked sweep's
+// re-run. A non-park leaves ordPick[2] zero (an empty order).
+func (c *czallShuffleOwners) load(pre *preAsk) {
+	if pre.kind != akCmdZone || (pre.state != preCmdZoneMove && pre.state != preCmdZoneCmd) {
+		return
+	}
+	v := uint32(pre.ordPick[2])
+	for i := 0; i < len(c.recv); i++ {
+		seat := uint8(v>>(3*i)) & 7
+		if seat >= MaxSeats {
+			break
+		}
+		c.owners |= 1 << seat
+		c.recv[c.n] = seat
+		c.n++
+	}
+}
+
 // shuffle is the sweep's tail, after placement. first is the sweep's first seat
 // (czallFirstSeat): the scope tail runs in AliveFrom(controller) order.
 func (c *czallShuffleOwners) shuffle(s *State, in *kop.Instr, first uint8) {
