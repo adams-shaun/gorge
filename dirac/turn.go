@@ -909,14 +909,16 @@ func (s *State) umbraWalk(mask slotMask, umbra *umbraOrder, out []Slot, n int) i
 // playerAuraLegal reports whether the player-attached Aura at sl is still
 // legally attached (gorge attachmentSBAs' HasAttachedPlayer arm,
 // engine/rules/attach.go:128, with playerAuraStillMatchesEnchant's read):
-// the enchanted seat is alive and not lost, and the Aura's own Enchant
+// the enchanted seat is alive and not lost before this state-based pass (a
+// loss the pass itself makes is read by the next one, CR 704.3: gorge's scan
+// runs before the pass's losses apply), and the Aura's own Enchant
 // restriction still admits it (a control change can move a YouCtrl line;
 // gorge MatchesPlayerSpecFrom over the keyword's spec, whose corpus shapes
 // are the Ctrl filters the kgen fold holds).
 func (s *State) playerAuraLegal(k *prep, sl Slot) bool {
 	p := &s.perms[sl]
 	q := s.atchSeat(k, sl) - 1
-	if q >= s.nSeats() || s.pl[q].lost {
+	if q >= s.nSeats() || s.pl[q].lost && s.pl[q].mark&pmLostPass == 0 {
 		return false
 	}
 	if f := k.t.Cards[s.cardAt(sl)].Enchant.Filter; f != 0 {
