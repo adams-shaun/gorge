@@ -27,6 +27,10 @@ var hostedCmdrPodLaneRepros = []struct {
 	// so gorge's cast planner prices no plan for the printed cost and the
 	// autopay surface offers it only from the pool; the kernel listed it.
 	{"autopay_target_counting_reduction_offers_no_planned_plain_cast_four_seat_pod", 2387},
+	// CR 704.3, 704.5m, 800.4a: a player loses; Curse of Opulence on them
+	// goes to the graveyard in the next state-based check, after that check's
+	// commander-zone ask, not in the check that makes the loss.
+	{"curse_on_a_player_lost_this_pass_waits_for_the_next_four_seat_pod", 2596},
 }
 
 func TestHostedCmdrPodLaneLockstep(t *testing.T) {
