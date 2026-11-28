@@ -112,16 +112,9 @@ func (lc *lowerCtx) cloneCopy(ps *params) error {
 	ct = strings.TrimSpace(ct)
 	switch {
 	case !hasCT:
-		// the source becomes the copy: a creature or planeswalker (a land that
-		// becomes an artifact, The Mycosynth Gardens, is not in a lockstep pool)
-		bodied := false
-		for _, t := range lc.face.Types {
-			// a land is one only for a graveyard card's copy (Shifting
-			// Woodland, lower_clonecard.go)
-			bodied = bodied || t == "Creature" || t == "Planeswalker" || t == "Land" && ps.is("TgtZone", "Graveyard")
-		}
-		if !bodied {
-			return refuse("Clone: the source is not a creature or planeswalker")
+		// the source becomes the copy (lower_clonesource.go)
+		if err := lc.cloneSourceBodied(ps); err != nil {
+			return err
 		}
 		becomer = lRef{Kind: rSelf}
 	case ct == "ParentTarget":
@@ -284,16 +277,16 @@ func (lc *lowerCtx) cloneTemplate(tr lRef, flags *int) error {
 	return nil
 }
 
-// cloneTemplateFilter: the kernel copies creature and artifact templates
-// only (a copied Aura must attach, a planeswalker enters with its loyalty,
-// a land may be one: lower_trigger.go cloneEnter).
+// cloneTemplateFilter: the kernel copies creature, artifact and land
+// templates only (a copied Aura must attach, a planeswalker enters with its
+// loyalty).
 func cloneTemplateFilter(f *lFilter) error {
 	if f == nil || len(f.Clauses) == 0 {
 		return refuse("Clone template filter names no permanent")
 	}
 	for _, c := range f.Clauses {
-		if c.Types&^(tCreature|tArtifact) != 0 || c.Types == 0 && c.Subtype != "Equipment" {
-			return refuse("Clone template that is not a creature or artifact")
+		if c.Types&^(tCreature|tArtifact|tLand) != 0 || c.Types == 0 && c.Subtype != "Equipment" {
+			return refuse("Clone template that is not a creature, artifact or land")
 		}
 	}
 	return nil
