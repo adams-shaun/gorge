@@ -614,11 +614,14 @@ func foldClonePermanent(g *state.Game, e *Event) {
 	// one retain their original whole-list replay semantics. The
 	// original face's SVar table is still merged to retain references used
 	// by the granted ability.
-	if e.Counter == "gain-this-ability" || e.Counter == "gain-this-trigger" {
-		if of := o.Face(); of != nil {
+	// gainThisFace names the face Amount indexes: the current face, or (the
+	// face changed while the ability waited, CR 707.9b with 113.7a) the
+	// locked layer or printed face the resolving ability came from.
+	if of, gainTrigger, gain := gainThisFace(o, e.Counter); gain {
+		if of != nil {
 			var gainedTrigger *cards.Trigger
 			var gainedAbilities []*cards.SA
-			if e.Counter == "gain-this-trigger" {
+			if gainTrigger {
 				// Amount is a one-based index into the become object's face
 				// TRIGGERS: Forge appends exactly root.getTrigger().copy(...),
 				// so the copy keeps the recurring trigger that makes a
