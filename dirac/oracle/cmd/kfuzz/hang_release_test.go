@@ -61,10 +61,11 @@ func TestHangReleasesItsCore(t *testing.T) {
 	}
 }
 
-// contArgs reruns exactly the pairs its caller names: every -pods, -first-pair
-// and -pairs occurrence is dropped, in the -flag v, -flag=v and --flag v
-// spellings alike, and the segment's own are appended, so anything else on the
-// line is inherited.
+// contArgs reruns exactly the pairs its caller names: every -first-pair and
+// -pairs occurrence is dropped, in the -flag v, -flag=v and --flag v spellings
+// alike, and the segment's own are appended, so anything else on the line is
+// inherited. -pods is inherited too: a pod run keeps its pod configuration, and
+// the appended -pairs caps it at the range the caller names.
 func TestContArgsResumesTheRemainder(t *testing.T) {
 	saved := os.Args
 	t.Cleanup(func() { os.Args = saved })
@@ -72,14 +73,14 @@ func TestContArgsResumesTheRemainder(t *testing.T) {
 		"--first-pair", "3", "-pairs=10", "--pairs", "11", "-seed", "9", "-surface=autopay",
 		"-pairs-file", "p.tsv", "-game-timeout", "30s"}
 	joined := strings.Join(contArgs(5, 4), " ")
-	for _, want := range []string{"-kernel fdn", "-seats 4", "-seed 9", "-surface=autopay",
+	for _, want := range []string{"-kernel fdn", "-pods 3", "--pods=6", "-seats 4", "-seed 9", "-surface=autopay",
 		"-pairs-file p.tsv", "-game-timeout 30s", "-first-pair 5 -pairs 4"} {
 		if !strings.Contains(joined, want) {
 			t.Errorf("no %q in %q", want, joined)
 		}
 	}
-	for _, bad := range []string{"-pods", "--pods", "-first-pair 2", "-first-pair 3", "-pairs=10", "-pairs 10",
-		"--pairs 11", " 6", " 11"} {
+	for _, bad := range []string{"-first-pair 2", "-first-pair 3", "-pairs=10", "-pairs 10",
+		"--pairs 11", " 11"} {
 		if strings.Contains(joined, bad) {
 			t.Errorf("%q survived in %q", bad, joined)
 		}

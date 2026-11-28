@@ -231,7 +231,7 @@ func run() int {
 		srchSeats  = flag.String("search-seats", "", "pool runs (-kernel a registered pool or -synth, -lead gorge): answer these seats, comma-separated (0 or 0,2), with dirac/search on the kernel's state; every other seat keeps -policy. Lockstep still compares every decision. Up to four seats")
 		srchKind   = flag.String("search", "paranoid", "-search-seats: the search, paranoid or maxn")
 		srchSims   = flag.Int("search-sims", oracle.SearchSeatDefaultSims, "-search-seats: simulations per searched decision")
-		pods       = flag.Int("pods", 0, "-seats above 2: pods to play (one game each; 0: -pairs)")
+		pods       = flag.Int("pods", 0, "-seats above 2: pods to play (one game each; -pairs, when smaller, caps it; 0: -pairs)")
 		cmdMini    = flag.Int("cmd-mini", 0, "-seats above 2: cut every commander deck of the pool to this many cards, its commanders and an even spread of the rest (oracle.MiniCommanderDeck); 0 plays the full precons: -kernel gorge, or a Commander pool such as cmd5 or edh")
 		eventTail  = flag.Int("events", 0, "-repro: print the last N events of gorge's log when the game ends, objects named by card")
 		refusedIn  = flag.Bool("play-refused", false, "pool runs: play the pairs holding a card refused by name too, as scripts/dirac-first-refusals.py settle does")
@@ -310,7 +310,12 @@ func run() int {
 				return 2
 			}
 		}
-		if *pods > 0 {
+		if *pods > 0 && (!explicit["pairs"] || *pairs > *pods) {
+			// -pods is the run's pod count. An explicit -pairs below it selects a
+			// range of the run's pods, which is what a one-pod rerun
+			// (-first-pair P -pairs 1) asks for; the default -pairs does not cap.
+			// Otherwise -pods wins, keeping the evidence run (pods 400, pairs
+			// 1500) at 400 pods.
 			*pairs = *pods
 		}
 	}
@@ -1539,22 +1544,24 @@ func rerunCmd(pair int) string {
 	return strings.Join(words, " ")
 }
 
-// contArgs is os.Args[1:] with every -pods, -first-pair and -pairs occurrence
+// contArgs is os.Args[1:] with every -first-pair and -pairs occurrence
 // dropped and -first-pair <firstPair> -pairs <pairs> appended, so a continuation
 // reruns exactly the pairs its caller leaves unplayed, whatever the run drew
 // them from: pool, pod, synth, -pairs-file (whose Index is the line index) and
 // vanilla (whose game index is the pair index) all make pair p a pure function
 // of (seed, p), and last occurrence wins in flag.Parse, so -flag v, -flag=v and
-// the --flag spellings all drop. -pods drops because a pod run's count is -pairs
-// (oracle.PodAt makes pod p of (seed, p)); the appended -pairs names it.
+// the --flag spellings all drop. -pods stays: a pod run's -pods names the
+// run's pods (oracle.PodAt makes pod p of (seed, p)), and the appended -pairs
+// caps it at the range the caller names. The rerun line this builds therefore
+// keeps the pod configuration and still replays one pod.
 func contArgs(firstPair, pairs int) []string {
-	drop := map[string]bool{"pods": true, "first-pair": true, "pairs": true}
+	drop := map[string]bool{"first-pair": true, "pairs": true}
 	args := os.Args[1:]
 	out := make([]string, 0, len(args)+4)
 	for i := 0; i < len(args); i++ {
 		if name, _, hasVal := strings.Cut(args[i], "="); drop[strings.TrimLeft(name, "-")] {
 			if !hasVal && i+1 < len(args) {
-				i++ // -pods 3: the value is the next word, as flag.Parse reads it
+				i++ // -first-pair 3: the value is the next word, as flag.Parse reads it
 			}
 			continue
 		}
