@@ -35,19 +35,19 @@ func (s *State) witherAt(k *prep, sl Slot) bool {
 func printsWither(cd *kop.CardDef) bool { return cd.Wither }
 
 // srcWither is the resolving source's wither (kw: srcKw's result): the
-// permanent's while it is on the battlefield; else its card's printed wither,
-// or gorge's LKI wither (effects/damage.go resolveDamageRider: lki.Wither,
-// derived at departure) from its last known information (srcLastRec).
+// permanent's while it is on the battlefield; else gorge's LKI wither
+// (effects/damage.go resolveDamageRider: lki.Wither, derived at departure)
+// from its last known information (srcLastRec), or its card's printed wither
+// when there is none (a spell).
 func (s *State) srcWither(k *prep, kw kop.KwMask) bool {
 	if sl := s.objRef(k, kop.RefSelf); sl != NoSlot {
 		return s.witherKw(k, sl, kw)
 	}
 	e := &s.res.e
-	if k.t.Cards[e.card].Wither {
-		return true
+	if l := s.srcLastRec(e); l != nil {
+		return s.lkiWithered(k, l) // no for a source that lost all abilities (CR 608.2h)
 	}
-	l := s.srcLastRec(e)
-	return l != nil && s.lkiWithered(k, l)
+	return k.t.Cards[e.card].Wither
 }
 
 // lkiWithered: the snapshot l has wither -- the printed one derived at

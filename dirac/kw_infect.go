@@ -153,14 +153,15 @@ func (s *State) srcInfect(k *prep) bool {
 		return s.infectAt(k, sl)
 	}
 	e := &s.res.e
-	if k.t.Cards[e.card].Infect {
-		return true
-	}
 	// a departed source's infect: gorge's LKI derives it at departure over
 	// the whole pile (lki.Infect, CR 113.7a; infectAt reads the merged
-	// cards, its granted arm too), read from its last known information.
-	l := s.srcLastRec(e)
-	return l != nil && l.bits&lkiInfect != 0
+	// cards, its granted arm too), read from its last known information,
+	// which answers no for a source that lost all abilities (CR 608.2h). A
+	// spell, or a source with no snapshot, reads its card's printed infect.
+	if l := s.srcLastRec(e); l != nil {
+		return l.bits&lkiInfect != 0
+	}
+	return k.t.Cards[e.card].Infect
 }
 
 // infectCounters puts infect damage n on creature sl as -1/-1 counters
