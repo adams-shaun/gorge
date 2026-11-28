@@ -2316,8 +2316,11 @@ func exileUntilOpponentMonarchMet(h Host, c *Ctx, sa *cards.SA, to state.Zone) b
 	if c.ResolvingObj == 0 || ro == nil {
 		return false
 	}
+	// The walk counts a player who has since left the game on purpose: the
+	// "until" event happened when they took the crown (CR 610.3b), and an
+	// effect may read actions a departed player took (CR 800.4i).
 	for q := range g.Players {
-		if state.PlayerID(q) == c.Controller || g.Players[q].Lost || g.Players[q].BecameMonarchSeq <= ro.PushMonarchSeq {
+		if state.PlayerID(q) == c.Controller || g.Players[q].BecameMonarchSeq <= ro.PushMonarchSeq {
 			continue
 		}
 		h.Emit(events.Event{Kind: events.Note, Obj: c.Source, Player: c.Controller,

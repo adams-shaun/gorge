@@ -341,6 +341,6 @@ effects/vote.go:battlefieldHasVoteTrigger#0	n/a	skips	any-match bool over battle
 effects/vote.go:effPlayerVote#0	n/a	skips	shared ballot list: orders options and tally only; voter order is definedPlayers, not this walk
 effects/vote_effect.go:effCardVote#0	seat-visible	includes-ok	ballot options for a vote decision in seat order; zones empty after CR 800.4a
 effects/zone_bulk.go:effDestroyAll#0	seat-visible	skips	AliveFrom(0) builds victims list; destroyed (events) in that order
-effects/zone_change.go:exileUntilOpponentMonarchMet#0	n/a	skips	any-match: an opponent who became monarch and then left does not stop the exile
+effects/zone_change.go:exileUntilOpponentMonarchMet#0	n/a	includes-ok	any-match: an opponent who became monarch and then left still stops the exile; the event happened (CR 610.3b, 800.4i)
 effects/zone_hidden.go:effHiddenPick#0	seat-visible	includes-ok	hidden-pick pool in seat order; zones empty after CR 800.4a
 effects/zone_search.go:applyLibrarySearch#0	seat-visible	includes-ok	search knowledge for every seat; knowledge for a seat that left is never read

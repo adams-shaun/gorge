@@ -1,9 +1,9 @@
 package rules
 
-// The six player walks the census once classed `includes` (CR 800.4a: a
-// player who leaves the game is no longer a player for any effect; CR 104.3:
-// a player who has lost leaves). Each test seats a pod of four, makes seat 2
-// lose, and exercises one walk. A two-seat game ends when a player leaves, so
+// The six player walks the census once classed `includes` (CR 800.4a, CR
+// 104.3: a player who has lost leaves). Five now skip the leaver; the monarch
+// exile counts them on purpose (CR 610.3b, 800.4i). Each test seats a pod of
+// four, makes seat 2 lose, and exercises one walk. A two-seat game ends when a player leaves, so
 // only a pod can tell these walks apart from their skipping siblings.
 
 import (
@@ -166,10 +166,11 @@ func TestPlayerLeftWalksControlReferents(t *testing.T) {
 	}
 }
 
-// TestPlayerLeftWalksMonarchExile: CR 610.3b over a pod. A leaver who took
-// the crown after Palace Jailer's exile trigger went on the stack, then left,
-// does not end the exile: the crown passes back to the active player (the
-// Jailer's controller, no opponent), and the Bears are exiled.
+// TestPlayerLeftWalksMonarchExile pins CR 610.3b with 800.4i over a pod: an
+// opponent who took the crown after Palace Jailer's exile trigger went on the
+// stack, and then left, still made the "until" event happen. Leaving does not
+// undo it, so the Bears stay on the battlefield and no BecomeMonarch return is
+// armed, even though the crown passed back to the Jailer's controller.
 func TestPlayerLeftWalksMonarchExile(t *testing.T) {
 	t.Parallel()
 	e := leftWalksPod(t, [][]string{{"Palace Jailer"}, {"Grizzly Bears"}})
@@ -183,10 +184,10 @@ func TestPlayerLeftWalksMonarchExile(t *testing.T) {
 	leaveSeat(t, e)
 	e.emit(events.Event{Kind: events.MonarchChange, Player: 0})
 	e.resolveTop()
-	if got := e.G.Obj(victim).Zone; got != state.ZExile {
-		t.Fatalf("victim zone = %s, want exile (the only opponent who took the crown has left)", got)
+	if got := e.G.Obj(victim).Zone; got != state.ZBattlefield {
+		t.Fatalf("victim zone = %s, want battlefield (an opponent became the monarch before it left, CR 610.3b, 800.4i)", got)
 	}
-	if n := countBecomeMonarchDelayed(e); n != 1 {
-		t.Fatalf("BecomeMonarch registrations = %d, want 1", n)
+	if n := countBecomeMonarchDelayed(e); n != 0 {
+		t.Fatalf("BecomeMonarch registrations = %d, want 0", n)
 	}
 }
