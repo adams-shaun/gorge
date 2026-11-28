@@ -379,21 +379,6 @@ func (s *State) reflBoard(k *prep, p uint8, restr, anyR slotMask) bool {
 		!s.scriptCtr(k, p).any() && !s.scriptFilt(k, p).any()
 }
 
-// reflAnyRGap reports whether one of p's anyR gaps also has a reflected
-// ability (Plaza of Heroes): the answer only reflScript activates. A board
-// without one needs no reflected search, whatever the table holds.
-func (s *State) reflAnyRGap(k *prep, p uint8) bool {
-	if !k.gen.anyRefl {
-		return false
-	}
-	for b := s.scriptAnyR(k, p); b.any(); b = b.rest() {
-		if k.gen.has(s.cardAt(b.first()), gfManaRefl) {
-			return true
-		}
-	}
-	return false
-}
-
 // reflScript runs the search for play a of p: found, and dead when the
 // found script leaves restricted mana the play's pool cannot spend (the
 // oracle's completion fails). With apply it plays the script on s.

@@ -332,11 +332,12 @@ func (s *State) tapXEachGaps(k *prep, p uint8) slotMask {
 // beside a live tap-another source and gaps the filter search does not take
 // (mixBoard: an each-colour or counter-cost one). gorge's one prefix search
 // activates all of them in battlefield order, so the tap-another search takes
-// the restricted source as a step of its own (tapXAnyR). A reflected-mana
-// board (a Plaza) stays the reflected search's; a reflected card elsewhere in
-// the table does not make the board one (reflAnyRGap).
+// the restricted source as a step of its own (tapXAnyR). A table holding a
+// reflected card (Plaza of Heroes, itself a planner source and no anyR gap)
+// is no exception: the reflected search (reflScript) activates the anyR gaps
+// alone, so a Skirk Prospector beside a Cavern of Souls is this search's.
 func (s *State) tapXAnyRBoard(k *prep, p uint8) bool {
-	return k.tapMana && s.scriptTapX(k, p).any() && !s.reflAnyRGap(k, p)
+	return k.tapMana && s.scriptTapX(k, p).any()
 }
 
 // tapXAnyRGaps: p's any-colour restricted sources the tap-another search
