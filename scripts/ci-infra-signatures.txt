@@ -1,7 +1,9 @@
 # ci-infra-signatures.txt: the infrastructure faults after which scripts/ci-infra-retry.sh runs a CI step once more.
 # One row per fault, name<TAB>ERE, matched against each line of the step's log; the first row that matches names
-# the fault. A log with a test verdict never retries, whatever it matches here. A lost runner or an empty log cannot be
-# retried from inside a step (the job itself is gone), so neither is a row.
+# the fault. A test verdict (--- FAIL, bad-game) never retries, whatever it matches here. A build/compile verdict
+# ([build failed], `.go:N:N:`) also never retries, EXCEPT that a Go build-cache entry that vanished mid-build emits
+# those same lines, and the cache-vanish row below lets the wrapper treat that class as infra and retry once instead.
+# A lost runner or an empty log cannot be retried from inside a step (the job itself is gone), so neither is a row.
 killed	signal: killed|exit code 137|fatal error: runtime: out of memory
 no-space	[Nn]o space left on device
 network	fatal: unable to access 'https://github\.com/|RPC failed; HTTP 5[0-9][0-9]|TLS handshake timeout|dial tcp [^ ]+: i/o timeout
@@ -10,3 +12,9 @@ network	fatal: unable to access 'https://github\.com/|RPC failed; HTTP 5[0-9][0-
 # shards use -timeout 20m, and retrying a genuine 20m hang would add 20m to a batch. A --- FAIL assertion anywhere in
 # the same log still forbids the retry (verdict runs before signature).
 test-timeout	panic: test timed out after 5m0s
+# A shared box's GOCACHE can lose an entry under a running go command; the build then fails with the same
+# `.go:N:N: could not import ...` and `[build failed]` lines as a genuine compile error, plus the go-build path
+# that vanished. That exact class (naming a <64-hex> entry AND "no such file or directory" on the same line) is
+# infra, not the tree: retry it once. A genuine compile error carries no such path, so it still refuses the retry.
+# scripts/ci-retry-cache.sh reads this row rather than keeping a second copy: keep it the single definition.
+cache-vanish	go-build/[0-9a-f]{2}/[0-9a-f]{64}[A-Za-z0-9._/-]*:.*no such file or directory
