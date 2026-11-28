@@ -159,7 +159,8 @@ func gainedManaLimited(a *kop.Ability) bool {
 // and, for a battlefield static, each foreign permanent's battlefield order;
 // for a GainsAbilitiesOfZones$ Graveyard/Exile static each seat's zone in
 // seat order, each card in stored order (gainedZoneIdxs). Returns the new
-// count. A recipient that lost all abilities gains nothing.
+// count. A recipient that lost all abilities gains nothing, and a gated
+// foreign ability whose condition fails for sl adds no unit (gainedGateOff).
 //
 //go:noinline
 func (s *State) gainedIdxs(k *prep, sl Slot, out *[maxGrants]int16, n int) int {
@@ -186,7 +187,7 @@ func (s *State) gainedIdxs(k *prep, sl Slot, out *[maxGrants]int16, n int) int {
 				continue
 			}
 			if a.Static.Zone == kop.ZoneGraveyard || a.Static.Zone == kop.ZoneExile {
-				n = s.gainedZoneIdxs(k, st, g, out, n)
+				n = s.gainedZoneIdxs(k, sl, st, g, out, n)
 				continue
 			}
 			if nf < 0 {
@@ -199,7 +200,7 @@ func (s *State) gainedIdxs(k *prep, sl Slot, out *[maxGrants]int16, n int) int {
 				}
 				fc := s.cardAt(fs)
 				for gi, r := range g.grantOf {
-					if r.card != fc || k.t.Cards[fc].Abilities[r.ab].AFlags&kop.AfLatent != 0 {
+					if r.card != fc || k.t.Cards[fc].Abilities[r.ab].AFlags&kop.AfLatent != 0 || s.gainedGateOff(k, &k.t.Cards[fc].Abilities[r.ab], sl) {
 						continue
 					}
 					if n == maxGrants {
@@ -221,10 +222,10 @@ func (s *State) gainedIdxs(k *prep, sl Slot, out *[maxGrants]int16, n int) int {
 // unit per matching card the way the battlefield arm matches each foreign
 // permanent. ExiledWithSource matches through the static's source (the
 // exiled-with list, exwFlag), exactly as the offer walk's exile arm reads
-// it.
+// it. A gated foreign ability is read for the recipient sl (gainedGateOff).
 //
 //go:noinline
-func (s *State) gainedZoneIdxs(k *prep, st statSrc, g *genPrep, out *[maxGrants]int16, n int) int {
+func (s *State) gainedZoneIdxs(k *prep, sl Slot, st statSrc, g *genPrep, out *[maxGrants]int16, n int) int {
 	ctx := evalCtx{src: st.obj, srcSl: st.sl, ctrl: st.ctrl}
 	for p := uint8(0); p < s.nSeats(); p++ {
 		if s.out(p) {
@@ -245,7 +246,7 @@ func (s *State) gainedZoneIdxs(k *prep, st statSrc, g *genPrep, out *[maxGrants]
 				continue
 			}
 			for gi, r := range g.grantOf {
-				if r.card != card || k.t.Cards[card].Abilities[r.ab].AFlags&kop.AfLatent != 0 {
+				if r.card != card || k.t.Cards[card].Abilities[r.ab].AFlags&kop.AfLatent != 0 || s.gainedGateOff(k, &k.t.Cards[card].Abilities[r.ab], sl) {
 					continue
 				}
 				if n == maxGrants {
@@ -258,4 +259,16 @@ func (s *State) gainedZoneIdxs(k *prep, st statSrc, g *genPrep, out *[maxGrants]
 		}
 	}
 	return n
+}
+
+// gainedGateOff reports whether foreign mana ability a, as recipient sl gains
+// it, is gated off: its activation condition (IsPresent$, Trig.Cond; Tainted
+// Wood's "Activate only if you control a Swamp") read with sl's controller as
+// "you", since the restriction stays on the acquired ability (CR 602.5c) and
+// its activator is sl's controller (CR 602.5). gorge applies the gate wherever
+// the mana abilities are listed (pay.ManaActivationGateHolds), as the
+// printed arm does (manaGateView), so a gated-off gained ability is no
+// planner unit.
+func (s *State) gainedGateOff(k *prep, a *kop.Ability, sl Slot) bool {
+	return a.Trig.Cond != 0 && !s.condEval(k, a.Trig.Cond, evalCtx{src: s.perms[sl].obj, srcSl: sl, ctrl: s.perms[sl].ctrl})
 }
