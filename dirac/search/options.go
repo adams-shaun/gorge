@@ -10,6 +10,10 @@ type Kinds struct {
 	Priority, Attackers, Blockers, Target bool
 	// the fuller search's kinds (:morekinds)
 	Modes, Optional, Choose, MultiTarget bool
+	// CommanderZone is the owner's command-zone choice (CR 903.9,
+	// ChCommanderZone; azmcts Kinds.CommanderZone). Off in AllKinds and
+	// FullKinds: only a seat that sets it searches the choice.
+	CommanderZone bool
 }
 
 // AllKinds is azmcts AllKinds; FullKinds adds the fuller kinds.
