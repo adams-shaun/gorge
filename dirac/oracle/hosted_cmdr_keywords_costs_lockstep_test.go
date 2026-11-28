@@ -1,6 +1,7 @@
 package oracle
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/adams-shaun/gorge/dirac/cardset"
@@ -65,6 +66,10 @@ type hostedCmdrCase struct {
 	// preferWarp makes the policy take a carrier cast for its warp cost
 	// (canonical mode 8) whenever one is offered, so the warp arms are reached.
 	preferWarp bool
+	// refused names a deck card evidence refused (dirac/support/refused): the
+	// case pins that refusal and plays no game, and fails once the refusal
+	// clears so the lockstep games come back.
+	refused string
 }
 
 // flayerProbeScript is Flayer of Loyalties' cast trigger on a {2}{B} body.
@@ -188,6 +193,9 @@ func hostedCmdrCases() []hostedCmdrCase {
 			decks:    [2][]string{cataractsDeck, creatureDeck},
 			fixtures: map[string]string{"Tide Probe": tideProbeScript},
 			reached:  tideProbeCast,
+			// Refused by evidence round 3 (7f4a947dbb): Cards[].Pos differs in its
+			// hosted-Commander focus games (refused/cascading-cataracts.json).
+			refused: "Cascading Cataracts",
 		},
 		{
 			name:    "static_orb_untap_adjust",
@@ -573,6 +581,12 @@ func TestHostedCmdrKeywordsCostsLockstep(t *testing.T) {
 			// printedDelveSet runs kgen over the decks: a refused card fails here.
 			set := printedDelveSetIn(t, dir, c.decks)
 			tbl, _, _, err := set.Matchup(entries(c.decks[0]), entries(c.decks[1]))
+			if c.refused != "" {
+				if err == nil || !strings.Contains(err.Error(), c.refused) || !strings.Contains(err.Error(), "refused") {
+					t.Fatalf("%s: want the matchup to refuse %s, got %v (refusal cleared: drop the case's refused field)", c.name, c.refused, err)
+				}
+				return
+			}
 			if err != nil {
 				t.Fatal(err)
 			}
