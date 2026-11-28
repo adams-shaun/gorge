@@ -30,7 +30,10 @@ func (s *State) cloneReturnPark(k *prep, o Obj, ctrl uint8) bool {
 	}
 	c := s.objs[o].card
 	if !k.gen.has(c, gfEnterRepl) {
-		kind := s.unleashReturnKind(k, c) // kw_unleash.go
+		kind := s.riotReturnKind(k, c, o, ctrl) // kw_riot.go: CR 702.136a, asked with the card still in its zone
+		if kind == 0 {
+			kind = s.unleashReturnKind(k, c) // kw_unleash.go
+		}
 		if kind == 0 {
 			kind = s.protectorPreKind(k, c, ctrl) // face_battle.go: a returning battle's protector
 		}
@@ -48,6 +51,29 @@ func (s *State) cloneReturnPark(k *prep, o Obj, ctrl uint8) bool {
 	s.res.ask, s.res.askP = raGenRetChoice, ctrl
 	s.touch(o) // the projection reads ctrl while it waits
 	return true
+}
+
+// riotReturnKind is akRiot when a resolution's move of card c onto the
+// battlefield parks on the counter-or-haste election: gorge asks it with the
+// card still in its zone, ahead of the rest of the resolution (CR 614.12a,
+// 702.136a; a returned Spider-Punk). Only the moves rerunReturn resumes park;
+// a face-down return asks nothing (CR 708.5).
+func (s *State) riotReturnKind(k *prep, c CardID, o Obj, ctrl uint8) uint8 {
+	kind, prog := s.riotPreKind(k, c, o, ctrl), s.prog(k)
+	if kind == 0 || int(s.res.pc) >= len(prog) {
+		return 0
+	}
+	switch in := &prog[s.res.pc]; in.Op {
+	case kop.OpReturn:
+		if in.C&kop.RetFaceDown != 0 {
+			return 0
+		}
+		return kind
+	case kop.OpReturnEx, kop.OpSearchEx, kop.OpChooseMove, kop.OpDigEx, kop.OpDigUntil,
+		kop.OpChangeZoneAll, kop.OpChangeZoneAllEx, kop.OpNinjutsu:
+		return kind
+	}
+	return 0
 }
 
 // execReturnSimple is the plain OpReturn move of object o (no flags): it
