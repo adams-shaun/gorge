@@ -26,9 +26,15 @@ func TestEarthbendOrderParkKeepsAHeldPre(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			e := newEntFix(t)
 			sc, s, k := e.sc, e.sc.s, e.sc.k
-			sc.perm(e.untapC, 0) // the "lands you control enter untapped" body
+			c := sc.perm(e.untapC, 0) // the "lands you control enter untapped" body
+			if !sc.onBF(c) || !k.gen.anyEntUntap {
+				t.Fatalf("untap body on battlefield %v anyEntUntap %v, want the competition the park reads", sc.onBF(c), k.gen.anyEntUntap)
+			}
 			o := sc.obj(e.tapLand, 0)
 			s.place(o, kop.ZoneGraveyard, false)
+			if s.objs[o].zone != kop.ZoneGraveyard {
+				t.Fatalf("zone %d, want the tap land in the graveyard", s.objs[o].zone)
+			}
 			want := preAsk{obj: o, kind: tc.kind, state: tc.state, val: tc.val}
 			s.g.pre = want
 			if s.earthbendOrderPark(k, o) {
@@ -53,9 +59,15 @@ func TestEarthbendOrderParkKeepsAHeldPre(t *testing.T) {
 func TestEarthbendChoiceUnderOrderDoesNotReask(t *testing.T) {
 	e := newEntFix(t)
 	sc, s, k := e.sc, e.sc.s, e.sc.k
-	sc.perm(e.untapC, 0) // the "lands you control enter untapped" body (Spelunking)
+	c := sc.perm(e.untapC, 0) // the "lands you control enter untapped" body (Spelunking)
+	if !sc.onBF(c) || !k.gen.anyEntUntap {
+		t.Fatalf("untap body on battlefield %v anyEntUntap %v, want the competition the park reads", sc.onBF(c), k.gen.anyEntUntap)
+	}
 	o := sc.obj(e.choiceLand, 0)
 	s.place(o, kop.ZoneGraveyard, false)
+	if s.objs[o].zone != kop.ZoneGraveyard {
+		t.Fatalf("zone %d, want the choice land in the graveyard", s.objs[o].zone)
+	}
 	trig := stackEntry{kind: seTrigger, obj: NoObj, trigObj: o, srcVer: s.objs[o].ver, card: e.choiceLand, ab: abDelayed, ctrl: 0, trigAmt: int16(kop.OpEarthbendReturn)}
 	s.stack[0], s.sp = trig, 1
 	s.res = resCtx{e: trig, active: true, lastTok: NoObj, eachObj: NoObj}
