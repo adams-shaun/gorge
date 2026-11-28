@@ -15,10 +15,11 @@ import (
 // four white creatures and Secret Rendezvous. Every Plains is Taps-deferred,
 // so each cast takes gorge's prefix search; a sorcery-speed cast waits for the
 // Manabarbs triggers, and the first one's damage triggers Valgavoth, so the
-// stack after that pass is as large as before it and the visited set
-// (scriptStateKey) drops the line: gorge offers the instant alone. The kernel
-// resolved the chain without that key and offered all six casts (CR 601.2g,
-// 605.3a; gorge's search is the surface's stated bound, mirrored).
+// stack after that pass is as deep as before it. Keyed by the stack's size,
+// that payer state read as visited and gorge offered the instant alone while
+// the kernel offered all six. The casts are legal (CR 601.2g: the Plains are
+// tapped while casting, and Manabarbs' triggers go on the stack above the
+// spell), so both engines must list all six.
 func TestHostedCmdrTapsDeferredPassChainRevisitLockstep(t *testing.T) {
 	if isolate(t) {
 		return
@@ -72,8 +73,11 @@ func TestHostedCmdrTapsDeferredPassChainRevisitLockstep(t *testing.T) {
 			t.Fatalf("precondition: p2's hand at decision %d lacks %s: %v", at, c, hand)
 		}
 	}
-	if !slices.Equal(casts, []string{"Swords to Plowshares"}) {
-		t.Errorf("both sides list the casts %v at decision %d, want Swords to Plowshares alone", casts, at)
+	want := []string{"Angel of Finality", "Secret Rendezvous", "Seraph of the Sword", "Serra Avenger", "Starnheim Aspirant", "Swords to Plowshares"}
+	got := slices.Clone(casts)
+	slices.Sort(got)
+	if !slices.Equal(got, want) {
+		t.Errorf("both sides list the casts %v at decision %d, want %v", got, at, want)
 	}
 	if res.Decisions <= at {
 		t.Fatalf("stall %q after %d decisions, want a clean game past %d", res.Stall, res.Decisions, at)
