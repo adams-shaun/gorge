@@ -62,7 +62,7 @@ func filtMemoMode(k *prep) uint16 {
 
 // filtMemoProbe is filtScript's lookup. live reports that the search's answer
 // may be remembered (a play probe on the real game: no apply, no fork
-// outstanding, no search, census window or unless gate running); hit that
+// outstanding, no search or census window running); hit that
 // this game already failed it.
 type filtMemoProbe struct {
 	ent       filtMemoEnt
@@ -71,7 +71,7 @@ type filtMemoProbe struct {
 
 func (s *State) filtMemoLookup(k *prep, a Action, p uint8, apply bool) (m filtMemoProbe) {
 	pl := s.pool
-	if apply || pl == nil || pl.depth != 0 || pl.inFilt != 0 || pl.census || pl.unlessGate || DebugFiltNoMemo {
+	if apply || pl == nil || pl.depth != 0 || pl.inFilt != 0 || pl.census || DebugFiltNoMemo {
 		return m
 	}
 	av := s.g.availX
