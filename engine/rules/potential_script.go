@@ -988,6 +988,10 @@ func (sr *scriptSearch) visit(pool *Engine, c *Engine, funded int, gapUsed bool)
 	sr.nodes++
 	p := sr.p
 	d := c.Pending()
+	if scriptPayerLeft(c, p, d) {
+		sr.approx = sr.approx || d != nil
+		return false
+	}
 	// Another player's decision (their priority while a trigger resolves,
 	// or the order of their simultaneous triggers the line set off, CR
 	// 603.3b): the searched line assumes they pass, or order the triggers
@@ -1099,6 +1103,19 @@ func (sr *scriptSearch) visit(pool *Engine, c *Engine, funded int, gapUsed bool)
 		}
 	}
 	return false
+}
+
+// scriptPayerLeft reports whether the payer has left the game (CR 800.4a: a
+// player who loses leaves a multiplayer game, which goes on) and the pending
+// decision, if any, is another player's: p decides nothing again, so no
+// continuation of the line reaches p's priority. visit's pass loop below
+// reaches the same dead end, but only after up to eight passes of the other
+// seats on the clone, each a full step of a four-seat board (a painland tap
+// at 1 life in a hosted-cmdr pod: thousands of such children a game). The
+// loop's one lasting effect, approx for another player's pending decision,
+// is kept by the caller.
+func scriptPayerLeft(c *Engine, p state.PlayerID, d *decision.Decision) bool {
+	return int(p) < len(c.G.Players) && c.G.Players[p].Lost && (d == nil || d.Player != p)
 }
 
 // potentialTwinCut reports whether the twin cut (scriptTwin) runs for the
