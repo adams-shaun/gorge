@@ -1362,8 +1362,8 @@ func (s *State) tbResolveTappable(k *prep, p uint8, cost *kop.ManaCost, x int, e
 	phy := cost.Phyrexian()
 	life := int(s.pl[p].life)
 	for m := 0; m < 1<<n; m++ {
-		if phy && 2*bits.OnesCount(uint(m)) > life {
-			continue // the two-life faces must be payable (CR 119.4)
+		if l := 2 * bits.OnesCount(uint(m)); phy && l > 0 && l > life {
+			continue // the two-life faces must be payable; 0 life always is (CR 119.4)
 		}
 		r := *cost
 		for i := 0; i < n; i++ {
