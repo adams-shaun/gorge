@@ -53,6 +53,39 @@ func cloneKeptTriggerOf(g *state.Game, o *state.Object, i int) bool {
 	return false
 }
 
+// rootAbilityCount is the number of abilities printed on the printed face o's
+// copy basis is a snapshot of, found as rootTriggerCount finds it. -1 when no
+// such printed face is found, so a caller cannot tell printed from appended
+// and falls back to its own heuristic.
+func rootAbilityCount(g *state.Game, o *state.Object) int {
+	if g == nil || g.NameUniverse == nil || o == nil || o.Face() == nil {
+		return -1
+	}
+	if tok, face := rootTokenCard(g, o.Face().Name, o.Face().Triggers); tok != nil {
+		return len(face.Abilities)
+	}
+	ord, fi, ok := g.NameUniverse.FaceByName(o.Face().Name)
+	if !ok {
+		return -1
+	}
+	return len(g.NameUniverse.Card(ord).Faces[fi].Abilities)
+}
+
+// cloneKeptAbilityOf reports whether ability i of o's face is one a Clone's
+// GainThisAbility$ True appended to the copy (CR 707.9b, 113.7a; gorge
+// foldClonePermanent adds the resolving ability after the copied face's own),
+// as opposed to one of the copied card's printed abilities. The kernel lists
+// the appended one as a granted (latent) ability, whose stack index is 255.
+func cloneKeptAbilityOf(g *state.Game, o *state.Object, i int) bool {
+	if o == nil || len(o.CloneLayers) == 0 || o.Face() == nil || i < 0 || i >= len(o.Face().Abilities) {
+		return false
+	}
+	if n := rootAbilityCount(g, o); n >= 0 {
+		return i >= n
+	}
+	return false
+}
+
 // rootTokenCard is the match's token definition whose face is named name,
 // with that face, when the universe carries no such card (tokens are
 // compiled scripts beside it, keyed by script, so they are found by value).

@@ -450,6 +450,32 @@ func (s *State) cloneCopy(k *prep, in *kop.Instr) {
 	}
 }
 
+// cloneEOTEndsFirst reports whether the until-end-of-turn copy record at i may
+// settle first: the permanent marker the ended copy re-bases on has a source
+// that holds no until-end-of-turn copy of its own, so the re-base reads no live
+// exception of a copy that is ending in this same cleanup (CR 514.2).
+func (s *State) cloneEOTEndsFirst(i int) bool {
+	sl := s.g.fx[i].sl
+	r := s.copyRec(sl, fxCopyPerm)
+	if r < 0 {
+		return true
+	}
+	src := Obj(s.g.fx[r].r.p)
+	if int(src) >= MaxObj || s.objs[src].slot == NoSlot {
+		return true
+	}
+	marker := s.objs[src].slot
+	if marker == sl {
+		return true
+	}
+	for j := 0; j < int(s.g.nfx); j++ {
+		if s.g.fx[j].kind == fxCopyEOT && s.g.fx[j].sl == marker {
+			return false
+		}
+	}
+	return true
+}
+
 // clonePick is ExtCloneCopy's pick phase (Choices$): the controller picks the
 // template among the battlefield permanents matching F; nothing is asked
 // with no candidate.
@@ -500,11 +526,17 @@ func (s *State) cloneApply(k *prep, a Action) {
 }
 
 // cloneCleanup settles the permanents that hold until-end-of-turn copies at
-// the cleanup step (CR 514.2; gorge settleExpiredClones), in record order:
-// the ended copies go, and the permanent is left on the newest copy layer it
-// still holds (copyTop): a live Aegis copy, or a permanent copy marker copied
-// as its source is now. With no layer left it goes back to its printed card,
-// or to a token copy's own basis.
+// the cleanup step (CR 514.2; gorge settleExpiredClones): the ended copies
+// go, and the permanent is left on the newest copy layer it still holds
+// (copyTop): a live Aegis copy, or a permanent copy marker copied as its
+// source is now. With no layer left it goes back to its printed card, or to a
+// token copy's own basis.
+//
+// The copies end together (CR 514.2), so a permanent whose marker source
+// still wears its own until-end-of-turn copy waits: settling it first would
+// re-base it on the source's live exceptions (Thespian's Stage as a copy of
+// Shore Leave Planet that is itself an until-end-of-turn copy). A cycle waits
+// in record order.
 //
 //go:noinline
 func (s *State) cloneCleanup(k *prep) {
@@ -513,11 +545,20 @@ func (s *State) cloneCleanup(k *prep) {
 	}
 	any := false
 	for {
-		i := 0
-		for i < int(s.g.nfx) && s.g.fx[i].kind != fxCopyEOT {
-			i++
+		i := -1
+		for j := 0; j < int(s.g.nfx); j++ {
+			if s.g.fx[j].kind != fxCopyEOT {
+				continue
+			}
+			if i < 0 {
+				i = j // the fallback: record order
+			}
+			if s.cloneEOTEndsFirst(j) {
+				i = j
+				break
+			}
 		}
-		if i == int(s.g.nfx) {
+		if i < 0 {
 			break
 		}
 		sl := s.g.fx[i].sl

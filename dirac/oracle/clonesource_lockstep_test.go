@@ -21,13 +21,14 @@ func clonesourceDecks() [2][]cardset.Entry {
 		{
 			{Name: "Shore Leave Planet", Count: 8}, {Name: "Ornithopter", Count: 3}, {Name: "Bottle Gnomes", Count: 2},
 			{Name: "Mind Stone", Count: 2}, {Name: "Juggernaut", Count: 2}, {Name: "Isamaru, Hound of Konda", Count: 3},
-			{Name: "Grizzly Bears", Count: 4}, {Name: "Serra Angel", Count: 2}, {Name: "Island", Count: 9}, {Name: "Plains", Count: 5},
+			{Name: "Grizzly Bears", Count: 4}, {Name: "Serra Angel", Count: 2}, {Name: "Thespian's Stage", Count: 3},
+			{Name: "Island", Count: 6}, {Name: "Plains", Count: 5},
 		},
 		{
 			{Name: "Shore Leave Planet", Count: 4}, {Name: "Serra Angel", Count: 3}, {Name: "Llanowar Elves", Count: 4},
 			{Name: "Grizzly Bears", Count: 4}, {Name: "Doom Blade", Count: 3}, {Name: "Shock", Count: 4},
-			{Name: "Isamaru, Hound of Konda", Count: 2}, {Name: "Forest", Count: 4}, {Name: "Island", Count: 4},
-			{Name: "Swamp", Count: 4}, {Name: "Mountain", Count: 4},
+			{Name: "Isamaru, Hound of Konda", Count: 2}, {Name: "Thespian's Stage", Count: 3},
+			{Name: "Forest", Count: 3}, {Name: "Island", Count: 3}, {Name: "Swamp", Count: 3}, {Name: "Mountain", Count: 4},
 		},
 	}
 }
@@ -37,6 +38,7 @@ func clonesourceDecks() [2][]cardset.Entry {
 type clonesourceSeen struct {
 	*realSide
 	nonLand *atomic.Int64
+	kept    *atomic.Int64
 }
 
 func (s clonesourceSeen) Project(p *Projection) {
@@ -49,23 +51,36 @@ func (s clonesourceSeen) Project(p *Projection) {
 	}
 }
 
+// Apply counts the Stage's kept ability: gorge appends it to the copy face and
+// activates it as a latent ability of the becomer itself, the kernel's
+// (source, source, 255) granted-ability action.
+func (s clonesourceSeen) Apply(c Canon) {
+	if c.Kind() == ActActivate && c.Tgt() == c.Src() && c.Mode() == 255 {
+		s.kept.Add(1)
+	}
+	s.realSide.Apply(c)
+}
+
 // TestCloneSourceLockstep is not parallel: it owns DebugCloneCopyStats while
 // it runs.
 func TestCloneSourceLockstep(t *testing.T) {
 	var st dirac.CloneCopyStats
 	dirac.DebugCloneCopyStats = &st
 	defer func() { dirac.DebugCloneCopyStats = nil }()
-	var nonLand atomic.Int64
-	wrap := func(s Side) Side { return clonesourceSeen{s.(*realSide), &nonLand} }
+	var nonLand, kept atomic.Int64
+	wrap := func(s Side) Side { return clonesourceSeen{s.(*realSide), &nonLand, &kept} }
 	if d := lockstepRunPolicy(t, "clonesource", clonesourceDecks(), 64, true, nil, wrap, castFirstPolicy); d != 0 {
 		t.Fatalf("%d divergent games", d)
 	}
-	t.Logf("clone copies: %+v; non-land Shore Leave Planet projections %d", st, nonLand.Load())
+	t.Logf("clone copies: %+v; non-land Shore Leave Planet projections %d; kept-ability activations %d", st, nonLand.Load(), kept.Load())
 	if nonLand.Load() == 0 {
 		t.Error("no land source became a non-land copy")
 	}
 	if st.EOT == 0 || st.Reverted == 0 {
 		t.Error("no until-end-of-turn copy was made and ended")
+	}
+	if kept.Load() == 0 {
+		t.Error("no kept-ability activation was made")
 	}
 }
 
