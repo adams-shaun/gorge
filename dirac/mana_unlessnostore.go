@@ -30,7 +30,7 @@ func (s *State) canPayGenFor(k *prep, p uint8, kind int, skip uint16, amt int, p
 	if skip&pfModes != 0 {
 		s.g.availX |= availNoStore
 	}
-	ok := s.canPayUnlessGen(k, p, kind, amt, pips, f)
+	ok := s.canPayGen(k, p, kind, amt, pips, f)
 	s.g.availX = x
 	return ok
 }

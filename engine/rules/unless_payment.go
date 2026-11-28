@@ -92,7 +92,14 @@ func (e *Engine) answerUnlessMana(chosen []decision.Option) {
 		if ai < 0 || ai >= len(src.Alts) {
 			break
 		}
-		e.resolveManaAbility(u.Payer, src.ID, src.Alts[ai].Ma, false)
+		if a := src.Alts[ai]; a.Orig != nil {
+			// A pinned copy of a limited ability: the original keeps the
+			// identity its ActivationLimit$ counts (turnLimitedManaAlts).
+			e.resolveManaAbilityRefOriginal(u.Payer, src.ID, a.Ma, a.Orig,
+				pay.GainedManaRefFor(asPayer(e), u.Payer, src.ID, a.Orig), false, false, false, nil)
+		} else {
+			e.resolveManaAbility(u.Payer, src.ID, a.Ma, false)
+		}
 		if e.Pending() == nil {
 			e.advanceUnlessPayment()
 		}
