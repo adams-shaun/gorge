@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -84,6 +85,19 @@ func precheckRefusalDiffKey(t *testing.T, r *refuseOnRedRepo) string {
 	out, err := cmd.Output()
 	if err != nil {
 		t.Fatal(err)
+	}
+	// pr-precheck's key also covers the messages' Rule:/Oracle: lines (the rule-line step).
+	cmd = exec.Command("git", "log", "--format=%B", r.base+"..HEAD")
+	cmd.Dir = r.dir
+	msgs, err := cmd.Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	ground := regexp.MustCompile(`^[[:space:]]*(Rule|Oracle):`)
+	for _, line := range strings.SplitAfter(string(msgs), "\n") {
+		if ground.MatchString(line) {
+			out = append(out, strings.TrimSuffix(line, "\n")+"\n"...)
+		}
 	}
 	return fmt.Sprintf("%x", sha256.Sum256(out))
 }
