@@ -553,7 +553,12 @@ func (s *State) buildPickKeepsOpen(k *prep, a Action) bool {
 				return s.costDiscardPicked()+1 < int(pc.N)
 			}
 			return b.pickLeft > 1
-		case pkTapX, pkSac, pkExile, pkReturn:
+		case pkSac:
+			if mp := s.pickMultiSac(k); mp != nil {
+				return s.multiSacAtomLeft(mp) > 1 // each Sac atom is gorge's own KChoose (cost_progsac.go)
+			}
+			return b.pickLeft > 1
+		case pkTapX, pkExile, pkReturn:
 			return b.pickLeft > 1
 		}
 	}

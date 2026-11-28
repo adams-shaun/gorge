@@ -411,8 +411,7 @@ func (n *Net) same(s *dirac.State, d *dirac.Decision) bool {
 		// picks of one decision (SeqNo stays) that can repeat the same
 		// options: a division's points, a free-cast offer's AllowRepeats$
 		// card (offered again after its pick), a colour per unit of mana, a
-		// counter kind removed one counter at a time, a repeatable charm's
-		// modes. Nothing here tells two such picks apart
+		// repeatable charm's modes. Nothing here tells two such picks apart
 		return false
 	}
 	return n.haveV && n.lastS == s && n.lastSeq == s.SeqNo() && n.lastN == d.N && (d.N == 0 || n.lastO0 == d.Options[0])
@@ -421,7 +420,7 @@ func (n *Net) same(s *dirac.State, d *dirac.Decision) bool {
 // sameRepeats: a DkChoose sub-kind whose picks of one decision can repeat
 // the same options (same's exclusion).
 func sameRepeats(c dirac.ChoiceKind) bool {
-	return c == dirac.ChCastDivide || c == dirac.ChGenCastFree || c == dirac.ChGenDivide || c == dirac.ChGenManaChoice || c == dirac.ChRemCtrKind
+	return c == dirac.ChCastDivide || c == dirac.ChGenCastFree || c == dirac.ChGenDivide || c == dirac.ChGenManaChoice
 }
 
 func (n *Net) remember(s *dirac.State, d *dirac.Decision, v float32) {

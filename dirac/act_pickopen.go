@@ -39,8 +39,6 @@ func (s *State) resolvePickKeepsOpenCold(k *prep, a Action) bool {
 		return a.Kind() != AkDone && s.evidencePickKeepsOpen(s.g.pickP, a)
 	case raDrawUpto: // gorge KChoose "draw_upto": Done or the last card closes it (drawUptoAnswer)
 		return a.Kind() != AkDone && r.peekN < uint8(len(r.peek)) && r.peekN+1 < r.left
-	case raRemCtrAny: // gorge KChoose "counter_kind", one counter per pick (rcaStep)
-		return a.Kind() != AkDone && s.rcaPickKeepsOpen(k, a)
 	}
 	return false
 }
@@ -177,27 +175,6 @@ func (s *State) costDiscardPicked() int {
 	return n
 }
 
-// rcaPickKeepsOpen: with a's kind recorded, rcaStep asks again (a counter
-// left to remove, and two kinds present or an UpTo$ Done).
-func (s *State) rcaPickKeepsOpen(k *prep, a Action) bool {
-	r := &s.res
-	in := &s.prog(k)[r.pc]
-	if in.Ext() == kop.ExtPutCounterChoice || in.Ext() == kop.ExtPutCounterExisting {
-		return false // the put-counter asks ride the same ask code, one pick each
-	}
-	sl := s.objRef(k, in.Obj)
-	if sl == NoSlot || r.left <= 1 || int(r.peekN) >= len(r.peek) {
-		return false
-	}
-	n0 := r.peekN
-	r.peek[n0] = Obj(a.Mode()) // code-ok: a counter kind, as rcaStep records it
-	r.peekN++
-	var kinds ctrHeld
-	n := s.rcaKinds(sl, &kinds)
-	r.peekN = n0
-	return n > 1 || n == 1 && in.C&1 != 0 // seat-ok: an instruction flag bit
-}
-
 // queuedAskHead is the as-enters ask queue's head while its answer is the
 // pending one (ctlGenAsk, or a resolution's raGenEnterAsk).
 func (s *State) queuedAskHead() (askRec, bool) {
@@ -242,4 +219,20 @@ func (s *State) teamworkPickKeepsOpen(k *prep, o Obj) bool {
 		}
 	}
 	return false
+}
+
+// multiSacAtomLeft is the units of a multi-sacrifice program's current Sac
+// atom still owed (multiSacCands' walk).
+func (s *State) multiSacAtomLeft(prog []kop.CostAtom) int {
+	var used [multiSacMax]Obj
+	u := s.multiSacPicks(&used)
+	for ai := range prog {
+		if at := &prog[ai]; at.K == kop.CostAtomSac && at.F != 0 {
+			if u < int(at.N.N) {
+				return int(at.N.N) - u
+			}
+			u -= int(at.N.N)
+		}
+	}
+	return 0
 }
