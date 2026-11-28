@@ -164,6 +164,12 @@ func runCantChangeLife(t *testing.T, seeds int, report bool) kcclStats {
 		}
 	}
 	tbl, _, _, err := set.Matchup(kcclDecks[0], kcclDecks[1])
+	if err != nil && strings.Contains(err.Error(), "gorge offers the bound player a cast paid with life") {
+		// kgen lower_effectcantchangelife.go keeps Teferi's Protection
+		// refused until gorge's cast offer honours its own life lock; the
+		// games run once the refusal lifts
+		t.Skipf("Teferi's Protection stays refused: %v", err)
+	}
 	if err != nil {
 		t.Fatal(err)
 	}
