@@ -1532,6 +1532,11 @@ type filtKey struct {
 	// hh: 1 when the searched spell's own card is still in hand
 	// (State.playInHand; zero for a play that is no cast), gorge's scriptStateKey.
 	hh uint8
+	// stk: the stack's entries by kind, source and ability, hashed (gorge's
+	// scriptStateKey lists them): a pass whose resolution queues a fresh
+	// trigger leaves sp as it was and is still a new state (scriptStackKey).
+	// It fills the padding after hh.
+	stk uint32
 }
 
 // maxFiltPath bounds one searched path. gorge's scriptSearch has no path
@@ -2627,12 +2632,27 @@ func (fs *filtSearch) seenKey(k *prep, t *State) bool {
 	return false
 }
 
+// scriptStackKey hashes the stack's entries bottom up by kind, source object
+// and ability index: gorge's scriptStateKey writes each stack object's kind,
+// source and ability, so two orders of the same taps' triggers stay one
+// state while a pass that swaps a resolved trigger for a fresh one (Manabarbs'
+// damage setting off Valgavoth, Harrower of Souls) is a new one (CR 601.2g:
+// the lands a cast's payment taps are tapped while casting it).
+func (t *State) scriptStackKey() uint32 {
+	h := uint32(2166136261)
+	for i := 0; i < int(t.sp); i++ {
+		e := &t.stack[i]
+		h = (h ^ uint32(e.kind)<<24 ^ uint32(e.ab)<<16 ^ uint32(e.obj)) * 16777619
+	}
+	return h
+}
+
 // scriptKey is gorge's scriptStateKey of p at node t: the pool by colour, the
 // tapped permanents, the counters of the counter-cost gaps other, and the
 // stack, hand and graveyard sizes. The Combo Any search keys its nodes by it
 // too (caSearch.visit).
 func (t *State) scriptKey(k *prep, p uint8, _ slotMask) filtKey {
-	key := filtKey{pool: t.pl[SeatIx(p)].pool, sp: t.sp, hand: t.pl[SeatIx(p)].handN, gy: t.pl[SeatIx(p)].graveN}
+	key := filtKey{pool: t.pl[SeatIx(p)].pool, sp: t.sp, hand: t.pl[SeatIx(p)].handN, gy: t.pl[SeatIx(p)].graveN, stk: t.scriptStackKey()}
 	// gorge's key (scriptStateKey) reads the pool, a restricted unit included,
 	// by colour alone: Pool holds every floating unit, and the restriction
 	// that tags it is no part of the key. A restricted {U} beside a Relic's {W}
