@@ -184,7 +184,7 @@ rules/trigger_zoneskip.go:Engine.forEachTriggerObject#0	seat-visible	skips	Alive
 rules/trigmatch/combat.go:PlayerHasMostLife#0	n/a	skips	max-life comparison; body skips .Lost
 rules/turn.go:Engine.finishUntapStep#0	n/a	skips	AliveFrom(0) filtered to the active player only; one seat, order-free
 rules/turn.go:Engine.finishUntapStep#1	seat-visible	skips	AliveFrom(0) non-active seats: untapTurnPermanent emits untap events in seat order
-rules/turn.go:Engine.finishStepBoundary#0	seat-visible	includes	ManaClear (and burn) per seat in seat order (CR 500.4); a left player's pool is not skipped
+rules/turn.go:Engine.finishStepBoundary#0	seat-visible	skips	ManaClear (and burn) per seat in seat order (CR 500.4); a left player's pool is skipped (CR 800.4a)
 rules/umbra.go:Engine.UmbraArmorAura#0	seat-visible	skips	returns first matching umbra aura in seat order; picks the one that applies
 rules/untap.go:Engine.untapReplacementSources#0	seat-visible	skips	callback over battlefield and command zones in seat order for untap replacements
 rules/walkcache.go:Engine.scanManaConvSources#0	seat-visible	skips	AliveFrom(0) scan builds returned/cached ManaConvert source list
@@ -312,7 +312,7 @@ effects/myriad.go:effMyriad#0	n/a	skips	one chooser: the controller is asked onc
 effects/myriad.go:myriadOpponents#0	n/a	skips	list read only for the controller's own per-opponent asks (one chooser)
 effects/play.go:playHandSeats#0	seat-visible	skips	returned seat list whose order builds Play candidates
 effects/play.go:effPlay#0	seat-visible	skips	seat list for exile/graveyard scan builds Play candidate list (decision options)
-effects/player_filter.go:playerHasMost#0	n/a	includes	max life over every seat; a left player's life still sets the bar
+effects/player_filter.go:playerHasMost#0	n/a	skips	max life over the seats still in the game; a left player neither sets the bar nor holds it
 effects/player_filter.go:playerHasMost#1	seat-visible	includes-ok	most-cards holder, ties to the first seat (visible); a left player has no hand after CR 800.4a
 effects/player_filter.go:playerHasMost#2	n/a	includes-ok	permanent-count leader tally; zones empty after CR 800.4a
 effects/player_statics.go:youStaticCount#0	n/a	includes-ok	static count for p; zones empty after CR 800.4a
@@ -327,9 +327,9 @@ effects/taporuntapall_election.go:tapOrUntapAllSweep#0	seat-visible	skips	AliveF
 effects/token.go:tokenOwnerPlayers#0	seat-visible	skips	returned owner list orders TokenCreate events
 effects/token.go:tokenOwnersControllingAny#0	seat-visible	skips	returned owner list; doc says it is the TokenCreate event ordering contract
 effects/token.go:tokenOpponentOwners#0	apnap	skips	each opponent creates tokens in turn order from the active player (CR 101.4)
-effects/trigger_referents.go:controlReferentPlayers#0	seat-visible	includes	returned player referents in seat order; MatchesPlayerSpecCtx does not check .Lost here
-effects/trigger_referents.go:controlReferentPlayers#1	seat-visible	includes	returned player targets in seat order; MatchesPlayerSpecCtx does not check .Lost here
-effects/trigger_referents.go:playerSpecControlTargets#0	seat-visible	includes	returned player targets in seat order; MatchesPlayerSpecCtx does not check .Lost here
+effects/trigger_referents.go:controlReferentPlayers#0	seat-visible	skips	returned player referents in seat order; a left player is skipped before MatchesPlayerSpecCtx
+effects/trigger_referents.go:controlReferentPlayers#1	seat-visible	skips	returned player targets in seat order; a left player is skipped before MatchesPlayerSpecCtx
+effects/trigger_referents.go:playerSpecControlTargets#0	seat-visible	skips	returned player targets in seat order; a left player is skipped before MatchesPlayerSpecCtx
 effects/trigger_watchers.go:AnyBattlefieldTriggerMode#0	n/a	includes-ok	any-match trigger gate; zones empty after CR 800.4a
 effects/unless.go:unlessPayerTargetsFor#0	apnap	skips	AliveFrom(active) adds NonReplacedPlayer payers, asked in turn order from the active player (CR 101.4)
 effects/unless.go:unlessPayerTargetsFor#1	apnap	skips	AliveFrom(active) adds every player as payer, asked in turn order from the active player (CR 101.4)
@@ -341,6 +341,6 @@ effects/vote.go:battlefieldHasVoteTrigger#0	n/a	skips	any-match bool over battle
 effects/vote.go:effPlayerVote#0	n/a	skips	shared ballot list: orders options and tally only; voter order is definedPlayers, not this walk
 effects/vote_effect.go:effCardVote#0	seat-visible	includes-ok	ballot options for a vote decision in seat order; zones empty after CR 800.4a
 effects/zone_bulk.go:effDestroyAll#0	seat-visible	skips	AliveFrom(0) builds victims list; destroyed (events) in that order
-effects/zone_change.go:exileUntilOpponentMonarchMet#0	n/a	includes	any-match: an opponent who became monarch and then left still stops the exile
+effects/zone_change.go:exileUntilOpponentMonarchMet#0	n/a	includes-ok	any-match: an opponent who became monarch and then left still stops the exile; the event happened (CR 610.3b, 800.4i)
 effects/zone_hidden.go:effHiddenPick#0	seat-visible	includes-ok	hidden-pick pool in seat order; zones empty after CR 800.4a
 effects/zone_search.go:applyLibrarySearch#0	seat-visible	includes-ok	search knowledge for every seat; knowledge for a seat that left is never read
