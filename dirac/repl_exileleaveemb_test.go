@@ -90,9 +90,10 @@ func TestEmblemDeathRepExiles(t *testing.T) {
 }
 
 // TestEmblemDeathRepCompetes: an emblem beside a card source both matching
-// one death records the StallReplLeave cap: gorge poses the CR 616.1 order
-// there and the kernel never orders an emblem. The move still reads exile
-// (dieZone's n > 1 branch), so the compared zone differs from a plain death.
+// one death that no site parked records the StallReplLeave cap: gorge poses
+// the CR 616.1 order there (repl_exileleaveemb_order_test.go is the parked
+// ask). The move still reads exile (dieZone's n > 1 branch), so the compared
+// zone differs from a plain death.
 func TestEmblemDeathRepCompetes(t *testing.T) {
 	sc, _, ids := deathRepScen(t, func(cf kop.FilterID) kop.Repl {
 		return kop.Repl{Kind: kop.ReplExileOnLeave, Filter: cf}

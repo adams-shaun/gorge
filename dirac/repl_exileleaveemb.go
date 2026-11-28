@@ -12,13 +12,13 @@ import "github.com/adams-shaun/gorge/dirac/kop"
 // Repl.A is 0, so a match counts one death with no counter and a NoSlot
 // source (no rider to run after the move).
 //
-// A candidate beside another matching dies-to-exile source (a card, or a
-// second Effect's emblem) is gorge's CR 616.1 order; the kernel never orders
-// an emblem, so dieZone's two-or-more count stalls StallReplLeave (the
-// repl_staticpreventemblem.go precedent). The parked-move sites keep that
-// rule: graveMoveCompetes never parks a move an emblem matches (the ask's
-// source list names only cards, so a parked ask beside an emblem would
-// silently skip it; the unparked death reaches dieZone and stalls by name).
+// A candidate beside another matching dies-to-exile source (a card, a mark or
+// a second Effect's emblem) is gorge's CR 616.1 order. The parked-move sites
+// ask it: graveMoveCompetes counts the emblems over a permanent, and
+// exileOrderOptions offers each under the object that made it (gorge keys an
+// Effect's replacement on its source), read live at the ask. A death no site
+// parks, or one embOrderN cannot offer whole, reaches dieZone's two-or-more
+// count and stalls StallReplLeave.
 
 // useEmbExileLeave: the table has an emblem carrying a dies-to-exile
 // replacement.
@@ -87,12 +87,37 @@ func prepEmbRepls(p *prep, g *genPrep) {
 	prepEmbExileAny(p, g)
 }
 
+// maxExEmbSrc is how many emblem replacements one death's order ask offers.
+const maxExEmbSrc = 8
+
 // embExileLeaveN counts the matching dies-to-exile replacements of every live
-// emblem of every seat (eachEmbPrev's walk: a departing seat's emblem no
-// longer applies, CR 800.4a). Both forms count at a battlefield death: a
+// emblem of every seat.
+func (s *State) embExileLeaveN(k *prep, sl Slot) int {
+	var src [maxExEmbSrc]Obj
+	return s.embExileLeaveSources(k, sl, &src)
+}
+
+// embOrderN is how many emblem replacements the order ask for o's move to a
+// graveyard offers: those over a permanent. ok is false when emblems match but
+// the ask cannot offer every competitor (more than maxExEmbSrc, or an override
+// record's replacement beside them, which has no option): the move is not
+// parked and dieZone stalls by name.
+func (s *State) embOrderN(k *prep, o Obj) (n int, ok bool) {
+	ob := &s.objs[o]
+	if ob.zone != kop.ZoneBattlefield {
+		return 0, true
+	}
+	n = s.embExileLeaveN(k, ob.slot)
+	return n, n == 0 || n <= maxExEmbSrc && s.overrideExileOnLeaveN(k, ob.slot) == 0
+}
+
+// embExileLeaveSources counts the matching dies-to-exile replacements of every
+// live emblem of every seat (eachEmbPrev's walk: a departing seat's emblem no
+// longer applies, CR 800.4a) and writes the first maxExEmbSrc emblems' source
+// objects to out. Both forms count at a battlefield death: a
 // battlefield-origin replacement (Repl.C != 1) and the any-zone arm
 // (Repl.C == 1) alike.
-func (s *State) embExileLeaveN(k *prep, sl Slot) int {
+func (s *State) embExileLeaveSources(k *prep, sl Slot, out *[maxExEmbSrc]Obj) int {
 	if !k.embExileLeave && !k.embExileAny {
 		return 0
 	}
@@ -107,6 +132,9 @@ func (s *State) embExileLeaveN(k *prep, sl Slot) int {
 				a := &e.Abilities[j]
 				if a.Kind == kop.AbReplacement && a.Repl.Kind == kop.ReplExileOnLeave &&
 					s.matchPerm(k, a.Repl.Filter, sl, p, NoSlot) {
+					if n < len(out) {
+						out[n] = s.embObj(p, i)
+					}
 					n++
 				}
 			}

@@ -31,6 +31,9 @@ var hostedCmdrProjectionRepros = []struct {
 	// CR 903.9b, 608.2c: a graveyard-to-library sweep parks on a commander's
 	// answer; cards moved before the park sit at the bottom until the tail.
 	{"commander_park_keeps_sweep_library_order", 1922, commanderParkBetweenSweepMoves},
+	// CR 616.1: the kernel stalled here (replleave) instead of asking the dying
+	// creature's controller to order Kalitas and Forgotten Cellar's emblem.
+	{"emblem_exile_replacement_orders_one_death", 2857, emblemAnsweredDeath("Lotus Cobra")},
 }
 
 // commanderParkBetweenSweepMoves reports that a graveyard-to-library sweep had
