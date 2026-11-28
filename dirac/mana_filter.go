@@ -1702,6 +1702,35 @@ func (s *State) poolPaysPlay(k *prep, p uint8, a Action) bool {
 	return s.poolPays(p, &m)
 }
 
+// plainPlanPaysPlay: gorge's planner prices activation a's reduced mana cost
+// from the floating pool and its plain census (no Taps-deferred source, no
+// tiered pass), so its prefix search stops at this node and the planner pays
+// the rest after the push: no window, so no colour-asked filter tap. Exotic
+// Orchard's reflected {T} (a TierNormal unit whatever watches the tap,
+// reflTapsUnwatched) beside one Island under Manabarbs prices Buried Ruin's
+// {2}; the filter land's deferred tap is never made (CR 601.2g-h, 605.3a).
+func (s *State) plainPlanPaysPlay(k *prep, p uint8, a Action) bool {
+	if isGainedMode(a.Mode()) || a.Mode()&0x80 != 0 {
+		return false // poolPaysPlay already settles these
+	}
+	m, ex, ok := s.activationMana(k, Obj(a.Source()), a.Mode())
+	if !ok || m.X != 0 || m.XPip != 0 {
+		return false
+	}
+	var pk planner
+	pk.dry, pk.try = true, true
+	s.tapNeed(&pk, p, &m, 0, false)
+	if pk.needT == 0 {
+		return true
+	}
+	held := NoObj
+	if ex != NoSlot {
+		held = s.perms[ex].obj // the ability's own {T} is no unit (CR 602.2b)
+	}
+	s.plan(k, p, &pk, held)
+	return pk.found
+}
+
 // filtFunded reports whether gorge's census funds the fees of the filter gaps f:
 // an unrelaxable census (or a live tap-X pair, or a live no-{T} sacrifice
 // source: Skirk Prospector's "Sacrifice a Goblin: Add {R}", whose cost is not
@@ -2959,7 +2988,7 @@ func (fs *filtSearch) terminal(k *prep, t *State, gapUsed bool) bool {
 	// gorge's does. A filter whose tap queues no trigger, and every cast,
 	// keeps the offer check (the planner pays those after the push by the
 	// same convention).
-	return fs.a.Kind() != AkActivate || !fs.deferGapLeft(k, t) || t.poolPaysPlay(k, fs.p, fs.a)
+	return fs.a.Kind() != AkActivate || !fs.deferGapLeft(k, t) || t.poolPaysPlay(k, fs.p, fs.a) || t.plainPlanPaysPlay(k, fs.p, fs.a)
 }
 
 // orderFunders puts a payment search's fixed-colour funders before its
