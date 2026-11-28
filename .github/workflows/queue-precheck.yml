@@ -37,7 +37,7 @@ on:
 
 permissions:
   contents: read
-  pull-requests: read
+  pull-requests: write  # one comment naming the pair, when the merged queue does not compile
   statuses: write
 
 concurrency:
