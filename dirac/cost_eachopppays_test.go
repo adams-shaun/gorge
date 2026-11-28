@@ -7,11 +7,11 @@ import (
 )
 
 // "Any opponent may" (UnlessPayer$ Opponent, kgen obj=EachOpp; Vexing Devil)
-// at four seats asks every living opponent in seat order from player 0, the
+// at four seats asks every living opponent in APNAP order (CR 101.4), the
 // controller skipped, until one pays: gorge unlessPayerTargetsFor's Opponent
-// arm sorted by AliveFrom(0) rank (sortTargets), Forge's game player order.
-// Before the walk, the kernel asked only oneOpp (the seat after the
-// controller).
+// arm sorted by AliveFrom(active) rank (sortTargets). These cases are on
+// player 0's turn. Before the walk, the kernel asked only oneOpp (the seat
+// after the controller).
 
 // eachOppAsks resolves an unless-switched PayLife 4 over EachOpp controlled
 // by ctrl at four seats, the seat lost (if >= 0) out of the game, declining
