@@ -59,7 +59,7 @@ func (e *Engine) commanderTaxAmount(p state.PlayerID, id state.ObjID) int32 {
 }
 
 // castOfferBase is the composed RAW base every ordinary cast offer is gated on:
-// the printed mana cost with CR 702.51 Convoke's creatures and CR 702.66
+// the printed mana cost with CR 702.51 Convoke's creatures and CR 702.126
 // Improvise's artifacts credited as generic, in that order (improviseCost
 // excludes convokeTaps so one permanent is never committed twice). It is ONE
 // helper so the plain cast offer (engine/rules/legal.go's hand walk) and the
