@@ -1714,7 +1714,9 @@ func (s *State) plainPlanPaysPlay(k *prep, p uint8, a Action) bool {
 		return false // poolPaysPlay already settles these
 	}
 	m, ex, ok := s.activationMana(k, Obj(a.Source()), a.Mode())
-	if !ok || m.X != 0 || m.XPip != 0 {
+	if !ok || m.X != 0 || m.XPip != 0 || m.Hyb[0] != 0 {
+		// a hybrid pip is unresolved here (tapNeed counts it generic), so
+		// it stays the availability routes', as in turnUpPlannerPays
 		return false
 	}
 	var pk planner
