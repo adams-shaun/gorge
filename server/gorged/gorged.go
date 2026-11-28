@@ -102,8 +102,9 @@ type config struct {
 	pairedBotShared                  bool
 	// The -pod-bot flags (podbot.go): the closed-list max^n search's belief
 	// directory and simulations.
-	podBotDecks string
-	podBotSims  int
+	podBotDecks  string
+	podBotSims   int
+	podBotWorlds int
 	// humansRaw is the -humans flag: a comma-separated list of table t1's
 	// slot indices that are real people. Empty stays all-bot, identical to
 	// today. applyHumans parses it into humans at serve time so a malformed
@@ -148,6 +149,12 @@ type config struct {
 	// TestServeFlagBotPolicyReachesStartupAndOnDemandTables) has long had a
 	// single flag for both.
 	botPolicy string
+	// tablesBotPolicy is the -tables-bot-policy flag: the policy of the
+	// numbered startup tables when it differs from -bot-policy (spec Q4's
+	// split), so on-demand games can default to a search policy while the
+	// always-on spectator tables keep a cheap one. Empty means botPolicy,
+	// today's single-flag behaviour. Validated by validateTablesBotPolicy.
+	tablesBotPolicy string
 	// eventsBotPolicy is the -events-bot-policy flag: the default game policy
 	// of draft-event bot seats; empty means botPolicy. See eventsDefaultPolicy.
 	eventsBotPolicy string
@@ -476,6 +483,7 @@ func serveFlags() (*flag.FlagSet, *config) {
 	fs.BoolVar(&c.botCommonSense, "bot-common-sense", false, "wrap hosted bots and human-seat caretakers in the bots/sanity CommonSense guard (drop hostile self-removal from the option list, answer the London mulligan by the constructed policy); opt-in, default off")
 	fs.BoolVar(&c.autoMana, "auto-mana", true, "enable automatic mana payment plans and controls for human seats (disable with -auto-mana=false for the legacy manual path)")
 	fs.StringVar(&c.botPolicy, "bot-policy", host.LethalPressurePolicy, "default hosted bot policy for a vs-bot request that omits bot_policy; must be registered, offered, and support both formats (registered: "+strings.Join(bots.Names(), ", ")+")")
+	fs.StringVar(&c.tablesBotPolicy, "tables-bot-policy", "", "bot policy of the numbered startup tables (-tables); empty uses -bot-policy. Must be registered and not read opponents' decklists")
 	fs.StringVar(&c.eventsBotPolicy, "events-bot-policy", "", "default game policy of draft-event bot seats that name none; empty uses -bot-policy. Must be registered and offered to events (not a decklist reader), so it may be constructed-only")
 	fs.StringVar(&c.botPoliciesRaw, "bot-policies", defaultBotPoliciesRaw, "comma-separated set of bot policies this server OFFERS (the /api/bot-policies listing and accepted POST /api/games names); empty offers every registered entry that does not read opponents' decklists (a decklist-reading policy can never be offered: vs-bot always seats a human)")
 	fs.Func("bot-opt", "set a bot policy option: <policy>.<key>=<value> (repeatable; overrides -bot-config and the environment)", func(arg string) error {
@@ -525,6 +533,7 @@ func serveFlags() (*flag.FlagSet, *config) {
 	fs.IntVar(&c.pairedBotSearches, "paired-bot-searches", 2, "with -paired-bot: maximum paired-bot searches at once across the server; further requests wait (>= 1)")
 	fs.StringVar(&c.podBotDecks, "pod-bot-decks", "", "enable the "+azredeal.PolicyClosedMaxN+" bot policy: the directory of deck JSON files (e.g. draftsim -decks-out) it guesses an opponent's list from. A closed-list max^n search for Commander pods of up to four seats, offered to tables, draft events (-events-bot-policy) and as a paired bot; it never reads an opponent's real list. Off when empty")
 	fs.IntVar(&c.podBotSims, "pod-bot-sims", azredeal.ClosedMaxNSims, "with -pod-bot-decks: simulations per searched decision of "+azredeal.PolicyClosedMaxN+" (>= 1)")
+	fs.IntVar(&c.podBotWorlds, "pod-bot-worlds", 0, "with -pod-bot-decks: worlds dealt per searched decision of "+azredeal.PolicyClosedMaxN+"; simulation i walks world i mod N (>= 0; 0 deals a fresh world per simulation)")
 	fs.BoolVar(&c.pairedBotShared, "paired-bot-shared", false, "with -paired-bot: also offer it at a table with more than one human (t1 under -humans), where every seat is told it is on")
 	fs.BoolVar(&c.manabrew, "manabrew", false, "mount the ManaBrew protocol adapter (server/host/manabrewhttp) on the main listener; requires -humans or -vsbot")
 	fs.StringVar(&c.manabrewAddr, "manabrew-addr", "", "serve the ManaBrew routes on a separate listen address instead of the main one (implies -manabrew)")
@@ -636,6 +645,9 @@ func serve(ctx context.Context, c config, ln net.Listener) error {
 		}
 	}
 	c.botPolicy, c.botPolicies = def, offered
+	if err := c.validateTablesBotPolicy(); err != nil {
+		return err
+	}
 	if _, err := c.eventsDefaultPolicy(); err != nil {
 		return err
 	}
@@ -1138,6 +1150,10 @@ func loadDeckCatalogue(dir string, commander, constructed []string) ([]httpapi.D
 // a deck with no commander.
 func (c config) tableConfigs(cmdPool, conPool []string, vis view.Visibility) []host.TableConfig {
 	cfgs := make([]host.TableConfig, 0, c.tables)
+	policy := c.botPolicy
+	if c.tablesBotPolicy != "" {
+		policy = c.tablesBotPolicy
+	}
 	for i := 1; i <= c.tables; i++ {
 		format := host.FormatConstructed
 		if len(c.formats) > 0 {
@@ -1152,7 +1168,7 @@ func (c config) tableConfigs(cmdPool, conPool []string, vis view.Visibility) []h
 		}
 		cfg := host.TableConfig{ID: host.TableID(fmt.Sprintf("t%d", i)), Name: fmt.Sprintf("Table %d", i), Seats: seats,
 			Decks: pool, Seed: c.seed + uint64(i-1), Pace: c.pace, Spectator: vis, Perpetual: c.perpetual,
-			Mulligans: c.mulligans, Format: format, BotPolicy: c.botPolicy, BotAutoPayMana: c.botAutoPayMana, BotCommonSense: c.botCommonSense, AutoMana: c.autoMana, Engine: c.engine}
+			Mulligans: c.mulligans, Format: format, BotPolicy: policy, BotAutoPayMana: c.botAutoPayMana, BotCommonSense: c.botCommonSense, AutoMana: c.autoMana, Engine: c.engine}
 		if i == 1 && len(c.humans) > 0 {
 			cfg.Humans = c.humans
 			cfg.Perpetual = false

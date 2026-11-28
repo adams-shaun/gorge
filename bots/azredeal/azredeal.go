@@ -244,6 +244,11 @@ func (s *hostedSeat) Decide(ctx context.Context, v view.View, d decision.Decisio
 	return s.bot.Decide(ctx, v, d)
 }
 
+// SearchConfig is the az seat's search config, as the factory built it: what
+// a host flag (gorged -pod-bot-sims, -pod-bot-worlds) set, for a test or a
+// tool to check. The copy is the caller's; changing it changes nothing.
+func (s *hostedSeat) SearchConfig() azmcts.SeatConfig { return s.cfg }
+
 // UnwrapSeat lets botbench attach its visit recorder to the underlying az seat.
 func (s *hostedSeat) UnwrapSeat() seat.Seat { return s.bot }
 

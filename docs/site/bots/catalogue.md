@@ -91,7 +91,8 @@ their host-level gates instead.
   the search teacher. It replans the decisions it covers over sampled worlds rebuilt from its own observations and plays `bot` elsewhere.
 - **`az-closed-maxn`** registers only with `gorged -pod-bot-decks DIR` (`server/gorged/podbot.go`): a closed-list max^n search for
   Commander pods of up to four seats. Its opponents' cards are dealt from a belief of drafted decks, never their real lists, so it
-  declares `ClosedLists` and may sit against a person.
+  declares `ClosedLists` and may sit against a person. `-pod-bot-sims` sets its simulations per searched decision (64), and
+  `-pod-bot-worlds N` deals N worlds per decision, walked by the simulations in turn (0, the default, deals a fresh one each).
 
 ## Fair or clairvoyant
 
