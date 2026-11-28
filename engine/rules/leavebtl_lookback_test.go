@@ -254,3 +254,120 @@ func TestLeavesBattlefieldGrantDrainsOnceOnLookBack(t *testing.T) {
 		t.Fatalf("life %d/%d, want 21/19", e.G.Players[0].Life, e.G.Players[1].Life)
 	}
 }
+
+// The granted SACRIFICE trigger (Hearthhull, the Worldseed's STATION 8+
+// "Whenever you sacrifice a land, each opponent loses 2 life", granted to
+// itself by an AddTrigger$ Continuous static). CR 603.10a names "sacrifices"
+// beside "dies", so a granted Sacrificed line is a look-back trigger exactly
+// as a printed one is (looksBackOnDeparture). The granted AddTrigger walk
+// used to keep a private ChangesZone-only copy of that test, so a Sacrificed
+// grant was skipped in the look-back pass while the live pass had already
+// lost its source -- the trigger never fired when the granting permanent was
+// itself in the departing batch. A four-seat EDH pod found it: God-Eternal
+// Bontu's enters-the-battlefield sacrifice took Hearthhull and ten lands at
+// once, dirac queued ten Hearthhull triggers, gorge queued none.
+//
+// The fixtures are inline-authored (never corpus .txt, per the licensing
+// rule): the grant is unconditional (no charge counters), the batch spell
+// takes the grant source plus two lands, and the control spell takes one
+// land while the source stays. The two together pin both halves: the
+// look-back pass fires the grant, and it fires it ONCE (the live pass must
+// not queue it again).
+
+var lbSacGrant = "Name:Sac Grant Fixture\nManaCost:2\nTypes:Artifact\n" +
+	"S:Mode$ Continuous | Affected$ Card.Self | AddTrigger$ OnSacLand | Description$ Whenever you sacrifice a land, each opponent loses 2 life.\n" +
+	"SVar:OnSacLand:Mode$ Sacrificed | ValidCard$ Land | ValidPlayer$ You | TriggerZones$ Battlefield | Execute$ OnLandSac\n" +
+	"SVar:OnLandSac:DB$ LoseLife | Defined$ Player.Opponent | LifeAmount$ 2\n" +
+	"Oracle:x\n"
+
+var lbSacBatch = "Name:Sac Batch Fixture\nManaCost:B\nTypes:Sorcery\n" +
+	"A:SP$ Sacrifice | Defined$ You | SacValid$ Permanent | Amount$ 3\n" +
+	"Oracle:x\n"
+
+var lbSacOne = "Name:Sac One Fixture\nManaCost:B\nTypes:Sorcery\n" +
+	"A:SP$ Sacrifice | Defined$ You | SacValid$ Land | Amount$ 1\n" +
+	"Oracle:x\n"
+
+var lbSacLand = "Name:Land Fixture\nTypes:Land\nOracle:x\n"
+
+// lbOpponentLoseCount counts the log's 2-life losses on the non-active seat:
+// one per fired Hearthhull-shaped grant.
+func lbOpponentLoseCount(e *Engine) int {
+	n := 0
+	for _, ev := range e.L.Events {
+		if ev.Kind == events.LifeChange && ev.Player == 1 && ev.Amount == -2 {
+			n++
+		}
+	}
+	return n
+}
+
+func TestGrantedSacrificeGrantLooksBackWhenSourceIsInTheBatch(t *testing.T) {
+	e, cfg, spellID := newFixtureDeck(t, 66, lbSacBatch, lbSacGrant, lbSacLand, lbSacLand)
+	srcID := moveSeeded(t, e, 0, lbSacGrant, state.ZBattlefield)
+	land0 := moveSeeded(t, e, 0, lbSacLand, state.ZBattlefield)
+	land1 := moveSeeded(t, e, 0, lbSacLand, state.ZBattlefield)
+	// The grant must be LIVE before the sacrifice proves anything about
+	// look-back.
+	live := false
+	for _, ce := range e.active() {
+		if ce.AddTrigger != nil && ce.Source == srcID {
+			live = true
+		}
+	}
+	if !live {
+		t.Fatal("grant precondition: the AddTrigger$ static is not live")
+	}
+	if e.G.Players[0].Life != 20 || e.G.Players[1].Life != 20 {
+		t.Fatalf("precondition: life %d/%d, want 20/20", e.G.Players[0].Life, e.G.Players[1].Life)
+	}
+	addMana(t, e, 0, "B")
+	submitChoices(t, e, castOptionFor(t, e, spellID).Index)
+	passUntilStackEmpty(t, e, 20)
+	// Two simultaneous grants interpose the CR 603.3b order ask before
+	// placement; answer it and resolve the triggers.
+	flushOrderAsks(t, e)
+	passUntilStackEmpty(t, e, 20)
+	for _, id := range []state.ObjID{srcID, land0, land1} {
+		if o := e.G.Obj(id); o == nil || o.Zone != state.ZGraveyard {
+			t.Fatalf("object %d zone = %+v, want graveyard (the whole batch)", id, o)
+		}
+	}
+	// Two lands, two triggers: each opponent loses 2 life twice.
+	if gone := lbOpponentLoseCount(e); gone != 2 {
+		t.Fatalf("opponent lose-2 count = %d, want 2: a granted Sacrificed trigger must look back (CR 603.10a) once per sacrificed land",
+			gone)
+	}
+	if e.G.Players[1].Life != 16 {
+		t.Fatalf("opponent life = %d, want 16 (2 lands x 2 life)", e.G.Players[1].Life)
+	}
+	replayCheck(t, e, cfg)
+}
+
+func TestGrantedSacrificeGrantFiresOnceWhenSourceStays(t *testing.T) {
+	e, cfg, spellID := newFixtureDeck(t, 67, lbSacOne, lbSacGrant, lbSacLand)
+	srcID := moveSeeded(t, e, 0, lbSacGrant, state.ZBattlefield)
+	landID := moveSeeded(t, e, 0, lbSacLand, state.ZBattlefield)
+	addMana(t, e, 0, "B")
+	submitChoices(t, e, castOptionFor(t, e, spellID).Index)
+	passUntilStackEmpty(t, e, 20)
+	// A single trigger poses no CR 603.3b order ask; flush is a no-op here
+	// and keeps the two tests' drain shape identical.
+	flushOrderAsks(t, e)
+	passUntilStackEmpty(t, e, 20)
+	if o := e.G.Obj(srcID); o == nil || o.Zone != state.ZBattlefield {
+		t.Fatalf("the grant source left the battlefield: %+v", o)
+	}
+	if o := e.G.Obj(landID); o == nil || o.Zone != state.ZGraveyard {
+		t.Fatalf("the land was not sacrificed: %+v", o)
+	}
+	// The split gate puts the look-back trigger in the look-back pass ALONE:
+	// the live pass must not queue it a second time.
+	if gone := lbOpponentLoseCount(e); gone != 1 {
+		t.Fatalf("opponent lose-2 count = %d, want 1 (the grant must not queue once per pass)", gone)
+	}
+	if e.G.Players[1].Life != 18 {
+		t.Fatalf("opponent life = %d, want 18", e.G.Players[1].Life)
+	}
+	replayCheck(t, e, cfg)
+}
