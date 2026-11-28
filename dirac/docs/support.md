@@ -20,7 +20,7 @@ A card is **supported** when kgen lowers it, it is not refused by name, and it h
 | HOB | 172 | 164 | 0 | 4 | 160 | 160 | 1 | 1 | 172 | 164 | 160 |
 | LCI | 290 | 266 | 0 | 3 | 263 | 263 | 2 | 2 | 290 | 266 | 263 |
 | MKM | 279 | 261 | 0 | 12 | 249 | 249 | 1 | 1 | 279 | 261 | 249 |
-| MSH | 276 | 253 | 1 | 3 | 249 | 249 | 1 | 1 | 276 | 253 | 249 |
+| MSH | 276 | 253 | 0 | 4 | 249 | 249 | 1 | 1 | 276 | 253 | 249 |
 | OTJ | 276 | 258 | 0 | 5 | 253 | 253 | 1 | 1 | 276 | 258 | 253 |
 | SOS | 270 | 261 | 0 | 2 | 259 | 259 | 1 | 1 | 270 | 261 | 259 |
 | SPM | 192 | 179 | 2 | 10 | 167 | 167 | 1 | 1 | 192 | 179 | 167 |
@@ -35,8 +35,8 @@ A card is **supported** when kgen lowers it, it is not refused by name, and it h
 | MH3 | 308 | 253 | 4 | 19 | 230 | 230 | 1 | 1 | 308 | 253 | 230 |
 | MH2 | 309 | 275 | 2 | 15 | 258 | 258 | 1 | 1 | 309 | 275 | 258 |
 | CM2 | 279 | 247 | 1 | 5 | 241 | 241 | 10 | 10 | 279 | 247 | 241 |
-| hosted-cmdr | 1234 | 1223 | 26 | 122 | 1075 | 1075 | 33 | 33 | 1233 | 1222 | 1075 |
-| ALL | 34480 | 27469 | 74 | 1062 | 26333 | 26328 | 33 | 33 | 32729 | 26974 | 25957 |
+| hosted-cmdr | 1234 | 1223 | 23 | 122 | 1078 | 1078 | 33 | 33 | 1233 | 1222 | 1078 |
+| ALL | 34480 | 27469 | 71 | 1062 | 26336 | 26331 | 33 | 33 | 32729 | 26974 | 25960 |
 
 The `4-seat` column is a ceiling; `4-seat pod-evidenced` is its proven subset, the `4-seat` cards with an evidence row whose seats field is four or more. The `4-seat` definition has not changed.
 
@@ -5403,20 +5403,19 @@ Nothing else is covered. A card none of these runs reaches is unverified, whatev
 
 ## Refused by name
 
-82 cards, by what differed in the game that showed them. Each has a file in `dirac/support/refused` naming the card, the difference and the game.
+79 cards, by what differed in the game that showed them. Each has a file in `dirac/support/refused` naming the card, the difference and the game.
 
 | what differed | cards |
 |---|---:|
-| decision-kind | 1 |
 | deferred | 34 |
 | lockstep | 10 |
-| options | 9 |
+| options | 8 |
 | projection-Cards.Damage | 1 |
 | projection-Cards.Flags | 4 |
 | projection-Cards.Pos | 5 |
 | projection-Cards.Zone | 2 |
 | projection-NInst | 1 |
-| projection-NStack | 3 |
+| projection-NStack | 2 |
 | projection-Pool | 1 |
 | unmodelled-endure | 1 |
 | unmodelled-landgrant | 4 |
