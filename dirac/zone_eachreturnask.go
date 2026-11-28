@@ -28,11 +28,12 @@ func (s *State) eachReturnParks(k *prep, in *kop.Instr, n0 uint8) bool {
 
 // eachReturnParked reports whether the Return just run for one target parked
 // its as-enters choice with the card still in its zone (cloneReturnPark's
-// preReturn ask, raGenRetChoice); the loop waits for that answer before it
-// moves the targets after it, so none of them is on the battlefield while
-// gorge asks (CR 614.12, 707.2).
+// preReturn ask, raGenRetChoice) or its CR 616.1 entry-order ask (entryParkReturn,
+// raGenEntryOrder); the loop waits for that answer before it moves the targets
+// after it, so none of them is on the battlefield while gorge asks (CR 614.12,
+// 616.1, 707.2).
 func (s *State) eachReturnParked(in *kop.Instr) bool {
-	return returnToBattlefield(in) && s.res.ask == raGenRetChoice
+	return returnToBattlefield(in) && (s.res.ask == raGenRetChoice || s.res.ask == raGenEntryOrder)
 }
 
 // eachReturnResume continues a Return loop parked on an as-enters ask once

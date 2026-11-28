@@ -544,6 +544,17 @@ func (s *State) applyEntryLand(k *prep, a Action) {
 
 // applyEntryResolve answers a resolving program's order ask.
 func (s *State) applyEntryResolve(k *prep, a Action) {
+	if s.g.pre.state == preEarthbendOrder {
+		if s.entryOrderPick(k, a) == entAsk {
+			return
+		}
+		o := s.g.pre.obj
+		s.g.pre = preAsk{}
+		s.res.ask = raNone
+		s.earthbendEnter(k, o) // act_earthbend.go: the earthbent land returns tapped
+		s.continueRes(k, 0)
+		return
+	}
 	if s.entryCopyParked() {
 		s.entryCopyAnswer(k, a) // repl_entrycopy.go: a copy token's ask
 		return
@@ -571,6 +582,13 @@ func (s *State) applyEntryResolve(k *prep, a Action) {
 		return
 	}
 	s.res.ask = raNone
+	if s.g.each.j != 0 && returnToBattlefield(&s.prog(k)[s.res.pc]) {
+		if s.entryReturnMove(k) {
+			return // the move parked its own as-enters ask; the loop resumes after it
+		}
+		s.continueRes(k, 0)
+		return
+	}
 	if s.g.ro.pcol&entMode == entOp && entryRerunOp(s.prog(k)[s.res.pc].Op) {
 		if s.entryDigRerun(k) {
 			s.entryOrderClear()
@@ -584,6 +602,32 @@ func (s *State) applyEntryResolve(k *prep, a Action) {
 		s.runProg(k) // the same instruction again
 	}
 	s.entryOrderClear()
+}
+
+// entryReturnMove moves the return-loop target whose entry-order ask was just
+// answered: the each-target list now holds only the targets after it, so the
+// parked object's own move is made here (execReturnSimple / execReturnObj)
+// before eachReturnResume continues the loop. true when the move parked
+// another as-enters ask.
+func (s *State) entryReturnMove(k *prep) bool {
+	in := &s.prog(k)[s.res.pc]
+	s.g.inLoop = true
+	o := s.g.ro.entObj()
+	switch in.Op {
+	case kop.OpReturn:
+		s.execReturnSimple(k, in, o)
+	case kop.OpReturnEx:
+		s.execReturnObj(k, in, NoSlot, o)
+	}
+	s.g.inLoop = false
+	if s.res.ask != raNone {
+		return true // the move parked an as-enters ask; the loop is still in s.g.each
+	}
+	// The moved target has left the target list; the targets after it are now
+	// at its index, so resume from the list's first entry (the moved one is no
+	// longer legal and is skipped).
+	s.g.each.j = 1
+	return s.eachReturnResume(k)
 }
 
 // entryLatePark suspends the resolution on the re-ask that follows an entry

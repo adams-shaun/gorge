@@ -1,6 +1,10 @@
 package dirac
 
-import "github.com/adams-shaun/gorge/dirac/kop"
+import (
+	"math/bits"
+
+	"github.com/adams-shaun/gorge/dirac/kop"
+)
 
 // Earthbend N (CR 701.66; gorge effEarthbend,
 // registerEarthbendReturn). Cold and out of line: a table with no
@@ -174,13 +178,42 @@ func (s *State) earthbendReturn(k *prep, e *stackEntry) {
 	if s.earthbendReturnPark(k, o) {
 		return
 	}
+	if s.earthbendOrderPark(k, o) {
+		return
+	}
 	s.earthbendEnter(k, o)
 }
 
 // preEarthbendRet is preAsk.state for an earthbent card parked at its
 // as-enters choice: asked with the card still in its zone, the entry
-// follows the answer (earthbendEnter).
-const preEarthbendRet uint8 = 14
+// follows the answer (earthbendEnter). preEarthbendOrder is the same park
+// for gorge's CR 616.1 order ask (Spelunking beside an enters-tapped land).
+const (
+	preEarthbendRet   uint8 = 14
+	preEarthbendOrder uint8 = 15
+)
+
+// earthbendOrderPark poses the CR 616.1 order ask for the earthbend return of
+// o, which enters tapped under its owner, when a tap and an untap body
+// compete (Spelunking beside an enters-tapped land): o stays in its zone and
+// applyEntryResolve enters it from the answer. Only the two-body competition
+// is ordered here, one tap against one untap: the first pick decides it, so no
+// re-ask follows the entry (CR 616.1e); a longer competition stalls in
+// enterGen (StallEntryOrder).
+func (s *State) earthbendOrderPark(k *prep, o Obj) bool {
+	if k.gen == nil || !k.gen.anyEntUntap || !s.entryOrderPark(k, o, s.objs[o].owner(), entOp) {
+		return false
+	}
+	ro := &s.g.ro
+	if ro.n != 2 || bits.OnesCount8(ro.prev) != 1 || bits.OnesCount8(ro.shld) != 1 {
+		ro.replHdr = replHdr{} // a longer competition re-asks after the entry: stays a stall
+		return false
+	}
+	s.g.pre = preAsk{obj: o, state: preEarthbendOrder}
+	s.res.ask, s.res.askP = raGenEntryOrder, ro.p
+	s.ctl = ctlResolve
+	return true
+}
 
 // earthbendEnter puts the card onto the battlefield tapped under its owner.
 func (s *State) earthbendEnter(k *prep, o Obj) {
@@ -218,6 +251,9 @@ func (s *State) earthbendReturnAnswer(k *prep) {
 	o := s.g.pre.obj
 	s.g.pre.state = 2
 	if z := s.objs[o].zone; z == kop.ZoneGraveyard || z == kop.ZoneExile {
+		if s.earthbendOrderPark(k, o) {
+			return // the order answer enters it (applyEntryResolve)
+		}
 		s.earthbendEnter(k, o)
 	}
 	s.g.pre = preAsk{}
