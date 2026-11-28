@@ -120,9 +120,51 @@ def test_head_order_always_reaches_prs_without_a_status():
     batch = list(range(100, 120))  # two full batches, all passed
     got = [p["number"] for p in qp.head_order(batch, est, 20)]
     assert got[:20] == batch and got[20:] == list(range(120, 130))
-    # a passed PR not (yet) in a batch is not re-checked as a fresh one
+    # every queued PR enters the combined tree, passed or not: a passing status on #200 was earned against the
+    # queue as it stood then, not against #201, which arrived afterwards.
     est2 = [pr(200, extra=passed), pr(201)]
-    assert [p["number"] for p in qp.head_order([], est2, 20)] == [201]
+    assert [p["number"] for p in qp.head_order([], est2, 20)] == [200, 201]
+
+
+def test_head_order_merges_a_passed_pr_with_a_newcomer():
+    # 11-28 batch 46174360242: #5994 had held a passing status for an hour when #6078 arrived; the two declared
+    # TestPhasedOutUntapOtherStaticDoesNotUntap twice. head_order dropped #5994 (it held a status), so no run
+    # ever compiled the pair together and the batch's prepare died instead.
+    passed = {"queue-precheck": ("SUCCESS", "2026-11-28T14:30:00Z")}
+    est = [pr(5994, extra=passed), pr(6078, extra=passed)]
+    assert [p["number"] for p in qp.head_order([], est, 20)] == [5994, 6078]
+
+
+def test_duplicate_declarations_names_both_files():
+    # the exact go vet lines from run 46174360242's prepare (a semantic conflict between #6078 and #5994)
+    stderr = (
+        "# github.com/adams-shaun/gorge/engine/rules [github.com/adams-shaun/gorge/engine/rules.test]\n"
+        "engine/rules/untapother_phasedout_test.go:14:6: "
+        "TestPhasedOutUntapOtherStaticDoesNotUntap redeclared in this block\n"
+        "\tengine/rules/untap_phased_source_test.go:40:6: "
+        "other declaration of TestPhasedOutUntapOtherStaticDoesNotUntap\n")
+    assert qp.duplicate_declarations(stderr) == [(
+        "engine/rules/untapother_phasedout_test.go", "14", "TestPhasedOutUntapOtherStaticDoesNotUntap",
+        "engine/rules/untap_phased_source_test.go", "40")]
+    assert qp.duplicate_declarations("engine/rules/x.go:1:2: undefined: y\n") == []
+
+
+def test_files_to_prs_names_both_sides_of_a_collision():
+    # the two files in 46174360242 were changed by different PRs; that is the pair a comment must name
+    class R:
+        def __init__(self, out):
+            self.stdout = out
+
+    def fake(*args, cwd=None, check=True):
+        return R({5994: "engine/rules/untap_phased_source_test.go\n",
+                  6078: "engine/rules/untapother_phasedout_test.go\n"}[int(args[4].rsplit("/", 1)[-1])])
+    orig, qp.sh = qp.sh, fake
+    try:
+        owners = qp.files_to_prs([pr(5994), pr(6078)], "b", "/tmp")
+    finally:
+        qp.sh = orig
+    assert owners == {"engine/rules/untap_phased_source_test.go": {5994},
+                      "engine/rules/untapother_phasedout_test.go": {6078}}
 
 
 def test_generated_files_run_dirac_freshness_pins():

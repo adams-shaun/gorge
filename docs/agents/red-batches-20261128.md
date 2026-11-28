@@ -150,3 +150,32 @@ condition problem — the invariant is test-side.
   red shard, `oracle (1)`, with logs withheld until it completes. The ward red it
   likely reports was already fixed by #6006 (merged 14:51:04), so it is **not**
   counted as a new class.
+
+## Addendum, 18:25Z: the last 20, and class E's first appearance
+
+A re-census of the last 20 red merge-queue runs (16:35-18:23Z) moves the table's
+class E from 0 to 2, and the guards that landed after the first census close
+classes B and C:
+
+| Class | Count | Run ids |
+|---|---|---|
+| B — perf-invariant real break | 7 | 46168438435, 46167597908, 46159980166, 46157384605, 46156810528, 46155595807, 46154479584 (#5994 every time) |
+| C — flake (build cache / timeout) | 6 | 46172519050, 46168133474, 46165957679, 46140183894, 46129867243, 46128867881 |
+| A — real break, one PR | 3 | 46171834445 (#6091), 46153413812, 46152946419 (#5984) |
+| E — semantic conflict | 2 | 46175374150, 46174360242 (#6078 × #5994) |
+| D — unreadable | 2 | 46166989818 (browser, log withheld), 46159656951 (prepare, log withheld) |
+
+- **B** now has its guard: `scripts/pr-dirac-invariant.sh`, wired into the `fast`
+  job, runs `TestQuietProofEDH` and `TestTyCacheExcludesNonObjectSources` on the
+  paths that can break them.
+- **C** has `scripts/ci-retry-cache.sh` (#6013, #6102) and the
+  `ci-infra-retry.sh` timeout row (#6070); the three recent C runs predate #6102.
+- **E** was a real semantic conflict, not a flake: #6078 added
+  `engine/rules/untapother_phasedout_test.go` and #5994 added
+  `engine/rules/untap_phased_source_test.go`, both declaring
+  `TestPhasedOutUntapOtherStaticDoesNotUntap`. Each PR compiled alone; the batch's
+  `prepare` failed in 9 s. The root cause was `queue_precheck.py`'s `head_order`:
+  it dropped any PR that already held a passing `queue-precheck` status, so #5994
+  (green since 14:xx) was never merged into a tree with #6078 (green 18:08). The
+  fix puts every queued PR in the combined tree, keeps the existing veto-only
+  status (never a required success), and posts one comment naming the pair.
