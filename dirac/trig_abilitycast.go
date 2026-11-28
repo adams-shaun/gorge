@@ -25,6 +25,11 @@ type AbilityCastStats struct {
 // DebugAbilityCastStats is the test hook; nil in normal play.
 var DebugAbilityCastStats *AbilityCastStats
 
+// DebugAbilityCastNoIdentity queues every non-TrigAbCastAny line with amount
+// 0 again, so its CopySpellAbility finds no ability to copy (the lockstep
+// mutation test flips it and requires a divergence).
+var DebugAbilityCastNoIdentity bool
+
 // DebugAbilityCastIgnoreClass makes the class test pass for every activated
 // ability (the lockstep mutation test flips it and requires a divergence).
 var DebugAbilityCastIgnoreClass bool
@@ -104,16 +109,22 @@ func (s *State) abilityCastMatch(k *prep, e *stackEntry, l trigListener, a *kop.
 // abilityCastFires is abilityCastMatch plus the part that needs the state: a
 // TrigAbCastAny line (ValidSA$ SpellAbility beside TargetsValid$) judges the
 // targets the activation chose, which gorge reads once its answers are
-// recorded (trigmatch abilityCastMatches' targetsvalid1 arm), and queues with
-// the activated entry's stack identity as its amount so the trigger's
-// CopySpellAbility finds the ability again (ExtCopyAbility, CopyAbTriggering).
-// A mana ability has no targets, so it never satisfies the gate.
+// recorded (trigmatch abilityCastMatches' targetsvalid1 arm). Every class
+// queues with the activated entry's stack identity as its amount so the
+// trigger's CopySpellAbility finds the ability again (ExtCopyAbility,
+// CopyAbTriggering; gorge effCopySpellAbility reads c.TriggerAbility, CR
+// 707.10). A mana ability has no stack entry: fireManaAbilityCast's synthetic
+// entry carries identity 0, which names nothing (copyAbilityN). A mana
+// ability has no targets, so it never satisfies the TrigAbCastAny gate.
 func (s *State) abilityCastFires(k *prep, e *stackEntry, l trigListener, a *kop.Ability) (int16, bool) {
 	if !s.abilityCastMatch(k, e, l, a) {
 		return 0, false
 	}
 	if a.Trig.N != kop.TrigAbCastAny {
-		return 0, true
+		if DebugAbilityCastNoIdentity || e.kind != seAbility {
+			return 0, true
+		}
+		return int16(e.sid), true
 	}
 	if e.kind != seAbility || a.Trig.Flags2&kop.Tf2TargetsFilter2 == 0 || !s.castTargetsAll(k, a.Trig.Filter2, e, l) {
 		return 0, false
@@ -223,4 +234,23 @@ func (s *State) fireAbilityCast(k *prep, e *stackEntry) {
 			}
 		}
 	}
+}
+
+// abilityCastCopies reports whether a is an AbilityCast trigger whose copy
+// finds the activated ability by its stack identity: a TrigAbCastAny line, or
+// one whose program copies the triggering ability (ExtCopyAbility of slot
+// kop.CopyAbTriggering). prepareGen turns on the stack identities for it.
+func abilityCastCopies(a *kop.Ability) bool {
+	if a.Kind != kop.AbTriggered || a.Trig.Event != kop.TrigAbilityCast {
+		return false
+	}
+	if a.Trig.N == kop.TrigAbCastAny {
+		return true
+	}
+	for _, in := range a.Prog {
+		if in.Op == kop.OpExt && in.A.K == kop.VConst && in.A.N == int16(kop.ExtCopyAbility) && int(in.C>>1) == kop.CopyAbTriggering {
+			return true
+		}
+	}
+	return false
 }

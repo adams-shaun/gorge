@@ -101,7 +101,11 @@ func (s *State) copyAbilityN(k *prep, in *kop.Instr, n int) bool {
 		var si int
 		if slot == kop.CopyAbTriggering {
 			// the ability whose activation fired the resolving AbilityCast
-			// trigger: its stack identity rides the trigger's amount
+			// trigger: its stack identity rides the trigger's amount; 0 (a
+			// mana ability, which has no stack entry) names nothing
+			if e.trigAmt <= 0 {
+				return true
+			}
 			si = s.stackTgtIdx(StackTarget0, uint8(e.trigAmt))
 		} else {
 			tc := s.tgtCode(slot)

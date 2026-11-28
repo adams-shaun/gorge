@@ -1327,7 +1327,7 @@ func prepareGen(t *kop.Table, p *prep) *genPrep {
 					g.anyStackTgt, g.anyCopyAb = true, true // copy_ability.go
 				}
 			}
-			if a.Kind == kop.AbTriggered && a.Trig.Event == kop.TrigAbilityCast && a.Trig.N == kop.TrigAbCastAny {
+			if abilityCastCopies(a) { // trig_abilitycast.go
 				g.anyStackTgt, g.anyCopyAb = true, true // the trigger's copy finds the activated ability by its stack identity (copy_ability.go)
 			}
 			switch a.Kind {

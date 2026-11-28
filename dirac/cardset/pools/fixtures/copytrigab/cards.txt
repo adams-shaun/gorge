@@ -1,0 +1,23 @@
+# the copy-the-triggering-ability pool: AbilityCast "copy that ability"
+# triggers of the non-TrigAbCastAny classes (Illusionist's Bracers and
+# Battlemage's Bracers on an equipped creature, Rings of Brighthearth on any
+# activation you make, Chandra's Regulator on a Chandra's loyalty ability)
+# and Kurkesh and Rowan's Talent through the same arm, beside targeted
+# activated abilities, a mana ability and a Chandra
+# (dirac/oracle/copytrigab_lockstep_test.go)
+Illusionist's Bracers
+Rings of Brighthearth
+Battlemage's Bracers
+Chandra's Regulator
+Kurkesh, Onakke Ancient
+Rowan's Talent
+Chandra Nalaar
+Prodigal Sorcerer
+Mogg Fanatic
+Icy Manipulator
+Llanowar Elves
+Grizzly Bears
+Shock
+Mountain
+Island
+Forest
