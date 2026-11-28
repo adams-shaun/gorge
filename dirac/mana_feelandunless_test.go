@@ -8,18 +8,20 @@ import (
 	"github.com/adams-shaun/gorge/dirac/kop"
 )
 
-// A land whose only mana ability costs mana (Sunscorched Divide's {1},{T}:
-// Add {R}{W}; Fetid Heath's {W/B},{T}: Add two of W/B) makes its mana only
-// from mana made elsewhere: an unless cost (Lim-Dûl's Hex's "pay {B} or
-// {3}") is payable only from what the board nets (CR 118.3, 605.3b; gorge
-// GenericChoiceAvailable drops the choice). Hosted-cmdr Chthonian Nightmare
-// pairs 88 (autopay) and 257 (full).
-func TestUnlessCostFeeLandNetsItsMana(t *testing.T) {
-	deck := []cardset.Entry{
-		{Name: "Lim-Dûl's Hex", Count: 1}, {Name: "Sunscorched Divide", Count: 1},
-		{Name: "Fetid Heath", Count: 1}, {Name: "Island", Count: 1},
+// feeLandScen is a fresh scenario over the edh table's Sunscorched Divide,
+// Fetid Heath and Island, plus a Treasure ({T}, Sacrifice it: Add one mana of
+// any colour).
+func feeLandScen(t *testing.T) (*scen, map[string]CardID, CardID) {
+	t.Helper()
+	set := cardsettest.Set(t, "edh")
+	deck := []cardset.Entry{{Name: "Island", Count: 8}}
+	for _, n := range []string{"Sunscorched Divide", "Fetid Heath"} {
+		if i, ok := set.Lookup(n); !ok || !set.Supported()[i] {
+			t.Fatalf("%s not supported in the edh table", n)
+		}
+		deck = append(deck, cardset.Entry{Name: n, Count: 1})
 	}
-	tbl, da, _, err := cardsettest.Synth(t, "tail-01").Matchup(deck, deck)
+	tbl, da, _, err := set.Matchup(deck, deck)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -27,13 +29,22 @@ func TestUnlessCostFeeLandNetsItsMana(t *testing.T) {
 	for _, c := range da {
 		id[tbl.Cards[c].Name] = c
 	}
-	// a Treasure: {T}, Sacrifice it: Add one mana of any colour
 	tre := CardID(len(tbl.Cards))
 	tbl.Cards = append(tbl.Cards, kop.CardDef{Name: "Treasure", Types: kop.TArtifact, Abilities: []kop.Ability{
 		{Kind: kop.AbMana, Cost: kop.Cost{Flags: kop.CostTap | kop.CostSacSelf}, ManaColors: kop.ColAny, ManaN: 1}}})
+	return newScenTable(t, tbl, Config{NoElide: true}), id, tre
+}
+
+// A land whose only mana ability costs mana (Sunscorched Divide's {1},{T}:
+// Add {R}{W}; Fetid Heath's {W/B},{T}: Add two of W/B) makes its mana only
+// from mana made elsewhere: an unless cost (Lim-Dûl's Hex's "pay {B} or
+// {3}") is payable only from what the board nets (CR 118.3, 605.3b; gorge
+// GenericChoiceAvailable drops the choice). Hosted-cmdr Chthonian Nightmare
+// pairs 88 (autopay) and 257 (full).
+func TestUnlessCostFeeLandNetsItsMana(t *testing.T) {
 	b := int16(1) << (3 * kop.B)
 	t.Run("Treasure and Sunscorched Divide", func(t *testing.T) {
-		sc := newScenTable(t, tbl, Config{NoElide: true})
+		sc, id, tre := feeLandScen(t)
 		sc.perm(tre, 1)
 		sc.perm(id["Sunscorched Divide"], 1)
 		if !sc.s.canPayGenCapped(sc.k, 1, kop.PayMana, 2, 0, 0) {
@@ -47,7 +58,7 @@ func TestUnlessCostFeeLandNetsItsMana(t *testing.T) {
 		}
 	})
 	t.Run("Island and Fetid Heath", func(t *testing.T) {
-		sc := newScenTable(t, tbl, Config{NoElide: true})
+		sc, id, _ := feeLandScen(t)
 		sc.perm(id["Island"], 0)
 		sc.perm(id["Fetid Heath"], 0)
 		if !sc.s.canPayGenCapped(sc.k, 0, kop.PayMana, 2, 0, 0) {
