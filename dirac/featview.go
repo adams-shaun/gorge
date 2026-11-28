@@ -758,6 +758,15 @@ func (s *State) FeatPlannedCast(p uint8, o Obj, mode uint8) bool {
 			return false
 		}
 	}
+	if s.deferLive(k) && !s.affordsUngrantedCast(k, p, o, &cost, payDesc{class: pdSpell, card: s.objs[o].card, src: NoSlot, og: s.restrOriginOfObj(o)}) {
+		// A Taps watcher, mana rider or Condition split the planner defers
+		// (planDeferred) leaves its sources out of the census: when the
+		// remaining units cannot pay, the planner returns insufficient and
+		// the autopay surface lists no cast (Manabarbs over a board of
+		// basics), so the mirror must not claim a payment action. A source
+		// the walk keeps as a script gap is still no planner unit here.
+		return false
+	}
 	if s.dhWithholdsCast(k, p, o, &cost) {
 		// the Diamonds alone fund the hand cast and the census prices no
 		// Diamond: gorge's planner leaves it census_incomplete and its prefix
