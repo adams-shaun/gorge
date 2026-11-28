@@ -565,6 +565,19 @@ if [ "$rc" = 0 ]; then
 fi
 [ "$rc" = 0 ] || finish ""
 
+# A dirac/support change (refused, evidence, evidence-keys, focus) touches no Go file, so no package selection runs
+# the oracle tests that pin or play the card it verifies or refuses (11-28: two evidence commits landed green and
+# turned three hosted-cmdr tests red on main). test_targets.py evidence-pins names them, at most 12, one anchored
+# RUN per call: an alternation over ./dirac/oracle is too big.
+if [ -n "$(git diff --name-only "$mb" HEAD -- dirac/support/)" ]; then
+	echo "== 3b evidence pins (the oracle tests that name a card the dirac/support change names)"
+	pins=$("${py[@]}" evidence-pins --base "$BASE") || bad "evidence-pins selection failed"
+	for rx in $pins; do
+		echo "   named  ./dirac/oracle $rx"
+		capped 8G "$lcpu" env GOMAXPROCS="$lprocs" GOMEMLIMIT=6GiB go test -json -v -failfast -timeout "$(timeout_for ./dirac/oracle)" -run "$rx" ./dirac/oracle >>"$json" 2>&1 || { rc=$?; finish ""; }
+	done
+fi
+
 if [ "$smart" = gates ]; then
 	echo "== 4 affected gate and dirac gate, side by side"
 	lock=${GORGE_HEAVY_LOCK:-}
