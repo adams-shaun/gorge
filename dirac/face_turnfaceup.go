@@ -262,7 +262,10 @@ func (s *State) turnUpPlannerPays(k *prep, p uint8, cost *kop.ManaCost) bool {
 	var pk planner
 	pk.dry = true
 	s.tapPlanNeed(k, p, cost, 0, NoObj, false, false, &pk)
-	return pk.needT > 0 && pk.found
+	// a plan only the Taps-deferred tier finds (planTiered0's second pass,
+	// pk.tapsIn) is no witness of gorge's: its planner never lists those
+	// sources, and the turn-up is the prefix search's (turnUpDeferOnly)
+	return pk.needT > 0 && pk.found && !pk.tapsIn
 }
 
 // turnUpRiderOnly: neither the planner's sources nor a restricted source pay
