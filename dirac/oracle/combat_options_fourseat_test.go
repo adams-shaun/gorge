@@ -19,8 +19,8 @@ const oldCombatOptions = 512
 // two Army of the Damned each make 26 zombies; the policy waits until turn 60,
 // declares every attacker, and blocks every pair, so the defending seat poses
 // a 26 x 26 blockers declaration (676 pairs). The kernel must hold it rather
-// than end the game at its capacity (StallOptions, the four-yay cmdr4 stall
-// whose first overflowing declaration was 609 block pairs).
+// than end the game at its capacity (StallOptions, the cmdr4 stall whose first
+// overflowing declaration was 609 block pairs).
 func TestCombatOptionsFourSeatTokens(t *testing.T) {
 	reg, err := cards.SharedCorpus(corpusDirOrSkip(t))
 	if err != nil {
@@ -68,7 +68,7 @@ func TestCombatOptionsFourSeatTokens(t *testing.T) {
 	if rec.maxBlockers <= oldCombatOptions {
 		t.Fatalf("the pod never posed a blockers declaration past %d options (most %d): the regression was not reached", oldCombatOptions, rec.maxBlockers)
 	}
-	t.Logf("%d decisions, turn %d, most blockers options %d, most attackers options %d", res.Decisions, res.Turns, rec.maxBlockers, rec.maxAttackrs)
+	t.Logf("%d decisions, turn %d, most blockers options %d, most attackers options %d", res.Decisions, res.Turns, rec.maxBlockers, rec.maxAttackers)
 }
 
 // tokenCombatPolicy plays the token table: a land first, then any cast (Army
@@ -119,9 +119,9 @@ func (p tokenCombatPolicy) Pick(c *PickCtx) Canon {
 // combatOptionsRecorder records the largest combat declaration the leading
 // gorge side poses, then answers with base.
 type combatOptionsRecorder struct {
-	base        Policy
-	maxBlockers int
-	maxAttackrs int
+	base         Policy
+	maxBlockers  int
+	maxAttackers int
 }
 
 func (r *combatOptionsRecorder) Pick(c *PickCtx) Canon {
@@ -131,8 +131,8 @@ func (r *combatOptionsRecorder) Pick(c *PickCtx) Canon {
 			r.maxBlockers = n
 		}
 	case DAttackers:
-		if n := len(c.D.Options); n > r.maxAttackrs {
-			r.maxAttackrs = n
+		if n := len(c.D.Options); n > r.maxAttackers {
+			r.maxAttackers = n
 		}
 	}
 	return r.base.Pick(c)
