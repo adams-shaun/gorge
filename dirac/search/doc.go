@@ -104,11 +104,9 @@
 //     declaration's subset score.
 //   - Seeds: the per-decision seed input matches (DecisionSeed folds
 //     SeqNo, which is gorge's Decision.Ordinal at every decision both
-//     engines pose) until the game reaches a multi-pick declaration the
-//     kernel does not count once yet (dirac searchapi.go pickKeepsOpen's
-//     list: convoke, delve, casualty and the other build picks it names, a
-//     resolution payment's pick). The streams drawn from it do not: gorge's redealer
-//     (bots/searchprobe redeal.go) and the redeal here differ, and gorge
-//     seeds a world's chance from its own stream (engine/rules chance.go)
-//     where dirac reseeds it (ReseedChance).
+//     engines pose; the oracle's lockstep census holds it). The streams
+//     drawn from it do not: gorge's redealer (bots/searchprobe redeal.go)
+//     and the redeal here differ, and gorge seeds a world's chance from its
+//     own stream (engine/rules chance.go) where dirac reseeds it
+//     (ReseedChance).
 package search

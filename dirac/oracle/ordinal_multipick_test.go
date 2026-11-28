@@ -80,8 +80,7 @@ var ordinalArmCases = []ordinalArmCase{
 	{"proliferate", "attached_creature_unattaches", false, multiPickKey{decision.KChoose, dirac.DkChoose, dirac.ChGenProlif}, 0},
 	{"support", "bedlam_reveler_reducecost_x", false, multiPickKey{decision.KChoose, dirac.DkChoose, dirac.ChGenBolster}, 0},
 	{"library placement", "mana_reflected_land_types", false, multiPickKey{decision.KArrange, dirac.DkChoose, dirac.ChArrange}, 0},
-	// a convoke announcement (bsConvoke, not yet counted once) follows at decision 966
-	{"untap pick", "stale_convoke_pick_hides_equip", false, multiPickKey{decision.KChoose, dirac.DkChoose, dirac.ChGenUntapPick}, 900},
+	{"untap pick", "stale_convoke_pick_hides_equip", false, multiPickKey{decision.KChoose, dirac.DkChoose, dirac.ChGenUntapPick}, 0},
 	{"alternative zones", "twin_cut_dual_type_funder", false, multiPickKey{decision.KChoose, dirac.DkChoose, dirac.ChGenKczZone}, 0},
 }
 

@@ -1,6 +1,8 @@
 package dirac
 
-// The resolution asks beyond resolvePickKeepsOpen's (searchapi.go) that the
+import "github.com/adams-shaun/gorge/dirac/kop"
+
+// The asks beyond searchapi.go's pickKeepsOpen arms that the
 // kernel poses pick by pick and gorge answers with one intent. Each arm
 // mirrors its apply arm's "ask again" test before the pick is applied: a
 // kept-open pick leaves State.Decisions unchanged. A record a pick writes is
@@ -33,8 +35,12 @@ func (s *State) resolvePickKeepsOpenCold(k *prep, a Action) bool {
 		return s.prog(k)[r.pc].C&0x100 == 0 && s.g.pickLeft > 1
 	case raChangeText: // gorge's from / to word pair (applyAskChangeText)
 		return r.chosen == 0
-	case raCostEvidence: // gorge KChoose of the graveyard cards collected (applyAskCostEvidence)
+	case raCostEvidence, raWardEvidence: // gorge KChoose of the graveyard cards collected (applyAskCostEvidence, applyAskEvidence)
 		return a.Kind() != AkDone && s.evidencePickKeepsOpen(s.g.pickP, a)
+	case raDrawUpto: // gorge KChoose "draw_upto": Done or the last card closes it (drawUptoAnswer)
+		return a.Kind() != AkDone && r.peekN < uint8(len(r.peek)) && r.peekN+1 < r.left
+	case raRemCtrAny: // gorge KChoose "counter_kind", one counter per pick (rcaStep)
+		return a.Kind() != AkDone && s.rcaPickKeepsOpen(k, a)
 	}
 	return false
 }
@@ -110,4 +116,112 @@ func (s *State) evidencePickKeepsOpen(p uint8, a Action) bool {
 		}
 	}
 	return sel != s.evAllMask(p)
+}
+
+// payPickKeepsOpen: a resolution payment's picks (applyResolveGen's
+// raGenPayPick arm) are one gorge KChoose, Min=Max=N (an unless / if-you-do
+// cost's exile, discard, return, sacrifice, tap or waterbend pick): the N-th
+// pick closes it. A tapXType<X/Spec> pick (gorge one KChoose, Min 0) closes at
+// Done or when no other candidate is left; a counter-kind pick and a single
+// blight, behold or reveal pick are asks of their own.
+func (s *State) payPickKeepsOpen(k *prep, a Action) bool {
+	switch z := s.g.pickZ; {
+	case z == kop.PaySubCounter, z == payPickBlight, z == payKindBehold, z == payKindReveal:
+		return false
+	case s.tapXVarPick(k):
+		return a.Kind() == AkChoose && s.countUntapped(k, s.g.pickP, s.genPickFilter(k), s.resSrcSlot(k)) > 1
+	}
+	return a.Kind() == AkChoose && s.g.pickLeft > 1
+}
+
+// buildPickReposes: a pick of a stage that only records it (convoke /
+// improvise, delve, a waterbend part) is one gorge multi-select, closed by
+// Done or by the pick after which the stage poses nothing (gorge's Max). The
+// pick is applied, the stage's pose is run on a scratch decision, and the
+// build record and the stall latch are restored; ok is false for any other
+// stage.
+func (s *State) buildPickReposes(k *prep, a Action) (open, ok bool) {
+	b := s.bld()
+	switch {
+	case b.stage == bsConvoke, b.stage == bsDelve, b.stage == bsTapCost && b.pickK == pkWaterbend:
+	default:
+		return false, false
+	}
+	if a.Kind() != AkChoose {
+		return false, true
+	}
+	saved, stalled := *b, s.g.stalled
+	s.applyBuild(k, a)
+	var d Decision
+	switch saved.stage {
+	case bsConvoke:
+		open = s.convokeOptions(k, &d)
+	case bsDelve:
+		open = s.delveOptions(k, &d)
+	default:
+		open = s.waterbendOptions(k, &d)
+	}
+	*b, s.g.stalled = saved, stalled
+	return open, true
+}
+
+// costDiscardPicked is the build's discard picks so far (discardPartTwo's
+// count).
+func (s *State) costDiscardPicked() int {
+	n := 0
+	for i := 0; i < int(s.bld().pickN); i++ {
+		if s.bld().pickKs[i] == pkDiscard {
+			n++
+		}
+	}
+	return n
+}
+
+// rcaPickKeepsOpen: with a's kind recorded, rcaStep asks again (a counter
+// left to remove, and two kinds present or an UpTo$ Done).
+func (s *State) rcaPickKeepsOpen(k *prep, a Action) bool {
+	r := &s.res
+	in := &s.prog(k)[r.pc]
+	if in.Ext() == kop.ExtPutCounterChoice || in.Ext() == kop.ExtPutCounterExisting {
+		return false // the put-counter asks ride the same ask code, one pick each
+	}
+	sl := s.objRef(k, in.Obj)
+	if sl == NoSlot || r.left <= 1 || int(r.peekN) >= len(r.peek) {
+		return false
+	}
+	n0 := r.peekN
+	r.peek[n0] = Obj(a.Mode()) // code-ok: a counter kind, as rcaStep records it
+	r.peekN++
+	var kinds ctrHeld
+	n := s.rcaKinds(sl, &kinds)
+	r.peekN = n0
+	return n > 1 || n == 1 && in.C&1 != 0 // seat-ok: an instruction flag bit
+}
+
+// queuedAskHead is the as-enters ask queue's head while its answer is the
+// pending one (ctlGenAsk, or a resolution's raGenEnterAsk).
+func (s *State) queuedAskHead() (askRec, bool) {
+	if s.g.nask == 0 || s.ctl != ctlGenAsk && (s.ctl != ctlResolve || s.res.ask != raGenEnterAsk) {
+		return askRec{}, false
+	}
+	return s.g.ask[0], true
+}
+
+// uncountRequeued takes back the count of an answer that put its queued ask
+// back at the head for the next pick of the same gorge decision
+// (requeueAskHead): a Devour's next sacrifice (gorge one KChoose, closed by
+// Done or the last eligible permanent) or Grimdancer's second counter kind
+// (gorge one Min=Max=2 KChoose).
+func (s *State) uncountRequeued(was askRec, queued bool) {
+	if !queued || s.g.nask == 0 {
+		return
+	}
+	h := &s.g.ask[0]
+	if h.sl != was.sl || h.card != was.card || h.ab != was.ab || h.pc != was.pc {
+		return
+	}
+	if was.kind == akCtrPick && h.kind == akCtrPick2 ||
+		was.kind == akDevour && h.kind == akDevour && h.ts == was.ts+1<<askDevourShift {
+		s.Decisions--
+	}
 }

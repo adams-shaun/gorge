@@ -14,5 +14,6 @@ import (
 func TestMain(m *testing.M) {
 	dirac.DebugPCMemoShadow = true
 	dirac.DebugSFMemoShadow = true // scriptFilt's memo (dirac/mana_sfmemo.go)
+	ordinalCensus = true           // every lockstep game compares the decision counters (ordinal.go)
 	os.Exit(m.Run())
 }
