@@ -438,12 +438,7 @@ func (cs *combatScratch) chooseAttackers(b *board, me uint8) {
 	}
 	for at := 0; at < cs.na; at++ {
 		cs.ar8For[at] = 0
-		// AR5's commander keeps its tier-4 swing, out of every swarm
-		cs.atClk[at] = false
-		a := b.creGet(cs.atObj[at])
-		for j := 0; j < cs.atNOpt[at] && !cs.atClk[at]; j++ {
-			cs.atClk[at] = b.closesClock(cs.opts[cs.atOpts[at][j]].def, cs.atObj[at], a.power)
-		}
+		cs.atClk[at] = cs.closesAnyClock(b, at) // AR5 keeps it out of every swarm
 	}
 	var seen [dirac.MaxSeats]bool
 	for i := 0; i < cs.n; i++ {
@@ -468,12 +463,8 @@ func (cs *combatScratch) chooseAttackers(b *board, me uint8) {
 		for j := 0; j < cs.atNOpt[at]; j++ {
 			oi := int(cs.atOpts[at][j])
 			def := cs.opts[oi].def
-			var t int
-			if b.closesClock(def, cs.atObj[at], a.power) {
-				t = 4 // AR5: the swing closes this defender's clock
-			} else if lethal(def, a.power) {
-				t = 3
-			} else if t = cs.blockRisk(a, def); t <= 0 {
+			t := cs.attackTier(b, cs.atObj[at], a, def)
+			if t <= 0 {
 				continue
 			}
 			l := b.life[def]
@@ -547,6 +538,31 @@ func (cs *combatScratch) chooseAttackers(b *board, me uint8) {
 			cs.nCh--
 		}
 	}
+}
+
+// closesAnyClock reports whether attacker at's swing closes some offered
+// defender's commander clock (AR5's tier-4 attack, CR 903.10a).
+func (cs *combatScratch) closesAnyClock(b *board, at int) bool {
+	a := b.creGet(cs.atObj[at])
+	for j := 0; j < cs.atNOpt[at]; j++ {
+		if b.closesClock(cs.opts[cs.atOpts[at][j]].def, cs.atObj[at], a.power) {
+			return true
+		}
+	}
+	return false
+}
+
+// attackTier is AR5's tier for attacker a (object o) at defender def: 4
+// when the swing closes def's commander clock, 3 when it is lethal, else
+// blockRisk's tier (<= 0: not attacked).
+func (cs *combatScratch) attackTier(b *board, o dirac.Obj, a *creature, def uint8) int {
+	if b.closesClock(def, o, a.power) {
+		return 4
+	}
+	if a.power > 0 && a.power >= b.life[def] {
+		return 3
+	}
+	return cs.blockRisk(a, def)
 }
 
 // swarm is chooseAttackersMode's swarmLethalSubset for defender def: its
