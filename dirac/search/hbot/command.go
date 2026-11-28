@@ -81,9 +81,10 @@ func (bt *Bot) commanderZone(s *dirac.State, d *dirac.Decision) int {
 // the creature o, of power power, takes player p to 21 or more combat
 // damage from that commander (CR 903.10a, a loss that ignores life). Any
 // seat's commander counts, a departed seat's included (gorge's Commanders
-// covers every player); a creature that is no commander never closes one.
+// covers every player); a creature that is no commander never closes one,
+// nor does any on a board built without a game (the unit tests' boards).
 func (b *board) closesClock(p uint8, o dirac.Obj, power int32) bool {
-	if o == dirac.NoObj || !b.s.FeatCommanderGame() {
+	if o == dirac.NoObj || b.s == nil || !b.s.FeatCommanderGame() {
 		return false
 	}
 	for q := uint8(0); q < b.n; q++ {
