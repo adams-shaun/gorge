@@ -201,6 +201,15 @@ const (
 // re-ask follows the entry (CR 616.1e); a longer competition stalls in
 // enterGen (StallEntryOrder).
 func (s *State) earthbendOrderPark(k *prep, o Obj) bool {
+	// earthbendReturnPark guards this state above it: a pre hold that is not
+	// this park's owns the entry. The answered as-enters choice (state 2) must
+	// reach earthbendEnter as the same hold, and a hold that outlives priority
+	// (preReturnCost) must not be replaced; refusing keeps the combined
+	// choice+order case the declared entryorder stall instead of asking the
+	// choice again after the entry (CR 614.12, 616.1).
+	if s.g.pre.state != 0 {
+		return false
+	}
 	if k.gen == nil || !k.gen.anyEntUntap || !s.entryOrderPark(k, o, s.objs[o].owner(), entOp) {
 		return false
 	}

@@ -605,10 +605,10 @@ func (s *State) applyEntryResolve(k *prep, a Action) {
 }
 
 // entryReturnMove moves the return-loop target whose entry-order ask was just
-// answered: the each-target list now holds only the targets after it, so the
-// parked object's own move is made here (execReturnSimple / execReturnObj)
-// before eachReturnResume continues the loop. true when the move parked
-// another as-enters ask.
+// answered: the parked object's own move is made here (execReturnSimple /
+// execReturnObj) before eachReturnResume continues the loop at the target
+// after it (the stored eachSusp.j). true when the move parked another
+// as-enters ask.
 func (s *State) entryReturnMove(k *prep) bool {
 	in := &s.prog(k)[s.res.pc]
 	s.g.inLoop = true
@@ -623,10 +623,9 @@ func (s *State) entryReturnMove(k *prep) bool {
 	if s.res.ask != raNone {
 		return true // the move parked an as-enters ask; the loop is still in s.g.each
 	}
-	// The moved target has left the target list; the targets after it are now
-	// at its index, so resume from the list's first entry (the moved one is no
-	// longer legal and is skipped).
-	s.g.each.j = 1
+	// Resume at the stored index (eachSusp.j is the next extra target plus
+	// one, or 1 for the slot's own target): the targets before the parked one
+	// already moved and must not run again.
 	return s.eachReturnResume(k)
 }
 
