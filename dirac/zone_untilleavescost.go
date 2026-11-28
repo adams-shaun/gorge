@@ -39,8 +39,9 @@ func (s *State) returnParkable() bool {
 	// a sweep at priority parks too when no decision is outstanding: gorge's
 	// entry walker poses the choice with the card in exile unless another ask
 	// is pending (applyETBChoiceReplacement's pending gate; pair 629's Patchwork
-	// Banner, 4-seat cmd5 seed 2)
-	return s.ctl == ctlStepBegin || !DebugReturnPriorityNoAsk && s.ctl == ctlPriority && s.g.nask == 0 && s.g.ro.n == 0
+	// Banner, 4-seat cmd5 seed 2). ctlDivide is the damage step continuing after
+	// its division answers (a champion dying to divided combat damage).
+	return s.ctl == ctlStepBegin || s.ctl == ctlDivide || !DebugReturnPriorityNoAsk && s.ctl == ctlPriority && s.g.nask == 0 && s.g.ro.n == 0
 }
 
 // parkReturnCost parks returning card ret's as-enters choice kind when its
@@ -64,6 +65,7 @@ func (s *State) poseReturnCost(k *prep, d *Decision) bool {
 	}
 	if s.objs[s.g.pre.obj].zone != kop.ZoneExile {
 		s.g.pre = preAsk{} // the card left exile meanwhile: nothing returns
+		s.resumeQueuedReturns(k)
 		return false
 	}
 	s.g.ctlRet, s.ctl = ctlPriority, ctlGenAsk
@@ -71,7 +73,7 @@ func (s *State) poseReturnCost(k *prep, d *Decision) bool {
 }
 
 // answerReturnCost applies the answer to the parked choice: the card enters
-// from exile with it.
+// from exile with it, then the returns held behind it follow (holdFrom).
 func (s *State) answerReturnCost(k *prep, a Action) bool {
 	if s.g.pre.state != preReturnCost {
 		return false
@@ -84,11 +86,22 @@ func (s *State) answerReturnCost(k *prep, a Action) bool {
 	s.g.pre.state = 2
 	if s.objs[o].zone == kop.ZoneExile {
 		from := s.detach(o)
-		s.enterFromGrantedZone(k, o, s.objs[o].owner(), false, from) // the enters program reads the choice
+		s.enterLinkRet(k, o, s.objs[o].owner(), from) // the enters program reads the choice
 	}
 	s.g.pre = preAsk{}
 	s.ctl = s.g.ctlRet
+	s.resumeQueuedReturns(k)
 	return true
+}
+
+// sbaReturnHeld reports that no further state-based pass runs: an until-leaves
+// return waits on an ask, either a held batch (retHold) or a card parked
+// outside a resolution (preReturnCost) by the damage step's or priority's
+// sweep. gorge answers the ask before the next pass (CR 704.3), so a token in
+// a graveyard has not ceased and a dead host's attachments are still attached
+// while it is posed. A cost's sacrifice (ctlBuild) keeps its own passes.
+func (s *State) sbaReturnHeld() bool {
+	return s.g.retHold || s.g.pre.state == preReturnCost && s.ctl != ctlBuild
 }
 
 // preAskPosed reports a pre-entry as-enters ask posed with its card off the

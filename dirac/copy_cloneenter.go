@@ -181,7 +181,14 @@ func (s *State) rerunReturn(k *prep) {
 	o := s.g.pre.obj
 	s.g.pre.state = 2
 	in := &s.prog(k)[s.res.pc]
-	switch in.Op {
+	op := in.Op
+	if op == kop.OpReturn && s.g.retAt != 0 {
+		// a remembered walk's card (returnRemembered) enters as the walk's
+		// others do, its enters check held with theirs (CR 603.6a), not as a
+		// lone plain return
+		op = kop.OpReturnEx
+	}
+	switch op {
 	case kop.OpDigUntil, kop.OpDigEx, kop.OpSearchEx, kop.OpChooseMove, kop.OpChangeZoneAll, kop.OpChangeZoneAllEx:
 		s.res.ask = raNone
 		if s.rerunMove(k, in) {

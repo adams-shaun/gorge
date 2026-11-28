@@ -961,9 +961,9 @@ func (s *State) returnLinked(k *prep, srcCtrl uint8, o Obj, held, holdQ bool) {
 				kind = s.cloneAskKind(k, x.card)
 			}
 			if kind == 0 {
-				kind = s.enterChoiceKind(k, x.card)
+				kind = s.linkRetKind(k, x.card) // zone_untilleavesask.go
 			}
-			if kind != 0 && s.res.active && (s.res.ask == raNone || s.res.ask == raGenPayPick || s.res.ask == raGenTopBottom) && s.g.pre.state == 0 {
+			if kind != 0 && s.linkRetMayPark() {
 				// during a resolution gorge asks the as-enters choice with
 				// the card still in exile (Heraldic Banner, pair 544); it
 				// enters once answered (runProg, raGenRetChoice); so does one whose
@@ -980,13 +980,16 @@ func (s *State) returnLinked(k *prep, srcCtrl uint8, o Obj, held, holdQ bool) {
 				if k.gen.anyLinkCtr {
 					s.linkRetStall(k, srcCtrl, o, l.obj)
 				}
-				continue
+				return // this source's later links wait behind the ask (holdFrom)
 			}
 			if s.queueRiotRet(k, srcCtrl, o, l.obj) {
 				continue // behind a queued Aura host ask (kw_riotret.go)
 			}
-			if kind := s.enterChoiceKind(k, x.card); kind != 0 && s.parkReturnCost(k, srcCtrl, o, l.obj, kind) {
-				continue // a cost's sacrifice outside a resolution: asked before priority (zone_untilleavescost.go)
+			if kind := s.linkRetKind(k, x.card); kind != 0 && s.parkReturnCost(k, srcCtrl, o, l.obj, kind) {
+				if holdQ || held {
+					return // the damage step's sweep suspends here (holdFrom)
+				}
+				continue // asked before priority (zone_untilleavescost.go); gorge's sweep runs on, so the later links return now
 			}
 			ctrN := 0
 			if k.gen.anyLinkCtr {
@@ -1016,9 +1019,11 @@ func (s *State) returnLinked(k *prep, srcCtrl uint8, o Obj, held, holdQ bool) {
 // state-based action) every returning Aura queues its own host ask before the
 // next priority (queueAskRet) instead of entering unattached to fall to CR
 // 704.5m: they are asked in entry order, one answer each. handled says the
-// ask was parked or queued; stop says returnLinked's sweep suspends on it
-// (gorge suspends its sweep on the ask: this source's later links wait with
-// the rest of the batch; flushReturns holds it, resumeQueuedReturns redrives).
+// ask was parked or queued; stop says returnLinked's sweep suspends on it,
+// always for a parked ask and under holdQ for a queued one: gorge suspends its
+// sweep on the ask, so this source's later links wait with the rest of the
+// batch (flushReturns holds them; resumeReturns or resumeQueuedReturns
+// redrives).
 func (s *State) retAuraHostAsk(k *prep, srcCtrl uint8, o, a Obj, holdQ bool) (handled, stop bool) {
 	parked, queued := false, false
 	if s.res.active && s.g.pre.state == 0 {
@@ -1034,7 +1039,7 @@ func (s *State) retAuraHostAsk(k *prep, srcCtrl uint8, o, a Obj, holdQ bool) (ha
 	if k.gen.anyLinkCtr {
 		s.linkRetStall(k, srcCtrl, o, a)
 	}
-	return true, queued && holdQ
+	return true, parked || queued && holdQ
 }
 
 // enterLinkRetRun enters the returning card o and marks the entry's enter
