@@ -1511,7 +1511,6 @@ func (s *State) windowPays(k *prep, p uint8, kind int, skip uint16, amt int, pip
 	if kind != kop.PayMana || skip&(pfWard|pfModes) == 0 {
 		return false, 0
 	}
-	defer s.leaveUnlessCensus(s.enterUnlessCensus()) // mana_unlesscombo.go
 	if ok, stall := s.windowAffordsN(k, p, amt, pips, skip&pfWard == 0); ok {
 		return true, stall // a found plan's spill is a capacity stall the caller declares
 	} else {
