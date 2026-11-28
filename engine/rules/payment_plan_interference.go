@@ -177,7 +177,11 @@ func (e *Engine) paymentPlanSourceInterference(id state.ObjID, ma *cards.SA) (pa
 		if amount == 0 {
 			amount = e.manaEffectAmount(controller, id, ma, nil, nil, pay.GainedManaRef{})
 		}
-		if by, ok := e.paymentPlanProductionReplaced(id, controller, produced, amount, cost.Tap); ok {
+		// A basic land's multiplier (Virtue of Strength) is folded into the
+		// production (paymentPlanTapExtraMana) when the tap's one
+		// production is the whole ManaAdd it multiplies.
+		fold := cost.Tap && amount == 1
+		if by, _, ok := e.paymentPlanProductionReplaced(id, controller, produced, amount, cost.Tap, fold); ok {
 			return deferredBy(by)
 		}
 	}
@@ -205,6 +209,18 @@ func (e *Engine) paymentPlanTapExtraMana(id state.ObjID, produced string) (extra
 		return state.Mana{}, state.Mana{}
 	}
 	_, extra, _, _ = e.paymentPlanTapObservers(id, src.Controller, produced, true, &open)
+	// A basic land's multiplier (Virtue of Strength) is priced per symbol:
+	// its ManaAdd becomes mult times as much (CR 106.12b, 616.1f), whatever
+	// else the walk finds (the bound reads a deferred source's extra too).
+	counts, _ := cards.ProducedCounts(produced)
+	for i, n := range counts {
+		if n <= 0 {
+			continue
+		}
+		if _, mult, _ := e.paymentPlanProductionReplaced(id, src.Controller, string(cards.ManaSymbol(i)), 1, true, true); mult > 1 {
+			extra[i] += n * (mult - 1)
+		}
+	}
 	return extra, open
 }
 
@@ -480,7 +496,7 @@ func (e *Engine) paymentPlanExtraReplaced(oid state.ObjID, activator state.Playe
 		if n <= 0 {
 			continue
 		}
-		if by, ok := e.paymentPlanProductionReplaced(oid, activator, string(cards.ManaSymbol(i)), n, false); ok {
+		if by, _, ok := e.paymentPlanProductionReplaced(oid, activator, string(cards.ManaSymbol(i)), n, false, false); ok {
 			return by, true
 		}
 	}
@@ -540,8 +556,15 @@ func (e *Engine) paymentPlanDelayedTapObserver(id state.ObjID, ev events.Event) 
 // in any zone: activeZonesGateOK, applied by the matcher, is the zone
 // authority) or created by an effect -- the real matcher applies to id
 // producing `produced` (amount units per symbol) for activator. Each produced
-// symbol is proposed as its own ManaAdd batch, the shape effMana emits.
-func (e *Engine) paymentPlanProductionReplaced(id state.ObjID, activator state.PlayerID, produced string, amount int32, fromTap bool) (state.ObjID, bool) {
+// symbol is proposed as its own ManaAdd batch, the shape effMana emits. With
+// fold a printed multiplier line (cards.ProduceManaMultiplierShape) that the
+// matcher applies is not an interference: its factor multiplies mult (one
+// after another, CR 616.1f: two Virtues make a Plains's {W} nine), which
+// paymentPlanTapExtraMana prices asking one symbol at a time. The walk runs
+// whole so mult carries every factor even when another line defers id; by is
+// still the first interfering object.
+func (e *Engine) paymentPlanProductionReplaced(id state.ObjID, activator state.PlayerID, produced string, amount int32, fromTap, fold bool) (by state.ObjID, mult int32, ok bool) {
+	mult = 1
 	if amount <= 0 {
 		amount = 1
 	}
@@ -559,7 +582,7 @@ func (e *Engine) paymentPlanProductionReplaced(id state.ObjID, activator state.P
 			}
 		}
 		if !produceMana {
-			return 0, false
+			return 0, 1, false
 		}
 	}
 	counts, _ := cards.ProducedCounts(produced)
@@ -577,8 +600,8 @@ func (e *Engine) paymentPlanProductionReplaced(id state.ObjID, activator state.P
 				continue
 			}
 			r := cards.Repl{Event: ce.ReplacementEvent, Params: ce.ReplacementParams, With: replacementBodySA(ce.ReplacementBody)}
-			if e.replacementMatchesEffectCreatedBy(r, ce.Source, ev, ce.Remembered, ce.RememberedPlayers, ce.Controller) {
-				return ce.Source, true
+			if !ok && e.replacementMatchesEffectCreatedBy(r, ce.Source, ev, ce.Remembered, ce.RememberedPlayers, ce.Controller) {
+				by, ok = ce.Source, true
 			}
 		}
 		for _, oid := range carriers {
@@ -591,13 +614,25 @@ func (e *Engine) paymentPlanProductionReplaced(id state.ObjID, activator state.P
 				continue
 			}
 			for _, r := range f.Repls {
-				if r.Event == "ProduceMana" && e.replacementMatches(r, oid, ev) {
-					return oid, true
+				if r.Event != "ProduceMana" {
+					continue
+				}
+				if k, shape := cards.ProduceManaMultiplierShape(r); shape && fold {
+					if mult < 1<<16 && e.replacementMatches(r, oid, ev) {
+						mult *= k // folded into the production
+					}
+					continue
+				}
+				if !ok && e.replacementMatches(r, oid, ev) {
+					by, ok = oid, true
 				}
 			}
 		}
+		if ok && !fold {
+			return by, mult, ok
+		}
 	}
-	return 0, false
+	return by, mult, ok
 }
 
 // paymentPlanSunburstGrantOut is the planner-local sunburst arm of the cast
