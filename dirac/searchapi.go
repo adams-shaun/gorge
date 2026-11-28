@@ -495,8 +495,12 @@ func (s *State) pickKeepsOpen(k *prep, a Action) bool {
 		return s.mullLeft > 1 // gorge KMulligan bottom, one pick per card
 	case ctlBuild:
 		return s.buildPickKeepsOpen(k, a)
+	case ctlTurnUpPick:
+		return s.g.pickLeft > 1 // a turn-up's pick cost, gorge one KChoose of N (applyTurnUpPick)
 	case ctlResolve:
 		return s.resolvePickKeepsOpen(k, a)
+	case ctlGenAsk:
+		return s.genAskPickKeepsOpen(k, a) // act_pickopen.go
 	}
 	return false
 }
@@ -524,6 +528,9 @@ func (s *State) buildPickKeepsOpen(k *prep, a Action) bool {
 	}
 	if b.stage == bsEvidence {
 		return a.Kind() == AkChoose && s.evidencePickKeepsOpen(b.e.ctrl, a) // gorge KChoose of the cards collected (answerCostEvidence)
+	}
+	if b.stage == bsConspire {
+		return b.cas == casConspire // gorge's two-pick conspire KChoose: the second pick closes it (answerConspire)
 	}
 	if b.stage == bsCasualty && k.t.Cards[b.e.card].Teamwork != 0 {
 		return a.Kind() == AkChoose && s.teamworkPickKeepsOpen(k, Obj(a.Source())) // act_pickopen.go
@@ -639,8 +646,8 @@ func (s *State) resolvePickKeepsOpen(k *prep, a Action) bool {
 // every other one), and the record is restored.
 func (s *State) searchPickKeepsOpen(k *prep, a Action) bool {
 	arm := s.resArm()
-	if a.Kind() != AkChoose || s.g.pickLeft <= 1 || int(s.g.nlook)+1 >= len(arm.look) {
-		return false
+	if a.Kind() != AkChoose || s.g.pickLeft <= 1 || int(s.g.nlook) >= len(arm.look) {
+		return false // the last pick, or one past the look window (searchEnds' capacity stall)
 	}
 	i := s.g.nlook
 	was := arm.look[i]

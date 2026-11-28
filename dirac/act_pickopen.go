@@ -1,6 +1,10 @@
 package dirac
 
-import "github.com/adams-shaun/gorge/dirac/kop"
+import (
+	"math/bits"
+
+	"github.com/adams-shaun/gorge/dirac/kop"
+)
 
 // The asks beyond searchapi.go's pickKeepsOpen arms that the
 // kernel poses pick by pick and gorge answers with one intent. Each arm
@@ -18,7 +22,19 @@ func (s *State) resolvePickKeepsOpenCold(k *prep, a Action) bool {
 		return a.Kind() != AkDone && s.prolifPickKeepsOpen(k, a, false)
 	case raGenSupport: // gorge KChoose, up to N other creatures (answerSupport)
 		in := &s.prog(k)[r.pc]
-		return a.Kind() != AkDone && in.C&0x200 == 0 && r.left > 1 && s.prolifPickKeepsOpen(k, a, true)
+		if in.C&0x200 != 0 {
+			// the RemoveCounter Choices$ form, one gorge counter_pick (answerRmctr)
+			return a.Kind() != AkDone && r.left > 1 && s.rmctrPickKeepsOpen(k, in, a)
+		}
+		return a.Kind() != AkDone && r.left > 1 && s.prolifPickKeepsOpen(k, a, true)
+	case raKsr: // a declaration's retarget picks, one gorge ask per declaration (applyAskStackRewrite)
+		return a.Kind() == AkChoose && s.ksrPickKeepsOpen(k, a)
+	case raGenReplOrder:
+		// a parked noncombat sacrifice body (gorge one KChoose of the picks
+		// owed): the pick that leaves no more eligible than owed closes it
+		// (replBodyNCAnswer)
+		nc := &s.g.nc
+		return nc.body == bodySac && nc.left > 1 && s.bodySacLeft(k, nc.hc) > int(nc.left)
 	case raGenUntapPick: // gorge KChoose, up to N permanents (applyAskCold2's raGenUntapPick arm)
 		return a.Kind() != AkDone && s.untapPickKeepsOpen(k, Obj(a.Source()))
 	case raGenKczZones: // gorge's zones election, Min 1: Done, or the pick of the last zone (applyAskCzAttach)
@@ -37,6 +53,8 @@ func (s *State) resolvePickKeepsOpenCold(k *prep, a Action) bool {
 		return r.chosen == 0
 	case raCostEvidence, raWardEvidence: // gorge KChoose of the graveyard cards collected (applyAskCostEvidence, applyAskEvidence)
 		return a.Kind() != AkDone && s.evidencePickKeepsOpen(s.g.pickP, a)
+	case raGenDistPick: // gorge KChoose, Min 1 Max min(total, eligible): Done, the Max-th pick or the last creature closes it (applyAskDistPick)
+		return a.Kind() == AkChoose && s.g.pickLeft > 1 && bits.OnesCount32(s.g.lookSel)+1 < int(s.g.nlook)
 	case raDrawUpto: // gorge KChoose "draw_upto": Done or the last card closes it (drawUptoAnswer)
 		return a.Kind() != AkDone && r.peekN < uint8(len(r.peek)) && r.peekN+1 < r.left
 	}
@@ -235,4 +253,74 @@ func (s *State) multiSacAtomLeft(prog []kop.CostAtom) int {
 		}
 	}
 	return 0
+}
+
+// genAskPickKeepsOpen: the picks of an ask parked at ctlGenAsk. A Static
+// Orb style untap cap's keep-tapped election (untapCapOptions) is one gorge
+// KChoose, Min=Max the excess: the pick after which no more than the cap's
+// count is left tapped closes it.
+func (s *State) genAskPickKeepsOpen(k *prep, a Action) bool {
+	if a.Kind() != AkChoose || s.drawBodyAsked() {
+		return false
+	}
+	if !s.g.untapOn {
+		// the frozen combat walk's sacrifice body (replBodyCombatAnswer), as
+		// the noncombat one
+		ro := &s.g.ro
+		return !s.entryAsked(k) && ro.bdy == bodySac && ro.left > 1 && s.bodySacLeft(k, ro.p) > int(ro.left)
+	}
+	if s.g.untapSl != NoSlot {
+		return false
+	}
+	filter, limit, src, ctrl, ok := s.untapAdjustCap(k)
+	if !ok {
+		return false
+	}
+	var ord [MaxPerm]Slot
+	n := s.battlefieldOrder(s.active, s.ctrlM[s.active], ord[:], 0)
+	return len(s.untapAdjustCands(k, ord[:n], filter, src, ctrl))-1 > limit
+}
+
+// rmctrPickKeepsOpen: with a's creature recorded, answerRmctr asks again.
+func (s *State) rmctrPickKeepsOpen(k *prep, in *kop.Instr, a Action) bool {
+	r := &s.res
+	n := r.peekN
+	if int(n) >= prolifMaxPicks {
+		return true // the pick is not recorded (a capacity stall): the ask stands
+	}
+	var slot *Obj
+	if int(n) < len(r.arr) {
+		slot = &r.arr[n]
+	} else {
+		slot = &r.peek[int(n)-len(r.arr)]
+	}
+	was := *slot
+	*slot = Obj(a.Source())
+	r.peekN++
+	var d Decision
+	open := s.rmctrOptions(k, in, &d) > 0
+	r.peekN = n
+	*slot = was
+	return open
+}
+
+// ksrPickKeepsOpen: with a recorded, the declaration's places are not yet
+// full (applyAskStackRewrite).
+func (s *State) ksrPickKeepsOpen(k *prep, a Action) bool {
+	r := &s.res
+	if int(r.peekN) >= len(r.peek) {
+		return true // a capacity stall: the ask stands
+	}
+	idx, d := int(r.left)-1, int(r.chosen)
+	must := s.prog(k)[r.pc].C&1 == 0 // seat-ok: an instruction flag bit
+	n := r.peekN
+	wasP, wasA := r.peek[n], r.arr[n]
+	r.peek[n], r.arr[n] = Obj(d), Obj(a.Source())
+	r.peekN++
+	var old, buf [MaxOptions]TCode
+	limit := min(s.copySlotTargets(&s.stack[idx], d, &old), s.ksrOffered(k, idx, d, must, &buf))
+	open := s.ksrPicksFor(d) < limit
+	r.peekN = n
+	r.peek[n], r.arr[n] = wasP, wasA
+	return open
 }
