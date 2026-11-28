@@ -9,18 +9,18 @@ import (
 )
 
 // TestBlockPairsPastMaxOptionsStall: the blockers declaration offers one
-// option per (blocker, attacker) pair, as gorge does; 40 untapped blockers
-// against 14 attackers are 560 pairs, past MaxOptions (512). The kernel
+// option per (blocker, attacker) pair, as gorge does; 80 untapped blockers
+// against 14 attackers are 1120 pairs, past MaxOptions (1024). The kernel
 // stalls (StallOptions) instead of panicking "decision option overflow"
 // in blockerOptions (random-policy FDN games 359575 and 370308 of a random-deck
-// hunt: 32 x 14 and 37 x 12).
+// hunt: 32 x 14 and 37 x 12, past the old 512 cap).
 func TestBlockPairsPastMaxOptionsStall(t *testing.T) {
 	sc := newScen(t, Config{NoElide: true})
 	var atk []Obj
 	for i := 0; i < 14; i++ {
 		atk = append(atk, sc.perm(v.HillGiant, 0))
 	}
-	for i := 0; i < 40; i++ {
+	for i := 0; i < 80; i++ {
 		sc.perm(v.HillGiant, 1)
 	}
 	sc.passUntil(t, kop.StepAttackers)
@@ -44,9 +44,9 @@ func TestBlockPairsPastMaxOptionsStall(t *testing.T) {
 }
 
 // TestAttackPairsPastMaxOptionsStall: the attackers declaration offers each
-// creature the player and each planeswalker; 90 attackers against FDN's
-// five walkers are 540 pairs. The kernel stalls (StallOptions) instead of
-// panicking in attackerOptions.
+// creature the player and each planeswalker; 180 attackers against FDN's
+// five walkers are 1080 pairs, past MaxOptions (1024). The kernel stalls
+// (StallOptions) instead of panicking in attackerOptions.
 func TestAttackPairsPastMaxOptionsStall(t *testing.T) {
 	walkers := []string{"Ajani, Caller of the Pride", "Chandra, Flameshaper", "Kaito, Cunning Infiltrator", "Liliana, Dreadhorde General", "Vivien Reid"}
 	deck := []cardset.Entry{{Name: "Llanowar Elves", Count: 1}, {Name: "Swamp", Count: 8}}
@@ -54,7 +54,7 @@ func TestAttackPairsPastMaxOptionsStall(t *testing.T) {
 		deck = append(deck, cardset.Entry{Name: w, Count: 1})
 	}
 	sc, id := newObjScen(t, deck)
-	for i := 0; i < 90; i++ {
+	for i := 0; i < 180; i++ {
 		sc.perm(id["Llanowar Elves"], 0)
 	}
 	for _, w := range walkers {

@@ -122,8 +122,11 @@ const (
 
 // MaxOptions bounds a Decision's options: an any-target choice over a full
 // battlefield, and a creature-type choice over gorge's 388 creature types
-// (the Star Trek words took the vocabulary past the former 384).
-const MaxOptions = 512
+// (the Star Trek words took the vocabulary past the former 384). A four-seat
+// Commander pod's blockers declaration offers one option per (blocker,
+// attacker) pair; the capacity test found 609 pairs in ordinary play, so the
+// board is held at 1024.
+const MaxOptions = 1024
 
 // ChoiceKind says what a DkChoose decision (and its AkChoose picks) chooses.
 type ChoiceKind uint8
