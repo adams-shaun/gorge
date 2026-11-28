@@ -48,52 +48,141 @@ func manaSubCounterReservations(md *ManaCostActivation) map[state.ObjID]bool {
 	return reserved
 }
 
-// ManaAbilityWithSubX rewrites every Amount$ X in the activation's ability
-// chain to the announced SubCounter X, exactly as ManaAbilityWithPaidX does
-// for the dynamic tap election. The whole chain, not just the head, because a
-// mana ability may add its X in a chained body: the Mana Battery cycle's head
-// adds a fixed {B} and its SubAbility$ DBMana is the "Amount$ X" body ("Add
-// {B}, then add an additional {B} for each charge counter removed this way"),
-// so rewriting only the head left the chained units priced from an announced
-// X of zero. It is a no-op unless some ability in the chain carries the
-// literal "X", so a cost that announces X for its counters but prices its
-// output some other way is untouched. Copy-on-write keeps every other
+// ManaAbilityWithSubX binds the announced SubCounter X into the activation's
+// ability chain, exactly as ManaAbilityWithPaidX does for the dynamic tap
+// election. It has two shapes:
+//
+//   - a literal Amount$ X (the storage-land and Mana Battery family) is
+//     rewritten to the announced number;
+//   - an Amount$ routed through an SVar indirection whose body reads
+//     Count$xPaid (Kyren Toy's `Amount$ Y`, `SVar:Y:SVar$X/Plus.1`,
+//     `SVar:X:Count$xPaid`) is EVALUATED with X bound and rewritten to the
+//     number, because the off-stack mana resolution's Ctx has no announced X
+//     for the Count$xPaid read and the bare name would otherwise resolve
+//     against the source permanent's cast X (zero).
+//
+// The whole chain is walked, not just the head, because a mana ability may add
+// its X in a chained body: the Mana Battery cycle's head adds a fixed {B} and
+// its SubAbility$ DBMana is the "Amount$ X" body ("Add {B}, then add an
+// additional {B} for each charge counter removed this way"), so rewriting only
+// the head left the chained units priced from an announced X of zero. A chain
+// with neither shape is untouched: an amount priced from a board count stays
+// dynamic, never frozen at announcement time. Copy-on-write keeps every other
 // activation of the same card unchanged.
-func ManaAbilityWithSubX(ma *cards.SA, x int32) *cards.SA {
-	if ma == nil || !manaChainAmountX(ma) {
+func ManaAbilityWithSubX(e Engine, source state.ObjID, player state.PlayerID, ma *cards.SA, x int32, svars map[string]string) *cards.SA {
+	if ma == nil || !manaChainAmountX(ma, svars) {
 		return ma
 	}
-	return manaChainWithAmountX(ma, x)
+	return manaChainWithAmountX(e, source, player, ma, x, svars)
 }
 
 // manaChainAmountX reports whether any ability in the chain prices its output
-// with the literal Amount$ X.
-func manaChainAmountX(sa *cards.SA) bool {
+// from the announced X: the literal Amount$ X, or an SVar-routed amount whose
+// body reads Count$xPaid.
+func manaChainAmountX(sa *cards.SA, svars map[string]string) bool {
 	for d := 0; sa != nil && d < 32; d, sa = d+1, sa.Sub {
-		if strings.EqualFold(effects.ManaOf(sa).AmountTrim, "x") {
+		if manaAmountFromPaidX(effects.ManaOf(sa).AmountTrim, svars) {
 			return true
 		}
 	}
 	return false
 }
 
-// manaChainWithAmountX copies the chain only down to its last literal
-// Amount$ X, binding each one to x; the untouched tail keeps its shared
-// pointer so no caller's identity comparison sees a copy it did not need.
-func manaChainWithAmountX(sa *cards.SA, x int32) *cards.SA {
-	if sa == nil || !manaChainAmountX(sa) {
+// manaAmountFromPaidX reports whether an Amount$ value reads the announced X:
+// the literal "X" token, or a bare SVar name whose body eventually evaluates
+// Count$xPaid.
+func manaAmountFromPaidX(amt string, svars map[string]string) bool {
+	if strings.EqualFold(amt, "x") {
+		return true
+	}
+	return amt != "" && svarReadsXPaid(svars, amt, 0)
+}
+
+// svarReadsXPaid reports whether the SVar name's body reaches Count$xPaid,
+// following the SVar$NAME/Op indirection chain (Kyren Toy spells its amount
+// this way). depth bounds a self-referential table. A body the table does not
+// name reads false: only an amount whose paid-X read this evaluator can see is
+// rewritten.
+func svarReadsXPaid(svars map[string]string, name string, depth int) bool {
+	if svars == nil || depth > 16 {
+		return false
+	}
+	body := strings.TrimSpace(svars[name])
+	if body == "" {
+		return false
+	}
+	if strings.Contains(strings.ToLower(body), "count$xpaid") {
+		return true
+	}
+	for rest := body; ; {
+		i := strings.Index(rest, "SVar$")
+		if i < 0 {
+			return false
+		}
+		rest = rest[i+len("SVar$"):]
+		j := 0
+		for j < len(rest) && isSVarNameByte(rest[j]) {
+			j++
+		}
+		if j > 0 && svarReadsXPaid(svars, rest[:j], depth+1) {
+			return true
+		}
+	}
+}
+
+func isSVarNameByte(b byte) bool {
+	return b == '_' || b >= '0' && b <= '9' || b >= 'A' && b <= 'Z' || b >= 'a' && b <= 'z'
+}
+
+// svarAmountWithX evaluates the SVar-routed Amount$ name with X bound to the
+// announced value, so a /Op suffix on the Count$xPaid body (Kyren Toy's
+// Plus.1) is applied by the same evaluator the resolution would use. source
+// and player anchor any other head in the body, so a mixed amount never reads
+// another object's board.
+func svarAmountWithX(e Engine, source state.ObjID, player state.PlayerID, name string, x int32, svars map[string]string) (int32, bool) {
+	ctx := effects.NewCtxPtr(source, player, effects.CtxInit{SVars: svars, X: x})
+	ctx.XAnnounced = true
+	return e.Eval().EvalCount(ctx, "SVar$"+strings.TrimSpace(name))
+}
+
+// manaChainWithAmountX copies the chain only down to its last X-referencing
+// Amount$, binding each one to x; the untouched tail keeps its shared pointer
+// so no caller's identity comparison sees a copy it did not need.
+func manaChainWithAmountX(e Engine, source state.ObjID, player state.PlayerID, sa *cards.SA, x int32, svars map[string]string) *cards.SA {
+	if sa == nil || !manaChainAmountX(sa, svars) {
 		return sa
 	}
 	cp := *sa
-	if strings.EqualFold(effects.ManaOf(sa).AmountTrim, "x") {
+	amt := effects.ManaOf(sa).AmountTrim
+	bind := strings.EqualFold(amt, "x")
+	var bound int32
+	if bind {
+		bound = x
+	} else if svarReadsXPaid(svars, amt, 0) {
+		var ok bool
+		bound, ok = svarAmountWithX(e, source, player, amt, x, svars)
+		bind = ok
+	}
+	if bind {
 		cp.Params = make(map[string]string, len(sa.Params))
 		for k, v := range sa.Params {
 			cp.Params[k] = v
 		}
-		cp.SetParam(cards.PKAmount, fmt.Sprint(x))
+		cp.SetParam(cards.PKAmount, fmt.Sprint(bound))
 	}
-	cp.Sub = manaChainWithAmountX(sa.Sub, x)
+	cp.Sub = manaChainWithAmountX(e, source, player, sa.Sub, x, svars)
 	return &cp
+}
+
+// manaSubCounterSVars is the SVar table the activation resolves against: the
+// gained ability's foreign face when the ability was granted, else the
+// source's own face (the same table resolveManaEffectColor hands Resolve).
+func manaSubCounterSVars(e Engine, md *ManaCostActivation) map[string]string {
+	var face map[string]string
+	if o := e.Game().Obj(md.Source); o != nil && o.Face() != nil {
+		face = o.Face().SVars
+	}
+	return md.Gained.SVars(face)
 }
 
 // ManaCostSubCounterStage announces the shared X (once) and elects each
@@ -120,7 +209,7 @@ func ManaCostSubCounterStage(e Engine, md *ManaCostActivation) ManaCostStep {
 			// still records the mandatory payment.
 			md.SubX = bound
 			md.SubXAnnounced = true
-			md.Ability = ManaAbilityWithSubX(md.Ability, md.SubX)
+			md.Ability = ManaAbilityWithSubX(e, md.Source, md.Player, md.Ability, md.SubX, manaSubCounterSVars(e, md))
 		} else {
 			d := &decision.Decision{Player: md.Player, Kind: decision.KChoose, Min: 1, Max: 1,
 				Prompt: "Choose a value for X", Source: md.Source}
@@ -308,7 +397,7 @@ func recordManaSubCounterAnswer(e Engine, md *ManaCostActivation, chosen []decis
 		if md.SubX < md.Cost.XMin {
 			md.SubX = md.Cost.XMin
 		}
-		md.Ability = ManaAbilityWithSubX(md.Ability, md.SubX)
+		md.Ability = ManaAbilityWithSubX(e, md.Source, md.Player, md.Ability, md.SubX, manaSubCounterSVars(e, md))
 		return
 	}
 	if md.SubPart >= len(md.Cost.SubCounter) {
