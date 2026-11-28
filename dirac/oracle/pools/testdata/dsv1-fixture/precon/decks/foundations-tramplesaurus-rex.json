@@ -1,0 +1,285 @@
+{
+  "name": "foundations-tramplesaurus-rex",
+  "format": "commander",
+  "commander": "Ghalta, Primal Hunger",
+  "archetype": "big-green",
+  "notes": "Official Foundations Commander Tramplesaurus Rex precon decklist (set FDC, released 2026-10-02); source https://magic.wizards.com/en/news/announcements/foundations-commander-decklists; card list from MTGJSON, 69 distinct names, commander first.",
+  "cards": [
+    {
+      "name": "Ghalta, Primal Hunger",
+      "count": 1
+    },
+    {
+      "name": "Arachnogenesis",
+      "count": 1
+    },
+    {
+      "name": "Arasta of the Endless Web",
+      "count": 1
+    },
+    {
+      "name": "Beast Whisperer",
+      "count": 1
+    },
+    {
+      "name": "Birds of Paradise",
+      "count": 1
+    },
+    {
+      "name": "Carnage Tyrant",
+      "count": 1
+    },
+    {
+      "name": "Curious Altisaur",
+      "count": 1
+    },
+    {
+      "name": "Dungrove Elder",
+      "count": 1
+    },
+    {
+      "name": "Elder Gargaroth",
+      "count": 1
+    },
+    {
+      "name": "Ezuri's Predation",
+      "count": 1
+    },
+    {
+      "name": "Gigantosaurus",
+      "count": 1
+    },
+    {
+      "name": "Hulking Raptor",
+      "count": 1
+    },
+    {
+      "name": "Loot, Exuberant Explorer",
+      "count": 1
+    },
+    {
+      "name": "Managorger Hydra",
+      "count": 1
+    },
+    {
+      "name": "Overwhelming Stampede",
+      "count": 1
+    },
+    {
+      "name": "Pugnacious Hammerskull",
+      "count": 1
+    },
+    {
+      "name": "Regal Imperiosaur",
+      "count": 1
+    },
+    {
+      "name": "Rhonas the Indomitable",
+      "count": 1
+    },
+    {
+      "name": "Ripjaw Raptor",
+      "count": 1
+    },
+    {
+      "name": "Rishkar's Expertise",
+      "count": 1
+    },
+    {
+      "name": "Scavenging Ooze",
+      "count": 1
+    },
+    {
+      "name": "Scrapshooter",
+      "count": 1
+    },
+    {
+      "name": "Shamanic Revelation",
+      "count": 1
+    },
+    {
+      "name": "Steel Leaf Champion",
+      "count": 1
+    },
+    {
+      "name": "Surrak and Goreclaw",
+      "count": 1
+    },
+    {
+      "name": "Surrak, the Hunt Caller",
+      "count": 1
+    },
+    {
+      "name": "Tangleweave Armor",
+      "count": 1
+    },
+    {
+      "name": "Thickest in the Thicket",
+      "count": 1
+    },
+    {
+      "name": "Unnatural Growth",
+      "count": 1
+    },
+    {
+      "name": "Verdant Sun's Avatar",
+      "count": 1
+    },
+    {
+      "name": "Whiptongue Hydra",
+      "count": 1
+    },
+    {
+      "name": "Yeva, Nature's Herald",
+      "count": 1
+    },
+    {
+      "name": "Bonders' Enclave",
+      "count": 1
+    },
+    {
+      "name": "Mosswort Bridge",
+      "count": 1
+    },
+    {
+      "name": "Scavenger Grounds",
+      "count": 1
+    },
+    {
+      "name": "War Room",
+      "count": 1
+    },
+    {
+      "name": "Witch's Clinic",
+      "count": 1
+    },
+    {
+      "name": "Beast Within",
+      "count": 1
+    },
+    {
+      "name": "Bite Down",
+      "count": 1
+    },
+    {
+      "name": "Challenger Troll",
+      "count": 1
+    },
+    {
+      "name": "Clifftop Lookout",
+      "count": 1
+    },
+    {
+      "name": "Collective Resistance",
+      "count": 1
+    },
+    {
+      "name": "Colossal Majesty",
+      "count": 1
+    },
+    {
+      "name": "Elemental Bond",
+      "count": 1
+    },
+    {
+      "name": "Elvish Mystic",
+      "count": 1
+    },
+    {
+      "name": "Fyndhorn Elves",
+      "count": 1
+    },
+    {
+      "name": "Garruk's Packleader",
+      "count": 1
+    },
+    {
+      "name": "Garruk's Uprising",
+      "count": 1
+    },
+    {
+      "name": "Goreclaw, Terror of Qal Sisma",
+      "count": 1
+    },
+    {
+      "name": "Harmonize",
+      "count": 1
+    },
+    {
+      "name": "Ilysian Caryatid",
+      "count": 1
+    },
+    {
+      "name": "Kenrith's Transformation",
+      "count": 1
+    },
+    {
+      "name": "Llanowar Elves",
+      "count": 1
+    },
+    {
+      "name": "Llanowar Tribe",
+      "count": 1
+    },
+    {
+      "name": "Monstrous Onslaught",
+      "count": 1
+    },
+    {
+      "name": "Paradise Druid",
+      "count": 1
+    },
+    {
+      "name": "Ram Through",
+      "count": 1
+    },
+    {
+      "name": "Rishkar, Peema Renegade",
+      "count": 1
+    },
+    {
+      "name": "Tamiyo's Safekeeping",
+      "count": 1
+    },
+    {
+      "name": "Terrian, World Tyrant",
+      "count": 1
+    },
+    {
+      "name": "Thrashing Brontodon",
+      "count": 1
+    },
+    {
+      "name": "Whisperer of the Wilds",
+      "count": 1
+    },
+    {
+      "name": "Commander's Sphere",
+      "count": 1
+    },
+    {
+      "name": "Rhonas's Monument",
+      "count": 1
+    },
+    {
+      "name": "Sol Ring",
+      "count": 1
+    },
+    {
+      "name": "Swiftfoot Boots",
+      "count": 1
+    },
+    {
+      "name": "Rogue's Passage",
+      "count": 1
+    },
+    {
+      "name": "Tranquil Thicket",
+      "count": 1
+    },
+    {
+      "name": "Forest",
+      "count": 32
+    }
+  ]
+}
