@@ -23,6 +23,12 @@ const prefixDiscardLeft = 4
 // answer, in option order, after which a is offered, as gorge's search does.
 // With no such answer the ask stays pending, and the play is not offered.
 func (s *State) resolvePrefixPlay(k *prep, a Action, p uint8, sp0 uint8, resolve bool) {
+	n := s.Decisions // the script's answers are beneath the surface (resolvePrefixStack)
+	s.resolvePrefixPlayRaw(k, a, p, sp0, resolve)
+	s.Decisions = n
+}
+
+func (s *State) resolvePrefixPlayRaw(k *prep, a Action, p uint8, sp0 uint8, resolve bool) {
 	s.resolvePrefixStack(k, sp0, resolve)
 	for guard := 0; resolve && guard < prefixDiscardLeft && s.prefixDiscardAsk(p); guard++ {
 		var d Decision
