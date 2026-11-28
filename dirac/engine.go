@@ -413,11 +413,11 @@ func (s *State) stepRaw(d *Decision) {
 // Apply answers the last Decision with a, which must be one of its Options.
 func (s *State) Apply(a Action) {
 	k := s.k()
-	s.filtMemoReset()
-	s.clearPlanSacWitness() // the witness is this answer's payment alone (mana_othersac.go)
 	if !s.pickKeepsOpen(k, a) {
 		s.Decisions++ // gorge's answered decisions (searchapi.go pickKeepsOpen)
 	}
+	s.filtMemoReset()       // after pickKeepsOpen: its census may memo against a pick it records only for the look
+	s.clearPlanSacWitness() // the witness is this answer's payment alone (mana_othersac.go)
 	switch s.ctl {
 	case ctlMullDeclare:
 		s.applyMulligan(a)

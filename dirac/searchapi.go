@@ -269,9 +269,11 @@ func (s *State) Winner() int8 { return s.win }
 func (s *State) Over() bool { return s.over }
 
 // SeqNo counts the decisions answered so far, elided ones included, and a
-// multi-pick declaration once (pickKeepsOpen): gorge's Decision.Ordinal, the
-// search's decision seed (the network's same-decision memo, a visit
-// record's sequence).
+// multi-pick declaration pickKeepsOpen names once: gorge's Decision.Ordinal
+// at every decision both engines pose, except after a declaration it does
+// not name yet (the list in pickKeepsOpen's doc). It is the search's
+// decision seed (the network's same-decision memo, a visit record's
+// sequence).
 func (s *State) SeqNo() uint32 { return s.Decisions }
 
 // Tapped reports whether battlefield object o is tapped.
@@ -427,17 +429,47 @@ func (s *State) BuildingCast() (kicked bool, x int, ok bool) {
 // its multi-selects with one intent, and its search seed folds the
 // decisions answered before the pending one (decision.Decision.Ordinal); the
 // kernel poses that multi-select as single picks (doc.go "Decision
-// grammar"). So only the pick that closes a declaration is counted: SeqNo is
-// gorge's Ordinal at every pick of it.
+// grammar"). So only the pick that closes a declaration is counted.
+//
+// Not counted once yet (each pick counts, so SeqNo runs ahead of gorge's
+// Ordinal from the first such pick on; the lockstep sweep of 2026-11-28
+// found them): the build's convoke / improvise (bsConvoke), casualty,
+// delve, conspire and waterbend picks, the exile-from-graveyard cost picks
+// (pkExile), a resolution payment's pick (raGenPayPick), the generated
+// asks parked at ctlGenAsk, support's remove-counter form, the draw-up-to
+// ask (raDrawUpto); a bsCosts pick of pickKind 64 is counted too late.
+
+// modesPickKeepsOpen: a multi-pick charm's mode pick is one gorge KModes
+// (charmModesStep, charmRepeatModes pose it pick by pick): Done, the pick
+// that reaches the count, or one that leaves no feasible mode closes it.
+func (s *State) modesPickKeepsOpen(k *prep, a Action) bool {
+	ab := s.buildAbility(k)
+	if a.Kind() != AkMode || ab == nil {
+		return false
+	}
+	pick, _, _ := s.modesPick(k, ab)
+	if !ab.Repeats() && pick <= 1 && ab.ModesFew == 0 || int(s.bld().modesN)+1 >= int(max8(pick, 1)) {
+		return false // a single pick, or the one that reaches the count
+	}
+	next := ab.ModeAdd(s.bld().e.mode, int(a.Mode()))
+	var n int
+	if ab.Repeats() {
+		_, n = s.repeatModesOpen(k, ab, next)
+	} else {
+		_, n = s.charmModesOpen(k, ab, next)
+	}
+	return n > 0
+}
 
 // pickKeepsOpen reports whether answering the pending pick with a leaves the
 // same gorge decision open. Apply calls it before it answers.
 //
 // A kept-open pick leaves SeqNo unchanged, so dirac/neteval's same-decision
 // memo (Net.same) tells two picks of one declaration apart only by (N,
-// Options[0]). Every pick kind here consumes its option, so N drops. A new
-// kept-open pick kind must do the same, or join same()'s exclusion beside
-// ChCastDivide.
+// Options[0]). Most pick kinds here consume their option, so N drops. The
+// ones that may not (a division's points, a free-cast offer's AllowRepeats$
+// card, a repeatable charm's modes) are in same()'s exclusion; a new
+// kept-open pick kind that can re-offer its options must join it.
 func (s *State) pickKeepsOpen(k *prep, a Action) bool {
 	switch s.ctl {
 	case ctlAttackers, ctlBlockers:
@@ -463,9 +495,27 @@ func (s *State) buildPickKeepsOpen(k *prep, a Action) bool {
 	}
 	b := s.bld()
 	if k.gen != nil && s.g.mt.active && b.stage == bsTargets {
+		if s.g.mt.slot == mtCharm {
+			// the combined charm target ask (gorge one KTarget over every
+			// chosen mode's slot): the pick that fills the last slot closes
+			// it (applyCharmTarget)
+			mask, _ := charmRootSlots(s.buildAbility(k), b.e.mode)
+			return a.Kind() == AkTarget && bits.OnesCount8(mask&^s.g.mt.picked) > 1
+		}
 		// a multi-object target slot (gorge KTarget Min/Max): AkDone, or the
 		// pick that reaches the maximum, closes it (applyMultiTarget)
-		return s.g.mt.slot != mtCharm && a.Kind() == AkTarget && s.g.mt.picked+1 < s.g.mt.max
+		return a.Kind() == AkTarget && s.g.mt.picked+1 < s.g.mt.max
+	}
+	if b.stage == bsModes {
+		return s.modesPickKeepsOpen(k, a)
+	}
+	if b.stage == bsEvidence {
+		return a.Kind() == AkChoose && s.evidencePickKeepsOpen(b.e.ctrl, a) // gorge KChoose of the cards collected (answerCostEvidence)
+	}
+	if b.stage == bsTapCost {
+		if open, ok := s.tapPickKeepsOpen(k, a); ok {
+			return open // an announced tapXType<X/Spec>, or crew / saddle (cost_tapxann.go)
+		}
 	}
 	if a.Kind() != AkChoose {
 		return false
@@ -502,6 +552,31 @@ func (s *State) resolvePickKeepsOpen(k *prep, a Action) bool {
 		return int(s.g.nlook)-bits.OnesCount32(s.g.lookSel) > 1
 	case raGenCastFree:
 		return s.castFreePickKeepsOpen(k, a)
+	case raOptSac, raOptDisc:
+		// gorge KChoose "sacrifice" / KModes "discard", Min 0: Done, the
+		// pick that reaches the Max, or the last eligible card closes it
+		// (optaskPick)
+		return a.Kind() != AkDone && r.left > 1 && s.optaskLeftBut(k, Obj(a.Source()))
+	case raGenRearrange, raGenRippleOrder: // gorge KArrange, Min=Max=n: the last card closes it
+		return r.peekI+1 < r.peekN
+	case raGenChooseCard:
+		in := &s.prog(k)[r.pc]
+		if in.Op == kop.OpRepeatEach && in.C&kop.RepeatEachOrder != 0 {
+			return r.left > 1 // a RepeatEach order (gorge KChoose, Min=Max=n): the last card closes it (eachOrderAnswer)
+		}
+		if in.C == chooseLibUpTo {
+			// a library window's up-to-B pick (gorge one KChoose, Min 0):
+			// Done, the B-th pick, or the last candidate closes it
+			// (chooseLibAnswer)
+			return a.Kind() == AkChoose && int(s.g.nchosen)+1 < s.value(k, in.B) && s.libWindowCands(k, in.F, r.askP, nil) > 1
+		}
+		if in.C == kop.ChooseCardAmount || in.C == kop.ChooseCardAmountOpt {
+			// a counted pick (gorge one KChoose, up to Amount$): Done, the
+			// pick that reaches the count, or the last candidate closes it
+			// (applyChooseCard, chooseCardAmountPose)
+			return a.Kind() == AkChoose && r.left > 1 && s.cardCandsBaseEx(k, in.F, r.askP, r.e.ctrl, nil, true) > 1
+		}
+		return false
 	case raDiscard: // gorge KModes "discard", one pick per card
 		return r.left > 1 && int(s.pl[r.chosen].handN) > int(r.peekI)+1
 	case raScryTop, raSurveil: // gorge KArrange: the top picks, then pile B's order
@@ -513,27 +588,30 @@ func (s *State) resolvePickKeepsOpen(k *prep, a Action) bool {
 		}
 		return s.cfgx&cfgxArrangeRest != 0 && int(r.peekN)-int(r.peekI) >= 2
 	}
-	return false
+	return s.resolvePickKeepsOpenCold(k, a) // act_pickopen.go
 }
 
 // searchPickKeepsOpen: a search's (or choose-move's) pick is one gorge
 // KChoose with Max picks (applyResolveGen's raGenSearch arm): the pick that
-// reaches Max, or leaves no candidate when the chooser may not stop, closes it.
+// reaches Max, or leaves no candidate when the chooser may not stop, closes
+// it. The candidates are the arm's own, listed with the pick recorded (a
+// DifferentNames, EACH, shared-land-type or total-mana-value limit can drop
+// every other one), and the record is restored.
 func (s *State) searchPickKeepsOpen(k *prep, a Action) bool {
-	if a.Kind() != AkChoose || s.g.pickLeft <= 1 || int(s.g.nlook)+1 >= len(s.resArm().look) {
+	arm := s.resArm()
+	if a.Kind() != AkChoose || s.g.pickLeft <= 1 || int(s.g.nlook)+1 >= len(arm.look) {
 		return false
 	}
+	i := s.g.nlook
+	was := arm.look[i]
+	arm.look[i] = Obj(a.Source())
+	s.g.nlook++
 	var d Decision
 	s.searchCands(k, &d)
-	left := 0
-	for i := 0; i < int(d.N); i++ {
-		if d.Options[i].Kind() == AkChoose && d.Options[i] != a {
-			left++
-		}
-	}
-	in := &s.prog(k)[s.res.pc]
-	mayStop := s.g.pickF&kop.SrMandatory == 0 && (in.Op != kop.OpSearchEx || in.B.N&kop.SrExactly == 0)
-	return left > 0 || mayStop
+	closes := d.N == 0 && (s.g.pickF&kop.SrMandatory != 0 || !s.exactlyMayStop(&s.prog(k)[s.res.pc]))
+	s.g.nlook--
+	arm.look[i] = was
+	return !closes
 }
 
 // castFreePickKeepsOpen: a free-cast offer is one gorge KModes, Min 0 Max
