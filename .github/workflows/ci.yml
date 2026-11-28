@@ -1044,9 +1044,21 @@ jobs:
         # BenchmarkTransitionEDH4's per-op instructions:u (scripts/dirac-instr-batch.sh: the gate's step 5 method,
         # (N100k-N20k)/80000, no wall time) against scripts/dirac-instr-base.tsv, at most 1.02x. Once per batch, never
         # on a pull request's own checks. Report only before 2026-12-18; from that date (UTC) it fails the batch.
+        # Go's -test.timeout does not cover a bench, so a kernel loop would hold the batch: the shell's limit (30 min,
+        # then KILL after 60 s) turns a hang into the script's own "not measured" (exit 2 only when enforcing); the
+        # step's timeout-minutes, above it, is the backstop (scripts/dirac_instr_batch_hang_test.py).
+        timeout-minutes: 40
         run: |
           enforce=0; if [ "$(date -u +%Y%m%d)" -ge 20261218 ]; then enforce=1; fi
-          INSTR_EDH4_ENFORCE=$enforce bash scripts/dirac-instr-batch.sh
+          # The limiter leads its own process group and its KILL reaches only the script: the group's rest dies here.
+          INSTR_EDH4_ENFORCE=$enforce timeout -k 60 1800 bash scripts/dirac-instr-batch.sh &
+          pid=$!; rc=0; wait "$pid" || rc=$?
+          if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
+            kill -KILL -- "-$pid" 2>/dev/null || true
+            echo "BenchmarkTransitionEDH4: not measured: no result within 1800 s (enforce=$enforce)"
+            rc=$((enforce * 2))
+          fi
+          exit "$rc"
       # Written even when a slice failed: a divergence is a number the docs table should show. Main only (nightly,
       # push, dispatch), never a pull request or a queue batch; docs.yml downloads the newest.
       - name: Summarize the slices for the docs site
