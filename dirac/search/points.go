@@ -284,7 +284,8 @@ func (sr *Searcher) dedupKeys(pt *point) {
 // The bot's candidate moves to the front (botFirst). Options.LandSearch
 // and LandPick (landsearch.go) make a land-play bot answer a point;
 // AltCands and CastDedup (mzkeys.go) widen and merge the casts;
-// GorgeVocab (gorgevocab.go) drops the casts gorge does not offer.
+// GorgeVocab (gorgevocab.go) drops the casts gorge does not offer, the
+// bot's own too (declinedBot).
 func (sr *Searcher) priorityCands(s *dirac.State, d *dirac.Decision, bot, limit int, pt *point) bool {
 	if d.Options[bot].Kind() == dirac.AkPlayLand && !sr.landOn(d) {
 		return false
@@ -363,7 +364,7 @@ func (sr *Searcher) priorityCands(s *dirac.State, d *dirac.Decision, bot, limit 
 // activation census filled (StallActs in 7% of four-seat MBC pods under
 // max^n), and with the census unbounded the same pods looped into
 // StallLoop or thousands of decisions. Policy only: the kernel offers every
-// activation, and the bot's answer is always a candidate.
+// activation, and an activation the bot answers is always a candidate.
 const ActBudget = 4
 
 // actBudgetSpent reports whether a is an activation of a battlefield source
