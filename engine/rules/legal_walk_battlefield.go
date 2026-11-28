@@ -706,7 +706,10 @@ func (w *legalWalk) battlefieldWalk() {
 					if !castable {
 						continue
 					}
-					if !e.abilityTargetsAvailable(p, id, ab) {
+					e.offerGrant = grantOffer{recipient: id, grantor: ga.Source, body: ab}
+					targetable := e.abilityTargetsAvailable(p, id, ab)
+					e.offerGrant = grantOffer{}
+					if !targetable {
 						continue
 					}
 					// IsPresent$/PresentCompare$: the same offer-time gate the printed

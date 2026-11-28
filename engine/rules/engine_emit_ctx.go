@@ -91,6 +91,11 @@ type engineEmitCtx struct {
 	// Set and restored around that one offerCastable call, so it is empty at
 	// every clone boundary.
 	gainedOfferConv string `clone:"reset"`
+	// offerGrant is the grant whose ability the granted-ability offer loop
+	// is judging targets for (targetGrantor reads it). Set and restored
+	// around that one abilityTargetsAvailable call, so it is zero at every
+	// clone boundary.
+	offerGrant grantOffer `clone:"reset"`
 	// stepLeaving is the step transition currently offered to BeginPhase
 	// replacements (valid while stepLeavingSet); parked choices own a value
 	// copy. Held by value so a step change allocates nothing.

@@ -742,6 +742,15 @@ func (e *Engine) targetSpecContext(source, stack state.ObjID, you state.PlayerID
 	} else if o := e.G.Obj(source); o != nil && o.Face() != nil {
 		svars = o.Face().SVars
 	}
+	// A cross-object granted ACTIVATED ability's target bound reads the
+	// grantor's table exactly as abilityResolutionSVars does at resolution
+	// (CR 113.7a): Firja's Retribution's Angels judge `Creature.powerLTX`
+	// against the Saga's SVar:X, at the offer, the target ask and the recheck.
+	if _, owned := e.triggerLineSVars[stack]; !owned {
+		if g, body := e.targetGrantor(source, stack); g != 0 {
+			svars = grantedBodySVars(svars, e.G.Obj(g), body)
+		}
+	}
 	var stackObj *state.Object
 	if o := e.G.Obj(stack); o != nil {
 		stackObj = o
