@@ -104,12 +104,16 @@ if [ -n "$whole" ]; then
   # 101 s and dirac/shadow 93 s the longest single slots; run 45939170717's 84 runs summed 681 s in a 197 s step.
   # Two independent halves over one selection (same flags, same -short, nothing dropped, narrowed or skipped) run
   # eight packages at once, so the step approaches max(its longest package, sum/8) instead of sum/4. Each half
-  # keeps its own -timeout, a failure in either fails the step (rc is the OR of both via the wait loop), and
-  # round-robin — not two contiguous runs — keeps path-sorted ./dirac and ./engine packages out of one half.
+  # keeps its own -timeout, a failure in either fails the step (rc is the OR of both via the wait loop).
+  # S4 (11-28): the halves are balanced on measured -short cost by ci-fast-split.sh, not dealt round-robin. Round-
+  # robin ignored cost and put ./dirac (64 s) and ./dirac/shadow (57 s) in one half on run 46176124793 (293 s
+  # against 202 s), and that half set the step's wall; the cost placement meets them at ~250 s each. Deterministic,
+  # so this --precompile pass and the test run below hand the two calls identical halves.
   # Only on a self-hosted runner: a github-hosted runner has 4 vCPU, which GOFLAGS -p=4 already fills.
   if [ "${RUNNER_ENVIRONMENT:-self-hosted}" = self-hosted ]; then
-    mapfile -t half_a < <(awk 'NR % 2 == 1' <<<"$whole")
-    mapfile -t half_b < <(awk 'NR % 2 == 0' <<<"$whole")
+    here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+    mapfile -t half_a < <(printf '%s\n' "$whole" | bash "$here/ci-fast-split.sh" a -)
+    mapfile -t half_b < <(printf '%s\n' "$whole" | bash "$here/ci-fast-split.sh" b -)
   else
     half_a=(); half_b=()
   fi

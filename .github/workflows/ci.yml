@@ -402,10 +402,13 @@ jobs:
         # (carrier #5986 in dirac/cast_quietseat.go/prep.go). The two assertions, TestQuietProofEDH
         # (cast_quietseat_test.go: "the walk changed the State") and TestTyCacheExcludesNonObjectSources
         # (static_typecache_test.go: "the table is not cached with Duplicant excluded"), must fail here on the pull
-        # request, not in the merge batch. scripts/pr-dirac-invariant.sh runs them through `make test-one` (the
-        # repo's capped target) and exits before any test when the diff touches none of the walk, cache, State,
-        # payment/filter/keyword/kernel or edh-slice paths; it adds a check and weakens none.
-        run: bash scripts/pr-dirac-invariant.sh "${{ github.event.pull_request.base.sha }}"
+        # request, not in the merge batch. scripts/pr-dirac-invariant.sh exits before any test when the diff touches
+        # none of the walk, cache, State, payment/filter/keyword/kernel or edh-slice paths, and otherwise runs them
+        # through `make test-one` (the repo's capped target) — except when the fast batch's own selection already
+        # ran ./dirac whole (the step above writes that selection to $RUNNER_TEMP/ci-fast.list; the two tests do
+        # not skip under -short), where running them again is the same tests for a different -run key, a serial
+        # 9-24 s. It adds a check and weakens none: the tests still run on every diff that can break them.
+        run: bash scripts/pr-dirac-invariant.sh "${{ github.event.pull_request.base.sha }}" "$RUNNER_TEMP/ci-fast.list"
       # Class D of docs/agents/red-batches-20261128.md ("unreadable"): a red whose log GitHub never returns leaves
       # nothing to diagnose (run 46122521600's web-unit eslint, 0 log lines). `if: always()` runs this after a failed
       # step, so whatever the job wrote is kept even then. Two limits are real and not worked around here: a job's own
