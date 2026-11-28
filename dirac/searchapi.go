@@ -525,6 +525,9 @@ func (s *State) buildPickKeepsOpen(k *prep, a Action) bool {
 	if b.stage == bsEvidence {
 		return a.Kind() == AkChoose && s.evidencePickKeepsOpen(b.e.ctrl, a) // gorge KChoose of the cards collected (answerCostEvidence)
 	}
+	if b.stage == bsCasualty && k.t.Cards[b.e.card].Teamwork != 0 {
+		return a.Kind() == AkChoose && s.teamworkPickKeepsOpen(k, Obj(a.Source())) // act_pickopen.go
+	}
 	if open, ok := s.buildPickReposes(k, a); ok {
 		return open // convoke / improvise, delve, waterbend (act_pickopen.go)
 	}

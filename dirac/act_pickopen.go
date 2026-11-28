@@ -225,3 +225,21 @@ func (s *State) uncountRequeued(was askRec, queued bool) {
 		s.Decisions--
 	}
 }
+
+// teamworkPickKeepsOpen: the Teamwork tap election is one gorge KChoose (Min 1,
+// AllowNone, MinSum N); teamworkOptions poses again while an untapped
+// creature other than the picks is left (Done alone once the power is met),
+// so the pick of o keeps it open unless o was the last one.
+func (s *State) teamworkPickKeepsOpen(k *prep, o Obj) bool {
+	b := s.bld()
+	if int(b.pickN)+1 >= len(b.picks) {
+		return false
+	}
+	for m := s.ctrlM[b.e.ctrl]; m.any(); m = m.rest() {
+		sl := m.first()
+		if po := s.perms[sl].obj; po != o && !s.picked(po) && s.perms[sl].flags&pfTapped == 0 && s.isCreature(k, sl) {
+			return true
+		}
+	}
+	return false
+}
