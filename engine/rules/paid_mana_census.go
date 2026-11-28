@@ -171,11 +171,22 @@ func fixedMultiColourAlt(alt windowManaAlt, counts [6]int32) (windowManaAlt, boo
 // into one alt per colour, each pinned so that its activation poses no colour
 // ask. An ability carrying an activation limit is left out.
 func pinnedManaAlts(alt windowManaAlt, counts [6]int32) []windowManaAlt {
-	ma := alt.Ma
-	if _, limited := ma.Param(cards.PKActivationLimit); limited || ma.ParamStr(cards.PKGameActivationLimit) != "" ||
-		pay.ChainGatesOnActivationCount(ma) {
+	if manaAltLimited(alt.Ma) {
 		return nil
 	}
+	return pinManaColours(alt, counts)
+}
+
+// manaAltLimited reports whether ma carries an activation limit, which a
+// pinned copy would lose the identity of.
+func manaAltLimited(ma *cards.SA) bool {
+	_, limited := ma.Param(cards.PKActivationLimit)
+	return limited || ma.ParamStr(cards.PKGameActivationLimit) != "" || pay.ChainGatesOnActivationCount(ma)
+}
+
+// pinManaColours is pinnedManaAlts without its activation-limit exclusion.
+func pinManaColours(alt windowManaAlt, counts [6]int32) []windowManaAlt {
+	ma := alt.Ma
 	var out []windowManaAlt
 	for c, n := range counts {
 		if n == 0 {
@@ -187,6 +198,27 @@ func pinnedManaAlts(alt windowManaAlt, counts [6]int32) []windowManaAlt {
 		a.Counts = single
 		a.Ma = pay.WithProduced(ma, ma, string(cards.ManaSymbol(c)))
 		out = append(out, a)
+	}
+	return out
+}
+
+// turnLimitedManaAlts prices an ability whose one limit is a per-turn
+// ActivationLimit$ (Vivi Ornitier's "{0}: Add X mana in any combination of
+// {U} and/or {R} ... only once each turn"), which pinnedManaAlts and
+// comboSplitAlts leave out. availableManaAbilitiesForWindow already withholds
+// a spent ability, so the census may price this one (CR 605.3a): each pinned
+// copy carries Orig, and its resolution (answerUnlessMana) records the
+// activation against the compiled original, so the limit still holds. A game
+// limit or a chain-count gate stays out.
+func turnLimitedManaAlts(alt windowManaAlt, counts [6]int32) []windowManaAlt {
+	ma := alt.Ma
+	if _, limited := ma.Param(cards.PKActivationLimit); !limited ||
+		ma.ParamStr(cards.PKGameActivationLimit) != "" || pay.ChainGatesOnActivationCount(ma) {
+		return nil
+	}
+	out := append(pinManaColours(alt, counts), comboSplits(alt, counts)...)
+	for i := range out {
+		out[i].Orig = ma
 	}
 	return out
 }
@@ -204,9 +236,17 @@ func pinnedManaAlts(alt windowManaAlt, counts [6]int32) []windowManaAlt {
 // ability pinnedManaAlts excludes, and a production past the allocation bound
 // add nothing (fail closed to the pinned pricing).
 func comboSplitAlts(alt windowManaAlt, counts [6]int32) []windowManaAlt {
+	if manaAltLimited(alt.Ma) {
+		return nil
+	}
+	return comboSplits(alt, counts)
+}
+
+// comboSplits is comboSplitAlts without its activation-limit exclusion.
+func comboSplits(alt windowManaAlt, counts [6]int32) []windowManaAlt {
 	ma := alt.Ma
 	mp := effects.ManaOf(ma)
-	if !effects.IsComboAllocation(mp.Produced) || mp.NeedsChosen || mp.AnyDifferent || len(pinnedManaAlts(alt, counts)) == 0 {
+	if !effects.IsComboAllocation(mp.Produced) || mp.NeedsChosen || mp.AnyDifferent || len(pinManaColours(alt, counts)) == 0 {
 		return nil
 	}
 	var out []windowManaAlt
@@ -280,9 +320,12 @@ func unlessEvaluatedArmAdmits(py pay.Engine, p state.PlayerID, id state.ObjID, o
 	if !mf.TapOnly && sacCostOf != nil {
 		sacCost = sacCostOf()
 	}
-	return mf.Amount <= 0 && (mf.TapOnly ||
+	// A cost-free ability with no {T} or {Q} (Vivi Ornitier's {0}) asks
+	// nothing of the source, tapped or not.
+	untapless := mf.FreeCost && !mf.Tap && !mf.Untap
+	return mf.Amount <= 0 && (untapless || (mf.TapOnly ||
 		(pay.CastWindowSelfSacCost(py, p, id, sacCost) &&
-			!pay.ActivationTapCostUnavailable(o, &sacCost))) && !o.Tapped &&
+			!pay.ActivationTapCostUnavailable(o, &sacCost))) && !o.Tapped) &&
 		(!mf.RestrictValid ||
 			pay.UnlessRestrictionAdmitsOther(py, p, effects.ManaOf(ma).RestrictValid, id))
 }
@@ -320,7 +363,8 @@ func (e *Engine) unlessWindowUnits(p state.PlayerID) []windowManaUnit {
 					probe = e.paymentPlanTappedProbe(p)
 				}
 				if amt, ok := e.paymentPlanStableAmount(probe, p, id, o, ma); ok {
-					for _, a := range pinnedManaAlts(windowManaAlt{Ma: ma, Amt: amt}, effects.ManaOf(ma).Counts) {
+					alt, counts := windowManaAlt{Ma: ma, Amt: amt}, effects.ManaOf(ma).Counts
+					for _, a := range append(pinnedManaAlts(alt, counts), turnLimitedManaAlts(alt, counts)...) {
 						units = pay.AppendUnitAlt(units, id, a)
 					}
 				}
