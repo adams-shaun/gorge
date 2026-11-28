@@ -1529,6 +1529,11 @@ type filtKey struct {
 	sp   uint8 // gorge's key counts the stack, hand and graveyard too (a Taps trigger's loot)
 	hand uint8
 	gy   uint8
+	// life: the payer's life, gorge's scriptStateKey: a pass whose resolved
+	// trigger queued another in its place (Manabarbs' damage firing
+	// Valgavoth's life-loss trigger) keeps the stack size, pool and tapped
+	// bits, and only the life tells it from the node before the pass
+	life int16
 	// hh: 1 when the searched spell's own card is still in hand
 	// (State.playInHand; zero for a play that is no cast), gorge's scriptStateKey.
 	hh uint8
@@ -2648,11 +2653,11 @@ func (t *State) scriptStackKey() uint32 {
 }
 
 // scriptKey is gorge's scriptStateKey of p at node t: the pool by colour, the
-// tapped permanents, the counters of the counter-cost gaps other, and the
-// stack, hand and graveyard sizes. The Combo Any search keys its nodes by it
-// too (caSearch.visit).
+// payer's life, the tapped permanents, the counters of the counter-cost gaps
+// other, and the stack, hand and graveyard sizes. The Combo Any search keys
+// its nodes by it too (caSearch.visit).
 func (t *State) scriptKey(k *prep, p uint8, _ slotMask) filtKey {
-	key := filtKey{pool: t.pl[SeatIx(p)].pool, sp: t.sp, hand: t.pl[SeatIx(p)].handN, gy: t.pl[SeatIx(p)].graveN, stk: t.scriptStackKey()}
+	key := filtKey{pool: t.pl[SeatIx(p)].pool, sp: t.sp, life: t.pl[SeatIx(p)].life, hand: t.pl[SeatIx(p)].handN, gy: t.pl[SeatIx(p)].graveN, stk: t.scriptStackKey()}
 	// gorge's key (scriptStateKey) reads the pool, a restricted unit included,
 	// by colour alone: Pool holds every floating unit, and the restriction
 	// that tags it is no part of the key. A restricted {U} beside a Relic's {W}
