@@ -333,9 +333,10 @@ func (s *State) tapXEachGaps(k *prep, p uint8) slotMask {
 // (mixBoard: an each-colour or counter-cost one). gorge's one prefix search
 // activates all of them in battlefield order, so the tap-another search takes
 // the restricted source as a step of its own (tapXAnyR). A reflected-mana
-// board (a Plaza) stays the reflected search's.
+// board (a Plaza) stays the reflected search's; a reflected card elsewhere in
+// the table does not make the board one (reflAnyRGap).
 func (s *State) tapXAnyRBoard(k *prep, p uint8) bool {
-	return k.tapMana && !k.gen.anyRefl && s.scriptTapX(k, p).any()
+	return k.tapMana && s.scriptTapX(k, p).any() && !s.reflAnyRGap(k, p)
 }
 
 // tapXAnyRGaps: p's any-colour restricted sources the tap-another search
