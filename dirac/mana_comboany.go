@@ -180,18 +180,34 @@ func (s *State) caSearch(k *prep, a Action, p uint8, restr, anyR, tapsDef, ca sl
 // drops each source whose mana the payment cannot spend (potential_script.go
 // scriptSpendableGaps, CR 106.6), so the search does not spend nodes on it nor
 // tap it. scriptDeadEndAny and scriptPrefixAny apply it to every anyR they are
-// handed; any other play keeps every gap.
+// handed; any other play keeps every gap. gorge's admission reads every mana
+// ability of the source (gapSpendableFor), so a source with an unrestricted
+// one beside the restricted ability (Cavern of Souls' {C}) is always kept: a
+// Manabarbs board's prefix for Grim Tutor taps the Cavern for {C} in
+// battlefield order.
 func (s *State) caSpendable(k *prep, a Action, p uint8, anyR slotMask) slotMask {
 	plain := a.Kind() == AkActivate || a.Kind() == AkCast && a.Mode() == 0 && a.Target() == 0
 	if !plain {
 		return anyR
 	}
 	for b := anyR; b.any(); b = b.rest() {
-		if sl := b.first(); !s.wideAdmits(k, a, p, slotBit(sl)) {
+		if sl := b.first(); !unrestrictedManaAb(&k.t.Cards[s.cardAt(sl)]) && !s.wideAdmits(k, a, p, slotBit(sl)) {
 			anyR = anyR.andNot(slotBit(sl))
 		}
 	}
 	return anyR
+}
+
+// unrestrictedManaAb reports whether cd has an own mana ability whose mana any
+// payment can spend (no ManaRestrict): gorge's gapSpendableFor admits the gap
+// through it whatever the play.
+func unrestrictedManaAb(cd *kop.CardDef) bool {
+	for j := range cd.Abilities {
+		if a := &cd.Abilities[j]; a.Kind == kop.AbMana && a.AFlags&kop.AfLatent == 0 && a.ManaRestrict == 0 {
+			return true
+		}
+	}
+	return false
 }
 
 // caPrefix plays the script gorge's search finds for play a when the plain walk
