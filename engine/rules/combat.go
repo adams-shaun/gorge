@@ -2874,7 +2874,8 @@ func (e *Engine) maxHandSizeFor(p state.PlayerID) int {
 		}
 	}
 	grantedMaxHandSizes(e, p, take)
-	for ceI, ceL := 0, e.active(); ceI < len(ceL); ceI++ {
+	ceL := e.active()
+	for ceI := range ceL {
 		ce := &ceL[ceI]
 		if ce.SetMaxHandSize == "" {
 			continue
@@ -2901,6 +2902,13 @@ func (e *Engine) maxHandSizeFor(p state.PlayerID) int {
 			continue
 		}
 		best += n
+	}
+	// The Effect-delivered deltas (Inspired Idea's -3 for the rest of the game).
+	for ceI := range ceL {
+		ce := &ceL[ceI]
+		if ce.RaiseMaxHandSize != 0 && effects.MatchesPlayerSpecFrom(e.G, ce.Affects, p, ce.Controller, ce.Source) {
+			best += ce.RaiseMaxHandSize
+		}
 	}
 	return max(best, 0)
 }

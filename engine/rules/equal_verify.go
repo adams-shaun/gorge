@@ -20,7 +20,7 @@ import (
 // it is compared here.
 
 const (
-	continuousEffectFieldCount = 138
+	continuousEffectFieldCount = 139
 	attackOfferFieldCount      = 4
 	blockChargeFieldCount      = 7
 	objectTypesFieldCount      = 3
@@ -154,6 +154,7 @@ func continuousEffectEqual(a, b *ContinuousEffect) bool {
 		a.MayPlay == b.MayPlay &&
 		a.AffectedZone == b.AffectedZone &&
 		a.SetMaxHandSize == b.SetMaxHandSize &&
+		a.RaiseMaxHandSize == b.RaiseMaxHandSize &&
 		a.MayPlayIgnoreColor == b.MayPlayIgnoreColor &&
 		a.MayPlayLimit == b.MayPlayLimit &&
 		sliceEq(a.ShieldTargets, b.ShieldTargets) &&
