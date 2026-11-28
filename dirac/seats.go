@@ -68,9 +68,11 @@ const NoObj Obj = 511
 // four boards: in four-seat 100-card MBC pods under max^n search 64 stalled 6
 // of 264 pods (2.3%), and over every searched and played turn of those pods
 // (about 160,000 that reached 16 entries) 2,238 reached 64, 70 reached 80, 7
-// reached 96, one 112 and none 128. Packed to four bytes an entry, 96 costs what 64
-// did at six.
-const maxEntered = 96
+// reached 96, one 112 and none 128. A four-seat Wretched Ranks pod under
+// explore search passed 128 on turn 39 of its seed and finishes at 255. 255 is the most genState.enteredN (a
+// uint8) counts; the ring lives in the cold arena at four bytes an entry, so
+// State's size does not move.
+const maxEntered = 255
 
 // object.acts packs the owner above this turn's activation count: two owner
 // bits for four seats, so the count saturates at 63 (cast.go stalls with

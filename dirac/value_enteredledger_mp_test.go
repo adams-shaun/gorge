@@ -7,13 +7,13 @@ import (
 	"github.com/adams-shaun/gorge/dirac/kop"
 )
 
-// TestEnteredLedgerHoldsNinetySix: the four-seat ledger records maxEntered
-// (96) zone entries in a turn, past the 64 that stalled 2.3% of four-seat
-// 100-card MBC pods, each entry's object, destination and origin read back
+// TestEnteredLedgerHoldsTwoFiftyFive: the four-seat ledger records maxEntered
+// (255, the most its uint8 count holds) zone entries in a turn, past the 128 a
+// four-seat explore pod passed, each entry's object, destination and origin read back
 // from its four packed bytes, and the next entry stalls StallEntered.
-func TestEnteredLedgerHoldsNinetySix(t *testing.T) {
-	if maxEntered != 96 || unsafe.Sizeof(zoneEntry{}) != 4 {
-		t.Fatalf("maxEntered %d, entry %d bytes: want 96 entries of 4 bytes", maxEntered, unsafe.Sizeof(zoneEntry{}))
+func TestEnteredLedgerHoldsTwoFiftyFive(t *testing.T) {
+	if maxEntered != 255 || unsafe.Sizeof(zoneEntry{}) != 4 {
+		t.Fatalf("maxEntered %d, entry %d bytes: want 255 entries of 4 bytes", maxEntered, unsafe.Sizeof(zoneEntry{}))
 	}
 	s := new(State)
 	var ring [maxEntered]zoneEntry
@@ -21,14 +21,14 @@ func TestEnteredLedgerHoldsNinetySix(t *testing.T) {
 	s.g.enteredOn, s.turn = true, 1
 	zones := [...]kop.Zone{kop.ZoneGraveyard, kop.ZoneExile, kop.ZoneHand, kop.ZoneLibrary, kop.ZoneCommand}
 	for i := 0; i < maxEntered; i++ {
-		s.noteEnter(Obj(300+i), zones[i%len(zones)], zones[(i+1)%len(zones)], i%2 == 0, false)
+		s.noteEnter(Obj(200+i), zones[i%len(zones)], zones[(i+1)%len(zones)], i%2 == 0, false)
 	}
 	if s.Stalled() || s.g.enteredFull || int(s.g.enteredN) != maxEntered {
 		t.Fatalf("after %d entries: stalled %v, full %v, n %d", maxEntered, s.Stalled(), s.g.enteredFull, s.g.enteredN)
 	}
 	for i := 0; i < maxEntered; i++ {
 		e := &s.cold.entered[i]
-		if e.o != Obj(300+i) || e.to() != uint8(zones[i%len(zones)]) || e.from() != uint8(zones[(i+1)%len(zones)]) || (e.flags&enteredWasCreature != 0) != (i%2 == 0) {
+		if e.o != Obj(200+i) || e.to() != uint8(zones[i%len(zones)]) || e.from() != uint8(zones[(i+1)%len(zones)]) || (e.flags&enteredWasCreature != 0) != (i%2 == 0) {
 			t.Fatalf("entry %d reads o %d to %d from %d flags %d", i, e.o, e.to(), e.from(), e.flags)
 		}
 	}
