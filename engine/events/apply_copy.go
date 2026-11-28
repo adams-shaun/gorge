@@ -102,8 +102,20 @@ func foldMutate(g *state.Game, e *Event) {
 			return
 		}
 		survivor.MergedCards = append(survivor.MergedCards, state.MergedCard{Obj: e.IDs[0], Card: srcCard, FaceIdx: srcFace})
+		markCloneLayersBeforeMerge(survivor)
 	}
 	survivor.TimesMutated += e.Amount
+}
+
+// markCloneLayersBeforeMerge marks every copy effect on a pile something just
+// merged under as older than that merge (CR 730.2a's timestamp): they keep
+// applying to it, but do not cover the abilities of the components
+// (state.Object.CopiedSinceMerge).
+func markCloneLayersBeforeMerge(o *state.Object) {
+	o.CloneLayers = slices.Clone(o.CloneLayers)
+	for i := range o.CloneLayers {
+		o.CloneLayers[i].BeforeMerge = true
+	}
 }
 
 // EpicSpellCopyText marks a StackCopy whose source is a resolved Epic
@@ -166,6 +178,7 @@ func foldStackCopy(g *state.Game, e *Event) {
 	pushStamped, pushOnBF := src.PushSourceStamped, src.PushSourceOnBattlefield
 	pushInc, pushZoneGen, pushZone := src.PushSourceIncarnation, src.PushSourceZoneGen, src.PushSourceZone
 	pushMonarchSeq := src.PushMonarchSeq
+	emblemSource := src.EmblemSource // a copy has the original's source (CR 707.10b)
 	// A copy resolves the same compiled SA, so it reads the same owning face.
 	abilityFace, gainedFrom := src.AbilityFace, src.GainedFrom
 	copyNonLegendary := src.CopyNonLegendary
@@ -263,6 +276,7 @@ func foldStackCopy(g *state.Game, e *Event) {
 		o.PushSourceZone = pushZone
 	}
 	o.PushMonarchSeq = pushMonarchSeq
+	o.EmblemSource = emblemSource
 	o.AbilityFace, o.GainedFrom = abilityFace, gainedFrom
 	o.Targets = targets
 	o.SubTargets = subTargets

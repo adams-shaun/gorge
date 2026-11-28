@@ -37,6 +37,13 @@ func wardIsGrantedLife(amt int16) bool {
 	return amt > 0 && amt&(wardGrantedBits|wardGrantedLifeBit) == wardGrantedBits|wardGrantedLifeBit
 }
 
+// staticGrantsWard reports whether a Continuous static grants ward: its
+// AddKeyword$ Ward:N or Ward:PayLife<N> sets kop.Static.Ward / WardLife beside
+// the KwWard bit (kgen lower_continuous.go). The withWard filter reads it
+// beside the printed record (fwWithKeyword), as staticGrantsHorsemanship is
+// read: gorge's derived keyword list carries both.
+func staticGrantsWard(st *kop.Static) bool { return st.Ward != 0 || st.WardLife != 0 }
+
 // wardGranted enqueues the ward triggers of the permanent at sl (object
 // ob) that entry e targeted, when the table has a granted ward.
 //
@@ -120,13 +127,14 @@ func (s *State) wardGranted(k *prep, sl Slot, ob *object, e *stackEntry, disguis
 
 // printedWards queues the printed ward triggers of the face-up permanent at
 // sl: one for each of its cards that prints ward, a merged permanent's under
-// cards among them, each its own instance at its own card's cost (CR 702.140e,
-// 113.2c), in pile order; none once it has lost its abilities.
+// cards among them unless a newer copy covers the pile (eachKwCard), each its
+// own instance at its own card's cost (CR 702.140e, 113.2c), in pile order;
+// none once it has lost its abilities.
 func (s *State) printedWards(k *prep, sl Slot, ver uint8, e *stackEntry) {
 	if s.genLost(k, sl) {
 		return
 	}
-	s.eachPileCard(k, sl, func(c CardID) bool {
+	s.eachKwCard(k, sl, func(c CardID) bool {
 		if cd := &k.t.Cards[c]; cd.Keywords&kop.KwWard != 0 {
 			s.printedWard(k, sl, ver, e, c, wardAmt(cd)) // negative: pay N life
 		}

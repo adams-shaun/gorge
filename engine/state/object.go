@@ -60,12 +60,14 @@ type TargetStamp struct {
 // values locked when it was applied, before the effect's CopyExcept/CloneStatic
 // edits (those are re-emitted on a re-base), GainThisAbility its rider, and
 // Prototype whether the copied source was prototyped (CR 718.3c: part of what
-// the copy locks).
+// the copy locks). BeforeMerge marks a layer older than the permanent's
+// latest merge (Object.CopiedSinceMerge).
 type CloneLayer struct {
 	Seq             int32
 	Face            *cards.Face
 	GainThisAbility bool
 	Prototype       bool
+	BeforeMerge     bool
 }
 
 // GoadEffect is one independently-lived CR 701.38 goad relationship.
@@ -1207,7 +1209,16 @@ type Object struct {
 	// changed faces.
 	StackKind      StackObjKind
 	StackKindKnown bool
-	Targets        []Target
+	// EmblemSource is non-zero on an ability on the stack that is an emblem's
+	// own. This build mints no emblem object, so the ability object minted for
+	// the trigger stands for the emblem wherever a source's identity is read:
+	// it is controlled by the player who has the emblem (CR 114.2) and has no
+	// characteristics (CR 114.3), unlike Source, the card whose resolution made
+	// the emblem. It names that object: the ability itself, and on a stack copy
+	// the original's (CR 707.10b: a copy has the same source). Only
+	// events.Apply writes it.
+	EmblemSource ObjID
+	Targets      []Target
 	// SubTargets are the targets a SubAbility$ link of this spell or
 	// activated ability announced when it was cast or activated (CR 601.2c:
 	// every target of the chain is chosen then, not as the link resolves).
