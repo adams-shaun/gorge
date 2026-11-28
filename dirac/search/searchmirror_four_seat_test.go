@@ -2,12 +2,10 @@ package search_test
 
 import (
 	"maps"
-	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 
-	"github.com/adams-shaun/gorge/dirac/cardset"
 	"github.com/adams-shaun/gorge/dirac/oracle"
 )
 
@@ -33,9 +31,8 @@ const searchMirrorPods = 24
 //
 // "choice" and "visits" have no row: two searches with equal candidate lists
 // must give every candidate the same visits and pick the same one. That holds
-// on these pods only. Pods 24 to 119 still part so at a few decisions (two
-// activations, for one, which gorge orders by their actions' encoding and the
-// kernel does not), so a change that moves a gated pod onto one fails here.
+// on these pods only. Pods 24 to 119 may still part so at a few decisions,
+// so a change that moves a gated pod onto one fails here.
 var searchMirrorKnown = map[string]searchMirrorClass{
 	// The root worlds.
 	"root-world": {structural: true, cause: "gorge searches from an honest root (its own redeal under RootSeed); the kernel deals no honest root, so its world 0 is not that root"},
@@ -81,41 +78,7 @@ type searchMirrorClass struct {
 // when no equal candidate list was compared. The searches do not mirror yet:
 // the table is what is left.
 func TestSearchMirrorsAzmctsFourSeat(t *testing.T) {
-	cardsDir, err := cardset.CorpusDir()
-	if err != nil {
-		t.Skipf("no gorge corpus: %v", err)
-	}
-	dir, remove, err := oracle.ExtractSlice("cmd5")
-	if err != nil {
-		t.Skipf("no cmd5 slice: %v", err)
-	}
-	defer remove()
-	c, err := oracle.OpenCorpus(cardsDir, filepath.Join(dir, "decks"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	pool, err := oracle.ReadPool(filepath.Join(dir, "pool.tsv"), "all")
-	if err != nil {
-		t.Fatal(err)
-	}
-	names := make([]string, len(pool))
-	for i, p := range pool {
-		names[i] = p.Name
-	}
-	minis, err := oracle.MiniCommanderDecks(c, names, 40)
-	if err != nil {
-		t.Fatal(err)
-	}
-	c.AddDecks(minis)
-	set, err := cardset.ByName("cmd5")
-	if err != nil {
-		t.Skipf("no cmd5 table (make dirac-tables): %v", err)
-	}
-	set = cardset.AllowUnverified(set)
-	decks := make([]oracle.PoolDeck, len(names))
-	for i, n := range names {
-		decks[i] = oracle.PoolDeck{Name: n}
-	}
+	set, c, decks := cmd5MirrorSetup(t)
 
 	seen := map[string]int{}
 	compared, worlds, simWorlds := 0, 0, 0
