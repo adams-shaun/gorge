@@ -20,21 +20,30 @@ func (s *State) leaveAskedFirst(k *prep, sl Slot) {
 		s.leave(k, sl, kop.ZoneGraveyard, false) // no competition, or a queue that cannot hold it (dieZone stalls by name)
 		return
 	}
+	mode := s.firstOrderMode(k, sl)
 	for i := range s.cold.parked {
 		if r := &s.cold.parked[i]; r.kind == parkLeave && r.obj == o {
+			s.settleExileRider(k, *r, mode) // repl_exilerider.go
 			r.kind = parkAnswered
-			break
-		}
-	}
-	mode := maxExMarks // the first source, after any marks
-	for i := range s.cold.exMark {
-		if m := &s.cold.exMark[i]; m.live && m.sl == sl {
-			mode = i // a mark on the creature is listed before the sources
 			break
 		}
 	}
 	s.settleExileMarks(sl, mode)
 	s.leave(k, sl, kop.ZoneGraveyard, false)
+}
+
+// firstOrderMode is the mode of the first option exileOrderOptions offers for
+// the move of sl: a mark on the creature, else an emblem, else the first source.
+func (s *State) firstOrderMode(k *prep, sl Slot) int {
+	for i := range s.cold.exMark {
+		if m := &s.cold.exMark[i]; m.live && m.sl == sl {
+			return i
+		}
+	}
+	if s.embExileLeaveN(k, sl) > 0 {
+		return maxExMarks
+	}
+	return exSrcMode
 }
 
 // answerOrderAsksFirst answers the order asks the state-based check after the
