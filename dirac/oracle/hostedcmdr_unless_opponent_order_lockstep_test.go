@@ -41,7 +41,12 @@ func TestHostedCmdrUnlessOpponentTurnOrderLockstep(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	set = cardset.AllowUnverified(set)
+	// A recording replays the game it recorded: a card refused after it was
+	// recorded (Gimbal, Gremlin Prodigy, the fourth pod's commander, refused
+	// for an option divergence) must not fail this unrelated replay. Whether
+	// it still diverges is its own refusal repro's question (checkRefusedRepro,
+	// as globSet notes).
+	set = cardset.Raw(set)
 	es := make([][]cardset.Entry, 0, 4)
 	for _, names := range [][]string{r.Cards[0], r.Cards[1], r.MoreCards[0], r.MoreCards[1]} {
 		es = append(es, ReproEntries(reg, set, names))
