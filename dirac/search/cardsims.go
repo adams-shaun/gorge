@@ -130,7 +130,8 @@ func (sr *Searcher) cardBudget(s *dirac.State, pt *point) int {
 // (buildPoint, after the cut): every option of d that casts or activates a
 // listed card and is not a candidate is appended, unless HoldUpkeep or
 // RaidHold holds it (a held cast is never forced back) or InstWin / Defer
-// blocks it (instwin.go instBlocked: nor is a blocked own-turn instant).
+// blocks it (instwin.go instBlocked: nor is a blocked own-turn instant), or
+// GorgeVocab leaves it out (gorgevocab.go gorgeDeclinesX).
 // The prior is then rebuilt over the candidates kept: the network's softmax
 // over their logits (tempered by PriorTemp) when the point is ranked (the
 // cut's renormalised prior, the forced ones included), else uniform, and
@@ -144,7 +145,7 @@ func (sr *Searcher) forceCards(s *dirac.State, d *dirac.Decision, pt *point, ran
 	var one [1]uint32
 	for i := 0; i < int(d.N); i++ {
 		a := d.Options[i]
-		if sr.cardSims(s, a) == 0 || (hold && sr.holdsCast(s, a)) || (raid && sr.raidCast(s, a)) || (own && sr.instBlocked(s, a)) {
+		if sr.cardSims(s, a) == 0 || sr.gorgeDeclinesX(s, d, a) || (hold && sr.holdsCast(s, a)) || (raid && sr.raidCast(s, a)) || (own && sr.instBlocked(s, a)) {
 			continue
 		}
 		in := false
