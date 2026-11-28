@@ -275,16 +275,25 @@ engine's step cost times millions.
 ### 13. A card dirac supports plays identically to gorge
 
 gorge leads. A gorge change that alters behaviour on a supported card fixes
-dirac in the same change, or refuses the card by name (`kgen -refuse`). There is
-no list of tolerated divergences; a capacity stall is a declared limit and is
-always counted. `dirac.State` holds no references beyond its views of one
-pointer-free buffer and its fork pool, and the transition loop allocates nothing.
+dirac in the same change, or refuses the card by name (`kgen -refuse`). A gorge
+fix that states its ground in a commit message (`Rule: CR <number>` or
+`Oracle: <forge|xmage|ruling> <reference>`) is never reverted because dirac
+diverges from it: dirac refuses the diverging cards by name until it follows.
+There is no list of tolerated divergences; a capacity stall is a declared limit
+and is always counted. `dirac.State` holds no references beyond its views of one
+pointer-free buffer and its fork pool, and the transition loop allocates
+nothing.
 
 **Enforced by:** `scripts/dirac-gate.sh <base>` (lockstep on the committed FDN
 and BLB slices, the size bar, allocations and instructions per transition),
 `make dirac-slices` on every merge-queue batch, `TestColdArraysHoldNoPointers`,
 `TestStateSize`. The whole of `dirac/oracle` runs about every 2 hours on `main`
-([`oracle.yml`](../../.github/workflows/oracle.yml)).
+([`oracle.yml`](../../.github/workflows/oracle.yml)). A rule-cited gorge change
+that breaks lockstep is refused, not reverted: `scripts/refuse-on-red.sh` (run by
+`scripts/pr-precheck.sh`) writes the refusals before the push, and the oracle
+workflow's bisect opens a refusal pull request first
+(`scripts/oracle-refuse-instead.sh`), falling back to a revert only when the
+refusals do not turn the failing tests green.
 
 ## Contributor guidelines
 
