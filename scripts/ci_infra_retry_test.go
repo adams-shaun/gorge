@@ -83,6 +83,14 @@ func TestCIInfraRetry(t *testing.T) {
 	killed := stubAttempt{"signal: killed\nFAIL\texample/pkg\t9.0s\n", 1}
 	// killedWith is a log that would retry on its signature, plus the line that must forbid it.
 	killedWith := func(line string) stubAttempt { return stubAttempt{line + "\n" + killed.out, 1} }
+	// vanishedCache is a build that died on a Go build-cache entry trimmed mid-build: the same `.go:N:N:` and
+	// `[build failed]` lines as a genuine compile error, plus the go-build path that vanished.
+	vanishPath := "/home/ghrunner/.cache/go-build/fa/" + strings.Repeat("a", 64) + "-d"
+	vanishedCache := stubAttempt{
+		"dirac/canon/canon.go:7:2: could not import fmt (open " + vanishPath + ": no such file or directory)\n" +
+			"vet: dirac/act_addphase.go:4:2: could not import github.com/adams-shaun/gorge/dirac/kop (open " + vanishPath + ": no such file or directory)\n" +
+			"FAIL\tgithub.com/adams-shaun/gorge/dirac [build failed]\n" +
+			"fresh-clone-check: FAIL\n", 1}
 
 	for _, tc := range []struct {
 		name          string
@@ -110,6 +118,16 @@ func TestCIInfraRetry(t *testing.T) {
 		{name: "bad-game-never-retries", first: killedWith("bad-game\tpool seed=7"), second: pass, label: "stub", rc: 1, runs: 1},
 		{name: "build-failed-never-retries", first: killedWith("FAIL\texample/pkg [build failed]"), second: pass, label: "stub", rc: 1, runs: 1},
 		{name: "compile-error-never-retries", first: killedWith("pkg/x.go:3:4: undefined: y"), second: pass, label: "stub", rc: 1, runs: 1},
+		// A vanished Go build-cache entry emits `[build failed]`/`.go:N:N:` but is infra, not the tree: retry once.
+		{name: "cache-vanish-retries", first: vanishedCache, second: pass, label: "fresh-clone-check", rc: 0, runs: 2,
+			warn: "::warning::ci-infra-retry: fresh-clone-check hit cache-vanish (exit 1); retrying once"},
+		// The wrapper makes exactly one retry: a second vanished-cache failure exits with attempt 2's code.
+		{name: "cache-vanish-twice-gives-up", first: vanishedCache, second: stubAttempt{vanishedCache.out, 2}, label: "fresh-clone-check", rc: 2, runs: 2,
+			warn: "::warning::ci-infra-retry: fresh-clone-check hit cache-vanish (exit 1); retrying once"},
+		// A genuine compile error carries no vanished-cache path: it is a real failure and must not retry.
+		{name: "undefined-compile-error-never-retries", first: killedWith("pkg/x.go:3:4: undefined: pl"), second: pass, label: "stub", rc: 1, runs: 1},
+		// A real test failure wins over a coincidental vanished-cache line in the same log.
+		{name: "fail-with-cache-vanish-never-retries", first: killedWith("--- FAIL: TestX (0.00s)\n" + vanishedCache.out), second: pass, label: "stub", rc: 1, runs: 1},
 		{name: "unknown-failure-never-retries", first: stubAttempt{"error: something else broke\n", 3}, second: pass, label: "stub", rc: 3, runs: 1},
 		{name: "switch-off", first: killed, second: pass, env: []string{"CI_INFRA_RETRY=0"}, label: "stub", rc: 1, runs: 1},
 	} {
@@ -220,6 +238,7 @@ func TestCIInfraRetryWired(t *testing.T) {
 		t.Error("ci-test-shard.sh holds a workflow expression, which only a workflow file expands")
 	}
 	rows := 0
+	cacheRow := ""
 	for i, line := range strings.Split(readText(t, "ci-infra-signatures.txt"), "\n") {
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue
@@ -230,11 +249,22 @@ func TestCIInfraRetryWired(t *testing.T) {
 			t.Errorf("ci-infra-signatures.txt:%d: want name<TAB>ERE, got %q", i+1, line)
 			continue
 		}
+		if f[0] == "cache-vanish" {
+			cacheRow = f[1]
+		}
 		if _, err := regexp.Compile(f[1]); err != nil {
 			t.Errorf("ci-infra-signatures.txt:%d: %v", i+1, err)
 		}
 	}
 	if rows == 0 {
 		t.Error("ci-infra-signatures.txt has no rows")
+	}
+	// The cache-vanish row is the single definition of the vanished-build-cache class: ci-retry-cache.sh reads it
+	// by name instead of keeping a second copy, so keep the two in lockstep.
+	if cacheRow == "" {
+		t.Error("ci-infra-signatures.txt has no cache-vanish row")
+	}
+	if !strings.Contains(readText(t, "ci-retry-cache.sh"), `$1 == "cache-vanish"`) {
+		t.Error("ci-retry-cache.sh no longer reads the cache-vanish row from ci-infra-signatures.txt")
 	}
 }
