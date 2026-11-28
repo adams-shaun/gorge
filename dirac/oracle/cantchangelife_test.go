@@ -190,7 +190,8 @@ func runCantChangeLife(t *testing.T, seeds int, report bool) kcclStats {
 		if d := res.Div; d != nil {
 			st.divs++
 			if report {
-				t.Errorf("seed %d: diverged at decision %d: %s %s %v %s\nref %v\nker %v", seed, d.At, d.What, d.Field, d.Diff, d.Detail, d.RefOptions, d.KerOptions)
+				t.Errorf("seed %d: diverged at decision %d: %s %s %v %s\nref %v\nker %v\nlocked %v life %d/%d hand0 %v hand1 %v", seed, d.At, d.What, d.Field, d.Diff, d.Detail, d.RefOptions, d.KerOptions,
+					tr.locked, g.E.G.Players[0].Life, g.E.G.Players[1].Life, kcclHand(g, 0), kcclHand(g, 1))
 			}
 		}
 		if strings.HasPrefix(res.Stall, KernelStallPrefix) {
@@ -238,4 +239,15 @@ func TestCantChangeLifeMutation(t *testing.T) {
 	if st.divs == 0 {
 		t.Errorf("DebugCantChangeLifeNoLossBan: no divergence in %d games", st.games)
 	}
+}
+
+// kcclHand names p's hand, for a divergence report.
+func kcclHand(g *GorgeSide, p state.PlayerID) []string {
+	var out []string
+	for _, id := range g.E.G.Zone(state.ZHand, p) {
+		if o := g.E.G.Obj(id); o != nil && o.Face() != nil {
+			out = append(out, o.Face().Name)
+		}
+	}
+	return out
 }

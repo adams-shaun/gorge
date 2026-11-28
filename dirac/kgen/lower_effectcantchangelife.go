@@ -21,6 +21,11 @@ import (
 // player while it lasts: beside the same Effect's grant of protection from
 // everything to the player for the same Duration$ (Teferi's Protection),
 // which prevents all of it (CR 702.16). Flare of Fortitude keeps the refusal.
+//
+// gorge's cast offer also lets the bound player pay life (a Phyrexian pip)
+// where pay.Eval.LifePaymentForbidden says no: measured over the
+// cantchangelife pool, gorge offered Gut Shot with only life to pay in 12 of
+// 64 games and withheld it in another. Until that is fixed the shape refuses.
 func (lc *lowerCtx) effectCantChangeLifeStatic(s cards.Static) (lStatic, error) {
 	keys := map[string]bool{"Mode": true, "ValidPlayer": true, "Description": true, "Secondary": true}
 	for k := range s.Params {
@@ -34,8 +39,17 @@ func (lc *lowerCtx) effectCantChangeLifeStatic(s cards.Static) (lStatic, error) 
 	if !lc.cantChangeLifeShielded() {
 		return lStatic{}, refuse("Effect static CantChangeLife without protection from everything for its duration: damage to the player is still dealt (CR 120.3a), and gorge lifeChangeForbidden swallows the Damage event whole (no lifelink, no damage trigger)")
 	}
+	if !DebugAdmitCantChangeLife {
+		return lStatic{}, refuse("Effect static CantChangeLife: gorge offers the bound player a cast paid with life (Gut Shot's Phyrexian pip with no mana, CR 119.8 forbids the payment), and withholds it only in some games, so the kernel's pay ban cannot follow it")
+	}
 	return lStatic{Kind: "CantChangeLife", Flags: []string{"BanYou"}}, nil
 }
+
+// DebugAdmitCantChangeLife lowers the Teferi's Protection shape despite
+// gorge's life-paid cast offer under the lock (the refusal above): the
+// kernel's CantChangeLife is complete, and the switch is the one place a
+// gorge fix turns it on (TestCantChangeLifeShapes reads both sides).
+var DebugAdmitCantChangeLife bool
 
 // cantChangeLifeShielded reports that the face's Effect delivering a
 // CantChangeLife static also gives its controller protection from everything
