@@ -90,7 +90,7 @@ rules/payment_plan_search.go:targetedCastSpendReaderOut#0	n/a	skips	any-match: s
 rules/potential_cast_supply.go:triggeredTapManaPossible#0	n/a	includes-ok	any-match boolean over every player's battlefield and command zone: order-free; a left player's zones are empty after CR 800.4a
 rules/potential_script.go:scriptTwin#0	n/a	includes-ok	any-match attachment test; zones empty after CR 800.4a
 rules/prio_memo.go:Engine.prioMemoUsable#0	n/a	includes-ok	any-match memo guard; a conservative false for a left player's restricted mana costs only a re-walk
-rules/prio_memo.go:Engine.prioPoolsIdle#0	n/a	includes-ok	all-pools-empty memo guard; conservative, a left player's pool only disables the memo
+rules/prio_memo.go:Engine.prioPoolsIdle#0	n/a	skips	all-pools-empty memo guard over the seats in the game; a left player's pool is never emptied (CR 800.4a) and no walk reads it
 rules/prio_memo.go:Engine.prioBoardFlags#0	n/a	includes-ok	board flag fold; zones empty after CR 800.4a
 rules/prio_memo.go:Engine.prioStepSensitive#0	n/a	includes-ok	any-match memo guard; zones empty after CR 800.4a
 rules/quiet_boardscan.go:Engine.quietBoardStaticScan#0	n/a	skips	quiet-proof any-hit scan; body skips .Lost
