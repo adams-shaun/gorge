@@ -141,7 +141,7 @@ func (s *State) InitNStart(tbl *Table, decks [MaxSeats][]CardID, n uint8, seed u
 	}
 	s.initSideboards(&cfg)
 	if s.g.on {
-		if why := s.initStallDecks(s.k()); why != StallNone {
+		if why := s.initStallDecks(s.k()); why != StallNone && !PlayPastInitStall {
 			s.stall(why) // loud; a built matchup refuses first (stallclass.go)
 		}
 	}
