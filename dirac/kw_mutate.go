@@ -199,19 +199,15 @@ func (s *State) mergeFold(k *prep, surv, src Obj, top bool, amount uint8) bool {
 		// timestamped at the merge (CR 613.2, 613.7), so it supersedes every
 		// copy effect applied to the pile before it -- a token copy's own
 		// basis (cloneTokenBasis), an as-enters clone's override, and a live
-		// permanent or until-end-of-turn layer. The pile takes the mutating
-		// card's values and the demoted top's held copy records (its locked
-		// token basis and copy exceptions/grants) leave with that component.
-		// Gorge's mutateTopCopiable drops CloneLayers the same way.
+		// permanent, until-end-of-turn or Aegis layer. The pile takes the
+		// mutating card's values and the demoted top's held copy records (its
+		// locked token basis and copy exceptions/grants) leave with that
+		// component. Gorge's mutateTopCopiable drops CloneLayers the same way.
 		oldKw := s.copyExcKw(k, sl)
 		s.subscribe(sl, &k.cards[s.cardAt(sl)], false)
 		p.ovr.flags &^= ovCopy
 		p.ovr.copyOf = 0
-		s.dropFx(func(i int) bool {
-			r := &s.g.fx[i]
-			return r.sl == sl && (r.kind == fxCopyMint || r.kind == fxCopyHeld || r.kind == fxCopyExc)
-		})
-		s.dropCopyGrants(sl)
+		s.dropSupersededCopies(sl)
 		p.ovr.kw = p.ovr.kw&^oldKw | s.copyExcKw(k, sl)
 		sob.card, p.card = got, got
 		s.subscribe(sl, &k.cards[got], true)
@@ -257,6 +253,37 @@ func (s *State) mergeFold(k *prep, surv, src Obj, top bool, amount uint8) bool {
 	}
 	s.pileSubscribe(k, s.objs[surv].slot, r, true) // the top's resubscribe above cleared what an under card shares (kw_mutateunion.go)
 	return true
+}
+
+// dropSupersededCopies drops every copy layer a top merge onto the pile at
+// sl supersedes (CR 730.2a, 613.7), so no later re-base (cloneCleanup,
+// aegisRefresh) brings one back: the held copy records, the permanent and
+// until-end-of-turn markers, the Aegis floor, and each live Aegis copy on the
+// pile. Gorge's mutateTopCopiable sets CloneLayers nil, which holds the
+// Aegis copy's LCopy marker too; the marker expiring later re-bases onto
+// nothing, so the pile keeps the mutating card.
+func (s *State) dropSupersededCopies(sl Slot) {
+	s.dropFx(func(i int) bool {
+		r := &s.g.fx[i]
+		if r.sl != sl {
+			return false
+		}
+		switch r.kind {
+		case fxCopyMint, fxCopyHeld, fxCopyExc, fxCopyPerm, fxCopyEOT, fxAegisBase:
+			return true
+		}
+		return false
+	})
+	s.dropCopyGrants(sl)
+	for i := 0; i < int(s.g.nlinks) && s.g.linkAeg != 0; i++ {
+		if s.g.linkAeg>>uint(i)&1 == 0 {
+			continue
+		}
+		lk := &s.g.links[i]
+		if ob := &s.objs[lk.src]; ob.zone == kop.ZoneBattlefield && ob.ver == lk.sver && s.perms[ob.slot].attached == sl {
+			s.g.linkAeg &^= 1 << uint(i)
+		}
+	}
 }
 
 // retargetMergeCmd moves each seat's commander designation with its card

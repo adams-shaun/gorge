@@ -116,4 +116,50 @@ func TestMutateTopCopiable(t *testing.T) {
 		}
 		wantMutator(t, sc, host)
 	})
+
+	// A later copy over the pile ends at cleanup: the re-base must find no
+	// layer from before the merge (gorge's mutateTopCopiable dropped them
+	// all with CloneLayers), so the pile shows the mutating card again.
+	laterCopyEnds := func(t *testing.T, sc *scen, host Obj) {
+		t.Helper()
+		sl := sc.slot(host)
+		addCopyEOT(sc, sl, wurm, NoObj, 0, sc.s.tick())
+		setCopy(sc, sl, wurm)
+		if l := sc.s.copyTop(sl, NoSlot); l.kind != copyEOT || sc.s.cardAt(sl) != wurm {
+			t.Fatalf("precondition: pile layer kind %d card %d, want the later Wurm until-end-of-turn copy", l.kind, sc.s.cardAt(sl))
+		}
+		sc.s.cloneCleanup(sc.k)
+		if sc.s.copyRec(sl, fxCopyEOT) >= 0 {
+			t.Fatal("the ended until-end-of-turn layer is still recorded")
+		}
+		wantMutator(t, sc, host)
+	}
+
+	t.Run("later copy ends over a superseded permanent marker", func(t *testing.T) {
+		sc := newGame(t)
+		host := sc.perm(bird, 0)
+		sl := sc.slot(host)
+		addCopyPerm(sc, sl, wurmOnBattlefield(sc), 0, sc.s.tick())
+		setCopy(sc, sl, wurm)
+		castTop(t, sc, host)
+		wantMutator(t, sc, host)
+		laterCopyEnds(t, sc, host)
+	})
+
+	t.Run("later copy ends over a superseded Aegis copy", func(t *testing.T) {
+		sc := newGame(t)
+		host := sc.perm(bird, 0)
+		sl := sc.slot(host)
+		att := sc.s.perms[addAegisLayer(t, sc, sl, sprite, wurm, sc.s.tick())].obj
+		setCopy(sc, sl, wurm)
+		if l := sc.s.copyTop(sl, NoSlot); l.kind != copyAegis {
+			t.Fatalf("precondition: host layer kind %d, want a live Aegis copy", l.kind)
+		}
+		castTop(t, sc, host)
+		wantMutator(t, sc, host)
+		if ob := &sc.s.objs[att]; ob.zone != kop.ZoneBattlefield || sc.s.perms[ob.slot].attached != sl {
+			t.Fatal("precondition: the Aegis attachment no longer wears the pile")
+		}
+		laterCopyEnds(t, sc, host)
+	})
 }
