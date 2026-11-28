@@ -12,26 +12,25 @@ import "github.com/adams-shaun/gorge/dirac/kop"
 const availNoStore uint16 = 4096
 
 // unlessUnpriced: counter-cost mana ability a is a unit gorge's unless census
-// (rules unlessWindowUnits) lists none for: a storage battery's announced X,
-// or an any-colour production (Vivid Creek's "{T}, remove a charge counter:
-// add one mana of any color"), whose colour the census withholds because the
-// activation asks it (paid_mana_census.go admits a SubCounter fee only on a
-// fixed production, pay.ManaSubCounterOnlyCost). With a Viridescent Bog's {1}
-// funded by a Mountain, "sacrifice Child of Gaea unless you pay {G}{G}" offered
-// pay only here, the second {G} coming from the counter.
+// (rules unlessWindowUnits) lists none for: a storage battery's announced X.
+// An any-colour production (Vivid Creek's "{T}, remove a charge counter: add
+// one mana of any color") is priced: the census lists one alternative per
+// colour and the walk's answer asks the colour the cost still owes.
 func unlessUnpriced(a *kop.Ability) bool {
-	return kop.StoreManaAb(a) || ctrAnyColour(a)
+	return kop.StoreManaAb(a)
 }
 
 // canPayGenFor is canPayGen under skip's payment class: an unless cost (pfModes)
 // reads availFor with availNoStore.
 func (s *State) canPayGenFor(k *prep, p uint8, kind int, skip uint16, amt int, pips int16, f kop.FilterID) bool {
-	if kind != kop.PayMana || skip&pfModes == 0 {
+	if kind != kop.PayMana || skip&(pfModes|pfWard) == 0 {
 		return s.canPayGen(k, p, kind, amt, pips, f)
 	}
 	x := s.g.availX
-	s.g.availX |= availNoStore
-	ok := s.canPayGen(k, p, kind, amt, pips, f)
+	if skip&pfModes != 0 {
+		s.g.availX |= availNoStore
+	}
+	ok := s.canPayUnlessGen(k, p, kind, amt, pips, f)
 	s.g.availX = x
 	return ok
 }

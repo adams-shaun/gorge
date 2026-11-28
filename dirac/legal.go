@@ -27,9 +27,14 @@ func (s *State) castGateAffordable(k *prep, p uint8, c CardID, o Obj, cost *kop.
 	if k.gen != nil && k.gen.uses.has(useSacOtherPlan) && s.g.availX&(availGaps|availAny) == 0 {
 		// a cast's plan prices the planned other-sacrifice source (mana_othersac.go);
 		// the census copy keeps it out of the activated-ability offers
+		// The census units are an upper bound (a victim per step is the planner's
+		// to name, planSacGate): a cast only they pay is offered when its plan
+		// exists.
 		var withSac = *cav
 		s.addOtherSacCensusAvail(k, p, &withSac)
-		cav = &withSac
+		if cost == nil || cav.affords(cost, pipMaskOf(cost), 0) || !withSac.affords(cost, pipMaskOf(cost), 0) || s.otherSacCastPlans(k, p, o, cost) {
+			cav = &withSac
+		}
 	}
 	if s.phyCastGateAffords(k, p, cav, cost) {
 		return true
@@ -1457,7 +1462,7 @@ func (s *State) twobridLowers(k *prep, p uint8, c CardID, o Obj, anyColor bool) 
 	cost := s.featCost(k, p, c, o, k.cards[c].cost)
 	cost = s.mayRiderCost(cost, anyColor)
 	d := payDesc{class: pdSpell, card: c, og: s.restrOriginOfObj(o)}
-	if s.affordsUngrantedCast(k, p, &cost, d) {
+	if s.affordsUngrantedCast(k, p, o, &cost, d) {
 		return true, s.twobridSpentReader(k, p, o) // the planner prices it; FeatPlannedCast offers it
 	}
 	return true, k.gen != nil && (len(k.gen.grantPC) != 0 || s.scriptSourceLive(k, p) || k.gen.anyFilt && s.filtOnly(k, p)) && s.affordsFor(k, p, &cost)
@@ -1933,7 +1938,8 @@ func (s *State) stackCtrl(o Obj) uint8 {
 }
 
 // targetCands writes every legal choice for spec into out (players first,
-// then battlefield in slot order, then the stack top-down, then cards).
+// then battlefield in gorge's offer order, then the stack top-down, then
+// cards).
 func (s *State) targetCands(k *prep, t *kop.TargetSpec, p uint8, src Slot, self Obj, out *[MaxOptions]TCode) int {
 	n := 0
 	if t.Kind == kop.TgtAny || t.Kind == kop.TgtPlayer {
@@ -1948,16 +1954,7 @@ func (s *State) targetCands(k *prep, t *kop.TargetSpec, p uint8, src Slot, self 
 	}
 	switch t.Kind {
 	case kop.TgtObject, kop.TgtAny:
-		m := s.occ
-		for m.any() {
-			sl := m.first()
-			m = m.rest()
-			o := s.perms[sl].obj
-			if s.targetOK(k, t, p, src, self, TCode(o)) {
-				out[n] = TCode(o)
-				n++
-			}
-		}
+		n = s.permTgtCands(k, t, p, src, self, out, n) // tgt_permorder.go
 	case kop.TgtSpell, kop.TgtSpellTgting:
 		for i := int(s.sp) - 1; i >= 0; i-- {
 			e := &s.stack[i]
@@ -2707,9 +2704,10 @@ func (s *State) grantGapGain(k *prep, sl Slot, pc *pcard, d *payDesc, cen *potCe
 // availPotentialFor's fixpoint. An intrinsic view (manaIntrinsic, blgView) is
 // the granted basic land type's unit and marks no ability: the card's own
 // rider is the walk's admission below (potentialManaFor counts the printed
-// abilities beside the appended intrinsics, CR 305.6, 605.3b).
-func markCensusAbDone(pc *pcard, sl Slot, done *[MaxPerm]uint16) {
-	if pc.manaAb >= 0 && !pc.manaIntrinsic {
+// abilities beside the appended intrinsics, CR 305.6, 605.3b). A granted view
+// over a finite Combo source marks none either (finiteComboGrantView).
+func markCensusAbDone(k *prep, c CardID, pc *pcard, sl Slot, done *[MaxPerm]uint16) {
+	if pc.manaAb >= 0 && !pc.manaIntrinsic && !k.finiteComboGrantView(c, pc) {
 		done[sl] = 1 << pc.manaAb
 	}
 }
@@ -2802,7 +2800,7 @@ func (s *State) availPotentialFor(k *prep, p uint8, a *avail, d *payDesc, bounde
 			}
 			continue
 		}
-		markCensusAbDone(pc, sl, &done)
+		markCensusAbDone(k, s.cardAt(sl), pc, sl, &done)
 		// any view of a reflected Amount$ source: a granted ability adds to the
 		// object's abilities, so the printed reflected one stays activatable too
 		// (CR 113.10); a no-op for any other source
@@ -2965,6 +2963,18 @@ func (s *State) availPotentialFor(k *prep, p uint8, a *avail, d *payDesc, bounde
 				}
 				done[sl] |= 1 << j
 				progressed = true
+				if kop.SacReflManaAb(ab) {
+					// A sacrifice-reflected source makes one of the victim's
+					// own symbols: the bounded walk prices the union of its
+					// candidates once, as gorge's PotentialMana fold does
+					// (rules payment_plan_reflected.go addPotentialReflectedSacrifice).
+					// The first-ability tap branch above skips it (it has no
+					// {T} and no printed colour).
+					if m := s.sacReflUnion(k, p, sl, ab); m != 0 {
+						add(sl, m, 1)
+					}
+					continue
+				}
 				// the ability's own activation pain: when it reaches the
 				// life its production is no census unit, the fold keeps it
 				// (a pain-only source makes nothing there, a paid face
@@ -3190,14 +3200,21 @@ func (s *State) potentialTapExtraFixed(k *prep, sl Slot, pc *pcard, fold func(Sl
 // beside the native production, and an X-bound-target sweep's verdict
 // (xBoundPayable) reads the board the planner does. A grant without the
 // source's tap unit (no native {T} ability) or one that costs more than the
-// tap keeps the unit of its own. A source with no usable grant leaves open
-// and anyFree alone.
+// tap keeps the unit of its own. A source with no usable ability of its own
+// reads its first grant as its view, which the walk counted already, so the
+// grants past it are admitted here. A source with no further usable grant
+// leaves open and anyFree alone.
 func (s *State) potentialGrantedExtra(k *prep, sl Slot, d *payDesc, boundedAny bool, add, fold func(Slot, uint8, uint8), cen *potCensus, open *bool, anyFree *int) {
-	if k.gen == nil || len(k.gen.grantPC) == 0 || !s.grantMay(k, sl) || !s.ownManaUsable(k, sl) {
+	if k.gen == nil || len(k.gen.grantPC) == 0 || !s.grantMay(k, sl) {
 		return
 	}
 	var gi [maxGrants]int16
-	for i, ng := 0, s.potentialGrants(k, sl, &gi, d); i < ng; i++ {
+	ng := s.potentialGrants(k, sl, &gi, d)
+	i := 0
+	if ng > 0 && !s.ownManaUsable(k, sl) && int(gi[0]) == s.grantIdx(k, sl) {
+		i = 1 // one entry only: a second copy of the same grant is its own ability
+	}
+	for ; i < ng; i++ {
 		gv := s.grantView(k.gen, gi[i], sl)
 		mask := s.srcMaskAt(gv, sl)
 		if cen.on && gv.manaTap && cen.tap[sl].mask != 0 && !cen.gapTap.has(sl) {
@@ -3206,7 +3223,7 @@ func (s *State) potentialGrantedExtra(k *prep, sl Slot, d *payDesc, boundedAny b
 				// the pot's wildcard bookkeeping (potentialGrantedUnit's):
 				// bounded mode prices the grant once as wildcard units;
 				// an unbounded pool opens it and adds nothing
-				*open = !boundedAny
+				*open = *open || !boundedAny
 				if boundedAny {
 					*anyFree += int(gv.manaN)
 					fold(sl, mask, gv.manaN)

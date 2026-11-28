@@ -96,6 +96,9 @@ type avail struct {
 	// then held out of mask/cnt and affordsPlain enumerates how many of
 	// each group may make one
 	pain painAvail
+	// painIn: the pain-only sources whose tap addPainAvail counted here;
+	// painTight holds a wide tap (painKey.wide) only for one of them
+	painIn slotMask
 	// life: the payer's life, read only by a Phyrexian pip's two-life face
 	// (affordsTb; set when the table has one: prep.phyMana)
 	life int16
@@ -468,6 +471,7 @@ func (s *State) availForExcluding(k *prep, p uint8, a *avail, ex slotMask) {
 // when withDeferred is set (availForCapped).
 func (s *State) availForMode(k *prep, p uint8, a *avail, ex slotMask, withDeferred bool) {
 	a.total, a.n, a.nOne, a.nModal, a.pain.on = 0, 0, 0, 0, false
+	a.painIn = slotMask{}
 	a.nExcl, a.xMax = 0, 0 // the two-face lands of an earlier census on this avail (addAltExcl) are not this one's
 	a.capped = withDeferred
 	pl := &s.pl[p]
@@ -598,7 +602,7 @@ func (a *avail) affordsPlain(cost *kop.ManaCost, pipMask uint8, extra int) bool 
 		return a.exclAffords(0, cost, pipMask, extra, false)
 	}
 	if a.pain.on {
-		return a.painAffords(cost, pipMask, extra)
+		return a.painAffords(cost, pipMask, extra, false)
 	}
 	return a.hallPlain(cost, pipMask, extra)
 }
@@ -677,6 +681,14 @@ func (a *avail) affordsAnyColorPlain(cost *kop.ManaCost, extra int) bool {
 	if a.nExcl != 0 {
 		return a.exclAffords(0, cost, 0, extra, true)
 	}
+	if a.pain.on && a.pain.held != 0 {
+		return a.painAffords(cost, 0, extra, true) // a held wide tap stands only in the guard's splits
+	}
+	return a.anyColorUnits(cost, extra)
+}
+
+// anyColorUnits is affordsAnyColorPlain over a's units alone.
+func (a *avail) anyColorUnits(cost *kop.ManaCost, extra int) bool {
 	tot := int(cost.Generic) + extra
 	for _, n := range cost.Pips {
 		tot += int(n)
@@ -806,8 +818,8 @@ func (a *avail) censusTotal() int {
 	t := a.total
 	if a.pain.on {
 		for g := uint8(0); g < a.pain.n; g++ {
-			if a.pain.only>>g&1 != 0 {
-				t += int(a.pain.cnt[g])
+			if key := &a.pain.key[g]; key.only && !key.wide() {
+				t += int(a.pain.cnt[g]) // a wide tap never left a.total (holdPainTaps)
 			}
 		}
 	}
@@ -989,6 +1001,12 @@ type planner struct {
 	bestTy  [maxUnits]uint8 // the type each of bestSeq's units takes (seqTypes: a painland's alternative)
 	bestN   int
 	maxN    int
+	// gate: the board the planned other-sacrifice steps are funded on
+	// (planSacGate, mana_othersac.go): consider ranks only count vectors whose
+	// steps each name a victim, as gorge's search does (pay.planVictimGate)
+	gate  *State
+	gateK *prep
+	gateP uint8
 	// first: tap only the plan's first unit (gorge's resolution payment
 	// re-plans after every activation: respay.go resPayFund)
 	first  bool
@@ -2133,6 +2151,7 @@ func (s *State) plan(k *prep, p uint8, pk *planner, exclude Obj) {
 		if pk.maxN == 0 {
 			pk.maxN = 1
 		}
+		pk.gate, pk.gateK, pk.gateP = s, k, p
 		pk.dfs(0, 0, 0)
 		if pk.found {
 			break
@@ -2144,7 +2163,6 @@ func (s *State) plan(k *prep, p uint8, pk *planner, exclude Obj) {
 		}
 		skipPick = false
 	}
-	s.planDropUnfundable(k, p, pk) // an unfundable other-sacrifice plan is no plan (mana_othersac.go)
 	if !pk.found {
 		if pk.dry || pk.try {
 			return
@@ -2155,7 +2173,7 @@ func (s *State) plan(k *prep, p uint8, pk *planner, exclude Obj) {
 		return
 	}
 	if k.gen != nil {
-		s.limitPlan(k, pk)
+		s.limitPlanFunded(k, p, pk)
 	}
 	// key 8 (consider): among the tied count vectors, the lexicographically
 	// least creation-rank sequence in unit order.
@@ -2193,7 +2211,7 @@ func (s *State) plan(k *prep, p uint8, pk *planner, exclude Obj) {
 		}
 	}
 	pk.runOrder(bn, &run)
-	res := s.planSacReserved(k, pk, bn) // the other-sacrifice victim exclusions (mana_othersac.go)
+	res := s.planSacReserved(k, pk, &pk.bestSeq, bn) // the other-sacrifice victim exclusions (mana_othersac.go)
 	var feeMade [kop.NumManaKinds]int
 	for r := 0; r < bn; r++ {
 		i := int(run[r])
@@ -2851,6 +2869,9 @@ func (pk *planner) valid() bool {
 // 1..7; key 1, irreversible cost, is 10 per sacrificed source, 20 for a
 // creature, 0 for tap-only sources).
 func (pk *planner) consider() {
+	if pk.gate != nil && !pk.gate.planSacGate(pk.gateK, pk.gateP, pk) {
+		return // a set whose other-sacrifice steps name no distinct victims is no plan (mana_othersac.go)
+	}
 	var key [7]int
 	size, prod, flex, pain := 0, 0, 0, 0
 	var used [5]int
