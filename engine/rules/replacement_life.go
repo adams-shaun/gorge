@@ -65,14 +65,15 @@ func (e *Engine) applyLifeReplacements(ev events.Event) (events.Event, bool) {
 	// consulted beside the gain gate above and covers every life event this
 	// pass carries: a positive LifeChange (a GainLife effect, SetLife's
 	// positive delta, lifelink, a life-exchange receipt), a negative one (a
-	// LoseLife effect, SetLife's negative delta, a life COST), and damage
-	// dealt to a player (applyReplacements routes a seat Damage through here
-	// too, because lifeLoss classifies it as that much life lost). Both
-	// directions are swallowed whole -- no LifeChange, no Damage -- exactly
-	// the prevention shape a CantGainLife lock takes for a gain, so no
-	// damage/life-loss/life-gain trigger fires from a change that never
-	// happened and LifeLostThisTurn does not move.
-	if e.lifeChangeForbidden(ev) {
+	// LoseLife effect, SetLife's negative delta, a life COST). Both LifeChange
+	// directions are swallowed whole -- exactly the prevention shape a
+	// CantGainLife lock takes for a gain, so no life-loss/life-gain trigger
+	// fires from a change that never happened. Damage dealt to the player
+	// (applyReplacements routes a seat Damage through here too) is still
+	// dealt (CR 120.3a): only its life loss is refused (CR 119.8), so the
+	// Damage stays with its recorded loss set to 0 and lifelink, damage
+	// triggers and commander damage still see it, like CantLoseLife below.
+	if ev.Kind != events.Damage && e.lifeChangeForbidden(ev) {
 		e.consumeExchangeLifeSide(ev)
 		return e.emit(events.Event{Kind: events.Note, Player: ev.Player, Text: "prevented: life total can't change"}), true
 	}
@@ -84,7 +85,7 @@ func (e *Engine) applyLifeReplacements(ev events.Event) (events.Event, bool) {
 		return e.emit(events.Event{Kind: events.Note, Player: ev.Player, Text: "prevented: can't lose life"}), true
 	}
 	if ev.Kind == events.Damage {
-		if q, loss, ok := lifeLoss(ev); ok && loss > 0 && e.playerLifeLossForbidden(q) {
+		if q, loss, ok := lifeLoss(ev); ok && loss > 0 && (e.playerLifeLossForbidden(q) || e.playerLifeChangeForbidden(q)) {
 			events.SetDamageLifeLoss(&ev, 0)
 		}
 	}
