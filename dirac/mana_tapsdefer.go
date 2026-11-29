@@ -551,7 +551,33 @@ func tapsDeferYield(pc *pcard, mask uint8) bool {
 	if pc.manaN == 1 && !pc.manaDyn {
 		return true
 	}
-	return !DebugNoTapsDeferYield && pc.manaN >= 1 && pc.manaN == srcYield(pc) && !pc.manaMulti && bits.OnesCount8(mask) == 1
+	return !DebugNoTapsDeferYield && tapsDeferYieldShape(pc, mask)
+}
+
+// tapsDeferYieldShape is tapsDeferYield's several-mana shape test without the
+// DebugNoTapsDeferYield gate: several mana of ONE fixed colour (a literal
+// Amount$ above one, Llanowar Tribe's {G}{G}{G}, or a dynamic one the view
+// evaluates now, Priest of Titania's {G} per Elf). The mutation proof drops
+// exactly these shapes from the script route, so a consumer that reads the
+// planner census must count them again (tapsDeferGapShape, ungrAvail).
+func tapsDeferYieldShape(pc *pcard, mask uint8) bool {
+	return pc.manaN >= 1 && pc.manaN == srcYield(pc) && !pc.manaMulti && bits.OnesCount8(mask) == 1
+}
+
+// tapsDeferGapShape reports whether sl's own tap production is one the
+// several-mana Taps-deferred gap models: a Taps-deferred source whose shape is
+// tapsDeferYield's several-mana branch (scriptTapsDefer's guards). The
+// DebugNoTapsDeferYield mutation proof drops these shapes from the script
+// route; a consumer that never lists a planner-deferred source (ungrAvail,
+// featview.go) must count one again, or the newer cast mirror withholds the
+// same offer and masks the proof.
+func (s *State) tapsDeferGapShape(k *prep, sl Slot) bool {
+	pc := s.blgGapPC(k, sl)
+	if pc.manaAb < 0 || !pc.manaTap || !tapsDeferColour(kop.ColorMask(s.srcMaskAt(pc, sl))) ||
+		pc.manaFixedChosen || pc.manaOne || pc.manaN == 1 && !pc.manaDyn {
+		return false
+	}
+	return tapsDeferYieldShape(pc, s.srcMaskAt(pc, sl))
 }
 
 // landSetGap: sl lost its own abilities to land-type setters alone
