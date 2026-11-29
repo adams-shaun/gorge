@@ -589,37 +589,17 @@ func (s *State) faceReachSet(k *prep, p uint8, r *kop.ManaCost, extra int, t ava
 				continue
 			}
 		}
-		fee := s.filtFee(k, sl)
-		feeCol := s.feeColour(k, sl)
-		var held [kop.NumManaKinds]uint8
-		if s.rbAny(p) {
-			s.rbUnits(p, s.restrPoolAdmits(k, p)&^s.filtFeeRestrM(k, p, sl), &held) // restricted mana the payment may spend but the filter's own activation may not (CR 106.6)
-		}
-		held = dropHeld(&t, held)
-		nh := 0
-		for _, n := range held {
-			nh += int(n)
-		}
-		if t.total < fee {
-			return false
-		}
-		if fee == 0 || feeCol == 0 && (t.pain.on || nh != 0 || t.nOne != 0) {
-			// the total-only reading: the painful and held-out units are out
-			// of the groups, so the groups cannot price the fee; a one-colour
-			// source's units sit in a ColAny group its entry in t.one counts
-			// whole, so a unit taken from the group alone would leave the two
-			// out of step. A coloured fee (feeCol) stays out of it: the total
-			// alone holds no colour, and only a unit of the fee's colours
-			// pays it.
-			t.total -= fee
-			if nh != 0 && t.total == 0 {
-				// the fee took every unit that could pay it: none stays for the face
-				t.cnt = [16]uint16{}
-				t.nOne = 0
+		// A paid filter set is one permanent with one tap and several paid
+		// abilities (Koskun Keep's {1},{T}: Add {R} and {2},{T}: Add {B} or
+		// {G}): every ability is a way that tap can make its mana, and
+		// gorge's answer asks which one (filtSetGap). Try each, ordinal 0
+		// first.
+		for ab, nc := int8(0), s.filtCount(k, sl); ab < int8(nc); ab++ {
+			if s.faceReachAbility(k, p, r, extra, t, filt, i, n, set, sl, ab) {
+				return true
 			}
-			return s.faceReachProduce(k, p, r, extra, t, held, sl, filt, i+1, n, set)
 		}
-		return s.faceFeeSpend(k, p, r, extra, t, fee, 0, held, sl, filt, i+1, n, set, feeCol)
+		return false // every ability of the set's first filter is unpayable: the set cannot be activated
 	}
 	if t.affords(r, pipMaskOf(r), extra) {
 		return true
@@ -640,6 +620,44 @@ func (s *State) faceReachSet(k *prep, p uint8, r *kop.ManaCost, extra int, t ava
 	return false
 }
 
+// faceReachAbility is faceReachSet's activation of the paid ability at
+// ordinal ab (0 is the filter's first): its fee comes first out of what the
+// window has made so far, then its production joins t and the walk goes on
+// to the set's next filter (faceReachProduce).
+func (s *State) faceReachAbility(k *prep, p uint8, r *kop.ManaCost, extra int, t avail, filt *[maxFaceFilters]Slot, i, n int, set uint32, sl Slot, ab int8) bool {
+	fee := s.filtFeeAt(k, sl, ab)
+	feeCol := s.feeColourAt(k, sl, ab)
+	var held [kop.NumManaKinds]uint8
+	if s.rbAny(p) {
+		s.rbUnits(p, s.restrPoolAdmits(k, p)&^s.filtFeeRestrM(k, p, sl), &held) // restricted mana the payment may spend but the filter's own activation may not (CR 106.6)
+	}
+	held = dropHeld(&t, held)
+	nh := 0
+	for _, h := range held {
+		nh += int(h)
+	}
+	if t.total < fee {
+		return false
+	}
+	if fee == 0 || feeCol == 0 && (t.pain.on || nh != 0 || t.nOne != 0) {
+		// the total-only reading: the painful and held-out units are out
+		// of the groups, so the groups cannot price the fee; a one-colour
+		// source's units sit in a ColAny group its entry in t.one counts
+		// whole, so a unit taken from the group alone would leave the two
+		// out of step. A coloured fee (feeCol) stays out of it: the total
+		// alone holds no colour, and only a unit of the fee's colours
+		// pays it.
+		t.total -= fee
+		if nh != 0 && t.total == 0 {
+			// the fee took every unit that could pay it: none stays for the face
+			t.cnt = [16]uint16{}
+			t.nOne = 0
+		}
+		return s.faceReachProduce(k, p, r, extra, t, held, sl, ab, filt, i+1, n, set)
+	}
+	return s.faceFeeSpend(k, p, r, extra, t, fee, 0, held, sl, ab, filt, i+1, n, set, feeCol)
+}
+
 // feeColour is the colour mask of the filter at sl's coloured fee unit, 0 when
 // any mana pays its fee: a pip fee's colour (mana_filterpip.go), a hybrid
 // fee's two colours (mana_filterhybrid.go), and the pip inside a repeatable
@@ -657,6 +675,26 @@ func (s *State) feeColour(k *prep, sl Slot) uint8 {
 	return 0
 }
 
+// feeColourAt is feeColour for the card's filter ability at ordinal ab: a paid
+// filter set's later ability has a generic fee (setFilterMana), so no coloured
+// unit, while a first filter's pip or hybrid fee is read as feeColour reads it.
+func (s *State) feeColourAt(k *prep, sl Slot, ab int8) uint8 {
+	if ab == 0 {
+		return s.feeColour(k, sl)
+	}
+	a := s.filtAbAt(k, sl, ab)
+	if k.gen.anyFiltPip {
+		if c, ok := pipFilt(a); ok {
+			return 1 << c
+		}
+	}
+	if kop.HybridFilterManaAb(a) {
+		first, second := hybColours(a.Cost.Mana, 0)
+		return 1<<uint(first) | 1<<uint(second)
+	}
+	return 0
+}
+
 // faceFeeSpend takes owed units of the filter's fee out of t's groups, from
 // group index from on, each way of spending it tried, then goes on with the
 // set's remaining filters over what is left (faceReachProduce). A coloured
@@ -667,9 +705,9 @@ func (s *State) feeColour(k *prep, sl Slot) uint8 {
 // out of the groups under the budget. A wide fee with no group holding a unit
 // reads off the total alone, as on a board with painful units held out of the
 // groups.
-func (s *State) faceFeeSpend(k *prep, p uint8, r *kop.ManaCost, extra int, t avail, owed, from int, held [kop.NumManaKinds]uint8, sl Slot, filt *[maxFaceFilters]Slot, i, n int, set uint32, feeCol uint8) bool {
+func (s *State) faceFeeSpend(k *prep, p uint8, r *kop.ManaCost, extra int, t avail, owed, from int, held [kop.NumManaKinds]uint8, sl Slot, ab int8, filt *[maxFaceFilters]Slot, i, n int, set uint32, feeCol uint8) bool {
 	if owed == 0 {
-		return s.faceReachProduce(k, p, r, extra, t, held, sl, filt, i, n, set)
+		return s.faceReachProduce(k, p, r, extra, t, held, sl, ab, filt, i, n, set)
 	}
 	if feeCol != 0 {
 		// the coloured unit first: only a group of the fee's colours holds
@@ -681,7 +719,7 @@ func (s *State) faceFeeSpend(k *prep, p uint8, r *kop.ManaCost, extra int, t ava
 			}
 			u := t
 			u.removeWide(u.mask[g], 1)
-			if s.faceFeeSpend(k, p, r, extra, u, owed-1, 0, held, sl, filt, i, n, set, 0) {
+			if s.faceFeeSpend(k, p, r, extra, u, owed-1, 0, held, sl, ab, filt, i, n, set, 0) {
 				return true
 			}
 		}
@@ -689,7 +727,7 @@ func (s *State) faceFeeSpend(k *prep, p uint8, r *kop.ManaCost, extra int, t ava
 			return false // no unit of the fee's colours exists: the fee is unpayable
 		}
 		t.total -= owed
-		return s.faceReachProduce(k, p, r, extra, t, held, sl, filt, i, n, set)
+		return s.faceReachProduce(k, p, r, extra, t, held, sl, ab, filt, i, n, set)
 	}
 	found := false
 	for g := from; g < t.n; g++ {
@@ -699,7 +737,7 @@ func (s *State) faceFeeSpend(k *prep, p uint8, r *kop.ManaCost, extra int, t ava
 		found = true
 		u := t
 		u.removeWide(u.mask[g], 1)
-		if s.faceFeeSpend(k, p, r, extra, u, owed-1, g, held, sl, filt, i, n, set, feeCol) {
+		if s.faceFeeSpend(k, p, r, extra, u, owed-1, g, held, sl, ab, filt, i, n, set, feeCol) {
 			return true
 		}
 	}
@@ -710,7 +748,7 @@ func (s *State) faceFeeSpend(k *prep, p uint8, r *kop.ManaCost, extra int, t ava
 		return false
 	}
 	t.total -= owed
-	return s.faceReachProduce(k, p, r, extra, t, held, sl, filt, i, n, set)
+	return s.faceReachProduce(k, p, r, extra, t, held, sl, ab, filt, i, n, set)
 }
 
 // faceFeePainCol reports whether a painful group of the fee's colours can fund
@@ -734,13 +772,13 @@ func (s *State) faceFeePainCol(t avail, feeCol uint8) bool {
 // faceReachProduce re-adds the held-out restricted mana (it may pay the face,
 // only not this filter's own fee, CR 106.6), joins the filter's production and
 // goes on with the set's remaining filters.
-func (s *State) faceReachProduce(k *prep, p uint8, r *kop.ManaCost, extra int, t avail, held [kop.NumManaKinds]uint8, sl Slot, filt *[maxFaceFilters]Slot, i, n int, set uint32) bool {
+func (s *State) faceReachProduce(k *prep, p uint8, r *kop.ManaCost, extra int, t avail, held [kop.NumManaKinds]uint8, sl Slot, ab int8, filt *[maxFaceFilters]Slot, i, n int, set uint32) bool {
 	for c, n := range held {
 		if n != 0 {
 			t.addUnits(1<<c, n)
 		}
 	}
-	addFiltUnits(&t, s.filtAb(k, sl), uint8(s.filtUnits(k, sl)))
+	addFiltUnits(&t, s.filtAbAt(k, sl, ab), uint8(s.filtUnitsAt(k, sl, ab)))
 	return s.faceReachSet(k, p, r, extra, t, filt, i, n, set)
 }
 
