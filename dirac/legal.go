@@ -3006,6 +3006,7 @@ func (s *State) availPotentialFor(k *prep, p uint8, a *avail, d *payDesc, bounde
 				}
 				open = s.sacAnyRepeatUnitsFor(d, k, p, sl, ab, abDrop, &cen, fold) || open
 				s.tapXRepeatUnits(k, p, sl, ab, fold)
+				s.ctrRemoveRepeatUnits(sl, ab, abDrop, &cen, fold) // mana_ctrrepeat.go
 			}
 		}
 	}
