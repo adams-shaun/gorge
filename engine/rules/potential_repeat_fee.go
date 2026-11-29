@@ -132,7 +132,7 @@ func addPotentialTapRepeat(pp potentialPricer, pe pay.Engine, out *state.Mana, p
 // no {T}, so the payer activates it again while the source still holds N
 // counters of the kind (CR 605.3a, 601.2g), where the fixpoint admits it once:
 // Iceberg holding two ice counters funds {C}{C}. The kernel prices the same
-// repeats (dirac ctr_removerepeat.go ctrRemoveRepeatUnits). A limited,
+// repeats (dirac mana_ctrrepeat.go ctrRemoveRepeatUnits). A limited,
 // restricted or open production folds nothing more, as addPotentialTapRepeat.
 func addPotentialCounterRepeat(pp potentialPricer, pe pay.Engine, out *state.Mana, p state.PlayerID, id state.ObjID, ma *cards.SA) {
 	cost := pp.manaAbilityCC(p, id, ma).Cost

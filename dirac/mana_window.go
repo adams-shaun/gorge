@@ -2559,7 +2559,7 @@ func (s *State) scriptDFS(k *prep, a Action, p uint8, order []Slot, ctr, restr, 
 	// visit runs the pass that lets the queued triggers resolve only after
 	// every deeper activation failed, mana_scriptpost.go)
 	post := false
-	var cutAll [MaxPerm]bool // gap j: every answer tried so far queued another player's ask
+	var cutAll [potentialScriptNodes]bool // gap j: every answer tried so far queued another player's ask (order is up to potentialScriptNodes long: ctrRepeatChain)
 	for {
 		replay, cut := true, false
 		if depth > 0 {
