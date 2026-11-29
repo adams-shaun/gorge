@@ -150,7 +150,14 @@ func (e *Engine) potentialPrefixScript(p state.PlayerID, o decision.Option, gaps
 		}
 		sr.actDesc, sr.actDescOK = desc, descOK
 		sr.instance, sr.instanced = o.Cost, o.Kind == "cast"
-		sr.passes = true
+		// A turn-up is a special action open at any priority (CR 116.2b,
+		// 702.37e): it never waits for the stack, and the triggers a gap's tap
+		// queues (Manabarbs' damage) float no mana when they resolve, so the
+		// pass that lets them resolve walks lines that only cost the payer
+		// life, and spent the whole node budget on them before the dual
+		// land's second colour. dirac's mirror (deferGapWalk) passes only for
+		// a play that needs an empty stack (playNeedsEmptyStack).
+		sr.passes = o.Kind != optTurnFaceUp
 		sr.phased = phased
 		return sr
 	}
