@@ -94,6 +94,13 @@ func tapeBoardCompetes(e *Engine, sc replWalkScope) bool {
 	if tapeSelfExileMayAsk(e) {
 		return true
 	}
+	if sc.offZoneInert {
+		// A self-move scope moves sc.mover alone, so only its own exiled
+		// cards can come back: a command-zone Effect exiling itself (Blinding
+		// Beam's untap-step end) makes no holder leave the battlefield.
+		h := e.G.Obj(sc.mover)
+		return h != nil && h.Zone == state.ZBattlefield && holderExileReturnMayAsk(e, h)
+	}
 	return tapeExileReturnMayAsk(e)
 }
 
@@ -120,16 +127,21 @@ func tapeExileReturnMayAsk(e *Engine) bool {
 	}
 	for p := range e.G.Players {
 		for _, hid := range e.G.Zone(state.ZBattlefield, state.PlayerID(p)) {
-			h := e.G.Obj(hid)
-			if h == nil {
-				continue
+			if h := e.G.Obj(hid); h != nil && holderExileReturnMayAsk(e, h) {
+				return true
 			}
-			for _, en := range h.ExileReturn {
-				if o := e.G.Obj(en.Obj); en.From == state.ZBattlefield && o != nil && o.Zone == state.ZExile &&
-					tapeEntryMayAsk(e, en.Obj) {
-					return true
-				}
-			}
+		}
+	}
+	return false
+}
+
+// holderExileReturnMayAsk reports whether one holder's battlefield-origin
+// exile return names a card still in exile that may ask as it enters.
+func holderExileReturnMayAsk(e *Engine, h *state.Object) bool {
+	for _, en := range h.ExileReturn {
+		if o := e.G.Obj(en.Obj); en.From == state.ZBattlefield && o != nil && o.Zone == state.ZExile &&
+			tapeEntryMayAsk(e, en.Obj) {
+			return true
 		}
 	}
 	return false
