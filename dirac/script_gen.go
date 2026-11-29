@@ -925,8 +925,10 @@ func (s *State) scriptDeadEnd(k *prep, a Action, p uint8, restr slotMask) (bool,
 	var order [MaxPerm]Slot
 	ctr := t.scriptCtr(k, p) // a counter-cost gap (Ramos) among them, as scriptPrefix plays it
 	n := t.battlefieldOrder(p, t.scriptGaps(k, p).or(restr).or(ctr), order[:], 0)
-	var path [MaxPerm]uint8
-	_, found, dead := t.ctrScript(k, a, p, order[:n], ctr, restr, path[:], noGrant)
+	var chain [potentialScriptNodes]Slot
+	cn := t.ctrRepeatChain(k, order[:n], ctr, chain[:]) // a repeatable counter gap once per activation (mana_ctrrepeat.go)
+	var path [potentialScriptNodes]uint8
+	_, found, dead := t.ctrScript(k, a, p, chain[:cn], ctr, restr, path[:], noGrant)
 	stall := t.g.stalled // the failed search declared on this fork; read before the deferred unfork
 	return !found || dead, stall
 }
@@ -1197,12 +1199,14 @@ func (s *State) scriptPrefix(k *prep, a Action, p uint8) {
 	if hasOption(&d, a) {
 		return
 	}
-	var path [MaxPerm]uint8
-	m, found, _ := s.ctrScript(k, a, p, order[:n], ctr, restr, path[:], false)
+	var chain [potentialScriptNodes]Slot
+	cn := s.ctrRepeatChain(k, order[:n], ctr, chain[:]) // a repeatable counter gap once per activation (mana_ctrrepeat.go)
+	var path [potentialScriptNodes]uint8
+	m, found, _ := s.ctrScript(k, a, p, chain[:cn], ctr, restr, path[:], false)
 	if found { // the script gorge's search found: its taps, played
 		var held [kop.NumManaKinds]uint8
 		for j := 0; j < m; j++ {
-			s.ctrChainTap(k, p, a, order[j], ctr, restr, int(path[j]), &held)
+			s.ctrChainTap(k, p, a, chain[j], ctr, restr, int(path[j]), &held)
 		}
 		return
 	}

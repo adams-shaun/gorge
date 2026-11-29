@@ -2559,7 +2559,7 @@ func (s *State) scriptDFS(k *prep, a Action, p uint8, order []Slot, ctr, restr, 
 	// visit runs the pass that lets the queued triggers resolve only after
 	// every deeper activation failed, mana_scriptpost.go)
 	post := false
-	var cutAll [MaxPerm]bool // gap j: every answer tried so far queued another player's ask
+	var cutAll [potentialScriptNodes]bool // gap j: every answer tried so far queued another player's ask (order is up to potentialScriptNodes long: ctrRepeatChain)
 	for {
 		replay, cut := true, false
 		if depth > 0 {
@@ -2761,7 +2761,6 @@ func (s *State) scriptDeadEndAny(k *prep, a Action, p uint8, restr, anyR, tapsDe
 	var order [MaxPerm]Slot
 	gaps := s.scriptGaps(k, p).or(restr).or(anyR).or(tapsDef).or(ctr).or(ca).or(s.lifeGapMask(k, p))
 	n := s.scriptGapOrder(k, a, p, gaps, order[:])
-	var path [MaxPerm]uint8
 	dead := true
 	if tapsDef.any() && !gaps.andNot(tapsDef).any() {
 		// only Taps-deferred gaps: the subsets search (mana_tapsdefer.go
@@ -2774,7 +2773,10 @@ func (s *State) scriptDeadEndAny(k *prep, a Action, p uint8, restr, anyR, tapsDe
 		s.setAnyColOwedRun(false) // the dry offer taps nothing: the second answer's flag ends with the search
 		return dead
 	}
-	if _, ok := s.scriptDFS(k, a, p, order[:n], ctr, restr, anyR, tapsDef, ca, path[:], &dead); !ok {
+	var chain [potentialScriptNodes]Slot
+	cn := s.ctrRepeatChain(k, order[:n], ctr, chain[:]) // a repeatable counter gap once per activation (mana_ctrrepeat.go)
+	var cpath [potentialScriptNodes]uint8
+	if _, ok := s.scriptDFS(k, a, p, chain[:cn], ctr, restr, anyR, tapsDef, ca, cpath[:], &dead); !ok {
 		return true
 	}
 	return dead
@@ -2793,7 +2795,6 @@ func (s *State) scriptPrefixAny(k *prep, a Action, p uint8, restr, anyR, tapsDef
 	var order [MaxPerm]Slot
 	gaps := s.scriptGaps(k, p).or(restr).or(anyR).or(tapsDef).or(ctr).or(ca).or(s.lifeGapMask(k, p))
 	n := s.scriptGapOrder(k, a, p, gaps, order[:])
-	var path [MaxPerm]uint8
 	var dead bool
 	if tapsDef.any() && !gaps.andNot(tapsDef).any() {
 		// only Taps-deferred gaps: gorge's visit explores the gaps' subsets,
@@ -2827,16 +2828,19 @@ func (s *State) scriptPrefixAny(k *prep, a Action, p uint8, restr, anyR, tapsDef
 		s.setAnyColOwedRun(false) // the replay of the search's second run is done
 		return
 	}
-	m, ok := s.scriptDFS(k, a, p, order[:n], ctr, restr, anyR, tapsDef, ca, path[:], &dead)
+	var chain [potentialScriptNodes]Slot
+	cn := s.ctrRepeatChain(k, order[:n], ctr, chain[:]) // a repeatable counter gap once per activation (mana_ctrrepeat.go)
+	var cpath [potentialScriptNodes]uint8
+	m, ok := s.scriptDFS(k, a, p, chain[:cn], ctr, restr, anyR, tapsDef, ca, cpath[:], &dead)
 	if !ok {
 		return
 	}
 	var spill [kop.NumManaKinds]uint8
 	for i := 0; i < m; i++ {
-		if path[i] == scriptSkip {
+		if cpath[i] == scriptSkip {
 			continue // the found script went on without this gap
 		}
-		s.scriptGapTap(k, p, a, order[i], ctr, restr, anyR, tapsDef, ca, s.dfsPathAnswer(k, a, order[i], tapsDef, path[i]), &spill)
+		s.scriptGapTap(k, p, a, chain[i], ctr, restr, anyR, tapsDef, ca, s.dfsPathAnswer(k, a, chain[i], tapsDef, cpath[i]), &spill)
 		if s.npend != 0 {
 			// gorge answers each gap's activation as its own decision, so the
 			// trigger queue is drained before the next tap: two lands under
