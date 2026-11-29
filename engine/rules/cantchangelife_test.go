@@ -115,8 +115,6 @@ func TestCantChangeLifeStaticMovesNoLife(t *testing.T) {
 		{"loss", events.Event{Kind: events.LifeChange, Player: 0, Amount: -2}},
 		// SpellAbility$ SetLife 7: a positive delta, the CR 119.5 set.
 		{"set higher", events.Event{Kind: events.LifeChange, Player: 0, Amount: 7 - 20}},
-		// Damage dealt to the protected player.
-		{"damage", events.Event{Kind: events.Damage, Player: 0, Amount: 5}},
 	}
 	for _, tc := range cases {
 		mark := len(e.L.Events)
@@ -135,6 +133,37 @@ func TestCantChangeLifeStaticMovesNoLife(t *testing.T) {
 				tc.name, e.L.Events[mark:])
 		}
 	}
+
+	// Damage dealt to the protected player is still dealt (CR 120.3a): the
+	// Damage event is logged, only its life loss is refused (CR 119.8), so
+	// a lifelink source's controller still gains (Platinum Emperion's
+	// 2010-06-15 ruling).
+	linker := excessTestPermanent(t, e, "Name:Linked Pinger\nTypes:Creature Spirit\nPT:1/1\nK:Lifelink\nOracle:x\n", 1)
+	if o := e.G.Obj(linker); o == nil || o.Zone != state.ZBattlefield || !e.HasKeyword(linker, "Lifelink") {
+		t.Fatalf("precondition: the lifelink source is not a seat-1 lifelinker on the battlefield: %+v", o)
+	}
+	mark := len(e.L.Events)
+	effects.Resolve(e, effects.NewCtxPtr(linker, 1, effects.CtxInit{Targets: []state.Target{{Player: 0, IsPlayer: true}}}),
+		&cards.SA{Kind: "DB", API: "DealDamage", Params: map[string]string{"Defined": "Targeted", "NumDmg": "3"}})
+	if got := e.G.Players[0].Life; got != 20 {
+		t.Fatalf("CantChangeLife damage: seat 0 life = %d, want 20 unchanged", got)
+	}
+	if got := e.G.Players[0].LifeLostThisTurn; got != 0 {
+		t.Fatalf("CantChangeLife damage: seat 0 LifeLostThisTurn = %d, want 0", got)
+	}
+	dealt := false
+	for _, ev := range e.L.Events[mark:] {
+		if ev.Kind == events.Damage && ev.Player == 0 && ev.Obj == 0 && ev.Amount == 3 {
+			dealt = true
+		}
+	}
+	if !dealt {
+		t.Fatalf("CantChangeLife damage: no 3-damage Damage event to seat 0 was logged (log tail %+v)", e.L.Events[mark:])
+	}
+	if got := e.G.Players[1].Life; got != 23 {
+		t.Fatalf("CantChangeLife damage: lifelink controller seat 1 life = %d, want 23", got)
+	}
+	e.emit(events.Event{Kind: events.LifeChange, Player: 1, Amount: -3})
 
 	// The control: seat 1 has no static.
 	e.emit(events.Event{Kind: events.LifeChange, Player: 1, Amount: 3})
