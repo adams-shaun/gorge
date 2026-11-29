@@ -229,6 +229,47 @@ func tapMadeAtMost(ma *cards.SA, mp *effects.ManaParams) (made int32, known bool
 // Elvish Guidance's counted amount, a granted trigger or an effect's), so
 // censusTapSupply claims no bound beside any of them.
 func triggeredTapManaPossible(e castSupplyHost) bool {
+	return tapManaTriggerPossible(e, func(*cards.Face, cards.Trigger) bool { return true })
+}
+
+// uncountedTapManaPossible reports whether a triggered mana ability (CR
+// 605.1b) potentialTapExtra does not count may add mana beside a tap: a
+// granted or effect-registered one (the tap walk defers those sources
+// without folding their mana), or a printed one tapManaLineUncounted names
+// (Elvish Guidance's counted amount). A relaxed census unit reads a tap as
+// its production plus potentialTapExtra, so beside such a trigger it may
+// under-produce, and a relaxation may only over-produce.
+func uncountedTapManaPossible(e castSupplyHost) bool {
+	return tapManaTriggerPossible(e, tapManaLineUncounted)
+}
+
+// tapManaLineUncounted reports whether the triggered mana ability t of face f
+// adds mana paymentPlanTapObservers does not put in potentialTapExtra: it is
+// neither a foldable ManaAdded or TapsForMana line, nor a reflected one, nor
+// an open-colour body whose literal any-colour amount addPotentialOpenTapMana
+// bounds.
+func tapManaLineUncounted(f *cards.Face, t cards.Trigger) bool {
+	if t.ModeKind() == cards.TriggerManaAdded {
+		return !pay.PaymentPlanFoldableManaAdded(f, t)
+	}
+	if _, folds := pay.PaymentPlanFoldableTapMana(f, t); folds {
+		return false
+	}
+	if _, folds := pay.PaymentPlanReflectedTapMana(f, t); folds {
+		return false
+	}
+	if body, _, open := pay.PaymentPlanOpenTapMana(f, t); open {
+		var bound state.Mana
+		addPotentialOpenTapMana(&bound, body)
+		return bound == state.Mana{}
+	}
+	return true
+}
+
+// tapManaTriggerPossible is the walk of triggeredTapManaPossible: every
+// registered and granted triggered mana ability, and each printed one
+// (printsTapManaAbility) that line admits.
+func tapManaTriggerPossible(e castSupplyHost, line func(*cards.Face, cards.Trigger) bool) bool {
 	g := e.Game()
 	for i := range g.Delayed {
 		if mode := g.Delayed[i].EventMode; mode == "TapsForMana" || mode == "ManaAdded" {
@@ -248,7 +289,7 @@ func triggeredTapManaPossible(e castSupplyHost) bool {
 	for p := range g.Players {
 		for _, z := range [...]state.Zone{state.ZBattlefield, state.ZCommand} {
 			for _, id := range g.Zone(z, state.PlayerID(p)) {
-				if printsTapManaAbility(g.Obj(id)) {
+				if printsTapManaAbility(g.Obj(id), line) {
 					return true
 				}
 			}
@@ -259,8 +300,8 @@ func triggeredTapManaPossible(e castSupplyHost) bool {
 
 // printsTapManaAbility reports whether one of o's printed faces that can
 // trigger (a Room's unlocked doors, a mutated pile's cards) carries a
-// triggered mana ability.
-func printsTapManaAbility(o *state.Object) bool {
+// triggered mana ability that line admits.
+func printsTapManaAbility(o *state.Object, line func(*cards.Face, cards.Trigger) bool) bool {
 	if o == nil || o.Face() == nil {
 		return false
 	}
@@ -270,8 +311,10 @@ func printsTapManaAbility(o *state.Object) bool {
 		walk = triggerFacesWithMerged(o, walk)
 	}
 	for _, fc := range walk {
-		if slices.ContainsFunc(fc.face.Triggers, isTapManaAbilityLine) {
-			return true
+		for _, t := range fc.face.Triggers {
+			if isTapManaAbilityLine(t) && line(fc.face, t) {
+				return true
+			}
 		}
 	}
 	return false
