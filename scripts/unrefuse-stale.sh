@@ -66,6 +66,8 @@ needle = '"' + card + '"'
 token = re.compile(r'Supported\(|StatusRefused|support/refused|RefusedDir|RefusedError')
 decl = re.compile(r'^\s*var\s+([A-Za-z0-9_]*[Rr]efused[A-Za-z0-9_]*)\s*=')
 edit_shape = re.compile(r'^\s*var\s+[A-Za-z0-9_]*[Rr]efused[A-Za-z0-9_]*\s*=\s*\[\]string\{')
+top_var = re.compile(r'^var\s+([A-Za-z0-9_]+)\b')
+status_refused = re.compile(r'\bStatusRefused\b')
 
 for dirpath, _dirs, files in os.walk(os.path.join(root, 'dirac')):
     for fn in sorted(files):
@@ -88,6 +90,7 @@ for dirpath, _dirs, files in os.walk(os.path.join(root, 'dirac')):
         if not token.search(code):
             continue
         lines = text.splitlines()
+        seen = set()
         i = 0
         while i < len(lines):
             m = decl.match(lines[i])
@@ -114,7 +117,26 @@ for dirpath, _dirs, files in os.walk(os.path.join(root, 'dirac')):
                 hit = i + next(j for j, b in enumerate(block) if needle in b) + 1
                 mode = 'edit' if len(block) == 1 and edit_shape.match(lines[i]) else 'block'
                 print('%s\t%s\t%d\t%s' % (mode, os.path.relpath(path, root), hit, name))
+                seen.add(name)
             i = k
+        # A status pin: any other top-level var whose line names the card beside StatusRefused
+        # (the 11-29 regen unrefused Emrakul, the World Anew and left
+        # `{"Emrakul, the World Anew", cardset.StatusRefused, ...}` in
+        # hostedFilterPropsResidualCards: #6256 failed oracle-sentinels alone on main). Its
+        # shape is a struct row, so it is always a block: the pin is edited by hand.
+        var = None
+        for n, ln in enumerate(lines, 1):
+            m = top_var.match(ln)
+            if m:
+                var = m.group(1)
+            elif re.match(r'^(func|type|const)\b', ln):
+                var = None
+            if var is None or var in seen or needle not in ln:
+                continue
+            bare = re.sub(r'//[^\n]*', '', re.sub(r'"(?:[^"\\]|\\.)*"', '""', ln))
+            if status_refused.search(bare):
+                print('block\t%s\t%d\t%s' % (os.path.relpath(path, root), n, var))
+                seen.add(var)
 PY
 }
 

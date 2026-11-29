@@ -181,3 +181,62 @@ func (stubSet) Supported() []bool { return nil }
 		t.Fatalf("a blocked card was staged: %q", updated)
 	}
 }
+
+// TestUnrefuseStaleBlocksStatusPin pins the 11-29 case: a regen unrefused Emrakul, the World
+// Anew and left `{"Emrakul, the World Anew", cardset.StatusRefused, "options", false}` in
+// hostedFilterPropsResidualCards, a struct status table whose name holds no "refused", so the
+// register scan never saw it and #6256 failed oracle-sentinels alone on main. A row naming the
+// card beside StatusRefused in any top-level var is a block: no unrefusal, file:line named.
+func TestUnrefuseStaleBlocksStatusPin(t *testing.T) {
+	register := `package oracle
+
+import "testing"
+
+var hostedResidualCards = []struct {
+	name string
+	want int
+}{
+	{"Grizzly Bears", 1},
+	{"Cursed Mirror", cardset.StatusRefused},
+}
+
+func TestResidual(t *testing.T) { _ = hostedResidualCards }
+`
+	root, staleDir := registerTree(t, register)
+	out, stub := registerRun(t, root, staleDir)
+	if stub != "" {
+		t.Fatalf("kgen ran on a card a status pin holds refused: %q", stub)
+	}
+	if !strings.Contains(out, "unrefused=no card="+registerCard) ||
+		!strings.Contains(out, "file=dirac/oracle/fdc_pods_mp_test.go:10") ||
+		!strings.Contains(out, "register=hostedResidualCards") {
+		t.Fatalf("the block does not name the card and the pin's file:line:\n%s", out)
+	}
+	if b, err := os.ReadFile(filepath.Join(root, "dirac", "oracle", "fdc_pods_mp_test.go")); err != nil {
+		t.Fatal(err)
+	} else if string(b) != register {
+		t.Fatalf("the status pin was rewritten:\n%s", b)
+	}
+}
+
+// TestUnrefuseStaleIgnoresUnverifiedStatusPin: a status row that already expects the card to
+// lower is not a block (only StatusRefused beside the name is).
+func TestUnrefuseStaleIgnoresUnverifiedStatusPin(t *testing.T) {
+	root, staleDir := registerTree(t, `package oracle
+
+import "testing"
+
+var hostedResidualCards = []struct {
+	name string
+	want int
+}{
+	{"Cursed Mirror", cardset.StatusUnverified},
+}
+
+func TestResidual(t *testing.T) { _ = cardset.StatusRefused }
+`)
+	out, stub := registerRun(t, root, staleDir)
+	if want := "-unrefuse " + registerCard + "\n"; stub != want {
+		t.Fatalf("kgen saw %q, want %q\n%s", stub, want, out)
+	}
+}
