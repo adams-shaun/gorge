@@ -4315,6 +4315,14 @@ func (s *State) paymentStrandedPlan(k *prep, e *stackEntry, cost *kop.ManaCost, 
 		// window opens when some filter set pays the cost (CR 601.2g-h).
 		return !s.committedCensusReaches(k, e, cost)
 	}
+	if dead && known && !ok {
+		// The walk answers each source's colour as the window does (windowCol:
+		// the first owed colour of its printed order, Frontier Bivouac's {G}
+		// before the {R} no other source makes); gorge's census
+		// (castWindowReachable) searches every answer, so a cost some answer
+		// order pays is not stranded (CR 601.2g-h, 733.1).
+		return !s.committedCensusReaches(k, e, cost)
+	}
 	return dead
 }
 
