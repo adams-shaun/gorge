@@ -987,33 +987,8 @@ func (sr *scriptSearch) visit(pool *Engine, c *Engine, funded int, gapUsed bool)
 	// Celestial Prism board (overload_cast_without_target: 523 nodes in both).
 	sr.nodes++
 	p := sr.p
-	d := c.Pending()
-	// Another player's decision (their priority while a trigger resolves,
-	// or the order of their simultaneous triggers the line set off, CR
-	// 603.3b): the searched line assumes they pass, or order the triggers
-	// as offered. Any other ask of another player dead-ends the line.
-	for guard := 0; d != nil && d.Player != p && guard < 8; guard++ {
-		sr.approx = true
-		if d.Kind == decision.KTriggerOrder {
-			answers := scriptAnswers(d)
-			if len(answers) == 0 || c.Submit(answers[0]) != nil {
-				return false
-			}
-			d = c.Pending()
-			continue
-		}
-		pass := -1
-		for _, opt := range d.Options {
-			if opt.Kind == "pass" {
-				pass = opt.Index
-			}
-		}
-		if d.Kind != decision.KPriority || pass < 0 || c.Submit(decision.Intent{Seq: d.Seq, Player: d.Player, Choices: []int{pass}}) != nil {
-			return false
-		}
-		d = c.Pending()
-	}
-	if d == nil || d.Player != p || c.G.Over || c.G.Turn != sr.turn || c.G.Step != sr.step {
+	d, ok := sr.othersPass(c, c.Pending())
+	if !ok || d == nil || d.Player != p || c.G.Over || c.G.Turn != sr.turn || c.G.Step != sr.step {
 		return false
 	}
 	if sr.tappedOwnSource(c) {
@@ -1099,6 +1074,55 @@ func (sr *scriptSearch) visit(pool *Engine, c *Engine, funded int, gapUsed bool)
 		}
 	}
 	return false
+}
+
+// othersPass answers another player's decision on the clone c (their
+// priority while a trigger resolves, or the order of their simultaneous
+// triggers the line set off, CR 603.3b): the searched line assumes they pass,
+// or order the triggers as offered. It returns the decision the line reaches
+// and false when the line dead-ends: any other ask of another player, or a
+// payer who has left the game (scriptPayerLeft).
+func (sr *scriptSearch) othersPass(c *Engine, d *decision.Decision) (*decision.Decision, bool) {
+	p := sr.p
+	if scriptPayerLeft(c, p, d) {
+		sr.approx = sr.approx || d != nil
+		return d, false
+	}
+	for guard := 0; d != nil && d.Player != p && guard < 8; guard++ {
+		sr.approx = true
+		if d.Kind == decision.KTriggerOrder {
+			answers := scriptAnswers(d)
+			if len(answers) == 0 || c.Submit(answers[0]) != nil {
+				return d, false
+			}
+			d = c.Pending()
+			continue
+		}
+		pass := -1
+		for _, opt := range d.Options {
+			if opt.Kind == "pass" {
+				pass = opt.Index
+			}
+		}
+		if d.Kind != decision.KPriority || pass < 0 || c.Submit(decision.Intent{Seq: d.Seq, Player: d.Player, Choices: []int{pass}}) != nil {
+			return d, false
+		}
+		d = c.Pending()
+	}
+	return d, true
+}
+
+// scriptPayerLeft reports whether the payer has left the game (CR 800.4a: a
+// player who loses leaves a multiplayer game, which goes on) and the pending
+// decision, if any, is another player's: p decides nothing again, so no
+// continuation of the line reaches p's priority. othersPass's pass loop
+// reaches the same dead end, but only after up to eight passes of the other
+// seats on the clone, each a full step of a four-seat board (a painland tap
+// at 1 life in a hosted-cmdr pod: thousands of such children a game). The
+// loop's one lasting effect, approx for another player's pending decision,
+// is kept by othersPass.
+func scriptPayerLeft(c *Engine, p state.PlayerID, d *decision.Decision) bool {
+	return int(p) < len(c.G.Players) && c.G.Players[p].Lost && (d == nil || d.Player != p)
 }
 
 // potentialTwinCut reports whether the twin cut (scriptTwin) runs for the
@@ -2365,11 +2389,12 @@ func scriptManaAbilityCostsPayer(pe pay.Engine, p state.PlayerID, source state.O
 
 // scriptStateKey identifies a payer state for the search's dedup: every
 // pool unit, the payer's life, each own permanent's tapped bit and counters,
-// and the zone sizes a sacrifice or a return changes. The life tells apart
-// a pass whose resolved trigger queued another in its place (Manabarbs'
-// damage firing Valgavoth's life-loss trigger): the stack, pool and tapped
-// lands are the node before the pass, but the line has moved on, and keying
-// it as visited cut the only line to an empty stack (CR 601.2g, 602.2b).
+// and the zone sizes a sacrifice or a return changes, and the stack by its
+// items' sources. The life tells apart a pass whose resolved trigger queued
+// another in its place (Manabarbs' damage firing Valgavoth's life-loss
+// trigger): the stack, pool and tapped lands are the node before the pass,
+// but the line has moved on, and keying it as visited cut the only line to an
+// empty stack (CR 601.2g, 602.2b).
 func scriptStateKey(c *Engine, p state.PlayerID, play decision.PotentialAction) string {
 	var b strings.Builder
 	pl := c.G.Players[p]

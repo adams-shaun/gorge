@@ -737,10 +737,23 @@ func (e *Engine) targetSpecContext(source, stack state.ObjID, you state.PlayerID
 	// the read finds no X and the trigger is dropped for having no legal
 	// target (Old One Eye's token attacking with mana value 6 Old One Eye in
 	// the graveyard).
-	if owned, ok := e.triggerLineSVars[stack]; ok {
+	owned, lineOwned := e.triggerLineSVars[stack]
+	if lineOwned {
 		svars = owned
 	} else if o := e.G.Obj(source); o != nil && o.Face() != nil {
 		svars = o.Face().SVars
+	}
+	// A cross-object granted ACTIVATED ability's target bound reads the
+	// grantor's table exactly as abilityResolutionSVars does at resolution
+	// (CR 113.7a): Firja's Retribution's Angels judge `Creature.powerLTX`
+	// against the Saga's SVar:X, at the offer, the target ask and the recheck.
+	if !lineOwned {
+		if g, body := targetGrantor(e.G, e.cast, e.offerGrant, source, stack); g != 0 {
+			if body == nil {
+				body = e.pcAbility(e.cast)
+			}
+			svars = grantedBodySVars(svars, e.G.Obj(g), body)
+		}
 	}
 	var stackObj *state.Object
 	if o := e.G.Obj(stack); o != nil {

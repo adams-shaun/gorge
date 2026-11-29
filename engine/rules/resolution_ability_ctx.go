@@ -1,7 +1,6 @@
 package rules
 
 import (
-	"maps"
 	"slices"
 
 	"github.com/adams-shaun/gorge/engine/cards"
@@ -63,29 +62,15 @@ func (e *Engine) abilityResolutionSVars(id state.ObjID, o *state.Object) map[str
 		// keeps its id after it leaves the battlefield, and the ability
 		// exists apart from it (CR 113.7a), so a gone grantor still names
 		// its table.
-		if g := e.G.Obj(o.GrantedBy); g != nil && g.Face() != nil {
-			// Multi-face grantor: the mint (events.ResolveSVarAcrossFaces)
-			// took the body from the first face whose table names it -- the
-			// active face, then every face in index order, then what a copy
-			// left behind. The body's own SVar references resolve against
-			// THAT face's table, not whatever face the grantor shows now: a
-			// DFC grantor that left the battlefield is front-face-up in its
-			// zone (CR 711.5a) while the granted body is its source's text
-			// (CR 113.7a). A one-face grantor picks its active face, exactly
-			// as before.
-			f := grantedBodyFace(g, o.Ability)
-			if f == nil {
-				f = g.Face()
-			}
-			if grantor := f.SVars; len(grantor) > 0 {
-				if len(svars) > 0 {
-					merged := maps.Clone(svars)
-					maps.Copy(merged, grantor)
-					grantor = merged
-				}
-				svars = grantor
-			}
-		}
+		// Multi-face grantor: the mint (events.ResolveSVarAcrossFaces) took
+		// the body from the first face whose table names it -- the active
+		// face, then every face in index order, then what a copy left
+		// behind. The body's own SVar references resolve against THAT face's
+		// table, not whatever face the grantor shows now: a DFC grantor that
+		// left the battlefield is front-face-up in its zone (CR 711.5a) while
+		// the granted body is its source's text (CR 113.7a). A one-face
+		// grantor picks its active face (grantedBodySVars).
+		svars = grantedBodySVars(svars, e.G.Obj(o.GrantedBy), o.Ability)
 	}
 	return svars
 }
