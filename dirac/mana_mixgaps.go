@@ -323,6 +323,17 @@ func (s *State) otherGaps(k *prep, p uint8, a Action) slotMask {
 	if s.scriptFilt(k, p).any() || s.tapAnyColDeferExtra(k, s.scriptTapsDefer(k, p)) {
 		m = m.or(s.scriptTapsDefer(k, p))
 	}
+	// A plain-priced activation whose cost the availability census prices one
+	// mana short because a source's tap brings a gated StatTapExtra (Rikala,
+	// Homarid King): the source is no planner gap in the kernel (the extra
+	// floats at the tap, addGatedExtra), but gorge's prefix search taps it and
+	// its census decline is no proof, so the search must tap it too. The gate
+	// is the activation kind: a cast's gated-source gap has its own rule
+	// (repro rikala_gated_island_not_a_script_gap), and actScriptPaysCost has
+	// already restricted a filterless search to a plain-priced activation.
+	if a.Kind() == AkActivate {
+		m = m.or(s.gatedExtraSources(k, p))
+	}
 	return m.andNot(s.scriptFilt(k, p))
 }
 
