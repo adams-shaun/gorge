@@ -65,13 +65,14 @@ func (e *Engine) applyLifeReplacements(ev events.Event) (events.Event, bool) {
 	// consulted beside the gain gate above and covers every life event this
 	// pass carries: a positive LifeChange (a GainLife effect, SetLife's
 	// positive delta, lifelink, a life-exchange receipt), a negative one (a
-	// LoseLife effect, SetLife's negative delta, a life COST), and damage
-	// dealt to a player (applyReplacements routes a seat Damage through here
-	// too, because lifeLoss classifies it as that much life lost). Both
-	// directions are swallowed whole -- no LifeChange, no Damage -- exactly
-	// the prevention shape a CantGainLife lock takes for a gain, so no
-	// damage/life-loss/life-gain trigger fires from a change that never
-	// happened and LifeLostThisTurn does not move.
+	// LoseLife effect, SetLife's negative delta, a life COST). Both LifeChange
+	// directions are swallowed whole -- exactly the prevention shape a
+	// CantGainLife lock takes for a gain, so no life-loss/life-gain trigger
+	// fires from a change that never happened. Damage dealt to the player
+	// (applyReplacements routes a seat Damage through here too) is still
+	// dealt (CR 120.3a): only its life loss is refused (CR 119.8), so the
+	// Damage stays with its recorded loss set to 0 and lifelink, damage
+	// triggers and commander damage still see it, like CantLoseLife below.
 	if e.lifeChangeForbidden(ev) {
 		e.consumeExchangeLifeSide(ev)
 		return e.emit(events.Event{Kind: events.Note, Player: ev.Player, Text: "prevented: life total can't change"}), true
@@ -84,7 +85,7 @@ func (e *Engine) applyLifeReplacements(ev events.Event) (events.Event, bool) {
 		return e.emit(events.Event{Kind: events.Note, Player: ev.Player, Text: "prevented: can't lose life"}), true
 	}
 	if ev.Kind == events.Damage {
-		if q, loss, ok := lifeLoss(ev); ok && loss > 0 && e.playerLifeLossForbidden(q) {
+		if q, loss, ok := lifeLoss(ev); ok && loss > 0 && (e.playerLifeLossForbidden(q) || e.playerLifeChangeForbidden(q)) {
 			events.SetDamageLifeLoss(&ev, 0)
 		}
 	}
@@ -472,24 +473,10 @@ func (e *Engine) lifeGainForbidden(p state.PlayerID) bool {
 // Reproach, all DB$ Effect delivered) is read through the same
 // restrictionPlayerSpecMatches choke point, so the two paths cannot drift.
 //
-// A Damage event to a player is a life loss (trigmatch.LifeLoss) and this pass
-// sees it, so damage is covered here too; damage to an object has no player
-// and is never a life change, so it is never swallowed.
+// Only a LifeChange is swallowed: damage to a player is still dealt (CR
+// 120.3a), and applyLifeReplacements zeroes its recorded life loss instead.
 func (e *Engine) lifeChangeForbidden(ev events.Event) bool {
-	var p state.PlayerID
-	switch {
-	case ev.Kind == events.LifeChange && ev.Amount != 0:
-		p = ev.Player
-	case ev.Kind == events.Damage:
-		q, _, ok := lifeLoss(ev)
-		if !ok {
-			return false
-		}
-		p = q
-	default:
-		return false
-	}
-	return e.playerLifeChangeForbidden(p)
+	return ev.Kind == events.LifeChange && ev.Amount != 0 && e.playerLifeChangeForbidden(ev.Player)
 }
 
 // playerLifeChangeForbidden is lifeChangeForbidden's player form, the read
