@@ -955,9 +955,12 @@ func (s *State) actScriptPaysCost(k *prep, sl Slot, ai int, a *kop.Ability, powe
 	// land): the extra is mana gorge's census prices nowhere -- the trigger
 	// joins no census unit -- so its one prefix search gap-activates the
 	// source, and the floating answer funds a pip no census unit makes
-	// (tapAnyColDeferExtra, CR 106.12a, 605.4a). Without that extra the census
-	// is complete and its decline is a proof: the bail stays.
-	if !f.any() && !s.tapAnyColDeferExtra(k, s.scriptTapsDefer(k, p)) {
+	// (tapAnyColDeferExtra, CR 106.12a, 605.4a). A Cond2-gated or chosen extra
+	// (Rikala, Homarid King; Utopia Sprawl) is the same shape for a plain-priced
+	// activation: the census prices the source's tap one mana short, so the
+	// search that taps it is the play's proof (tapGatedExtraOffer). Without such
+	// an extra the census is complete and its decline is a proof: the bail stays.
+	if !f.any() && !s.tapAnyColDeferExtra(k, s.scriptTapsDefer(k, p)) && !(plainPricedCost(a) && s.tapGatedExtraOffer(k, p)) {
 		return s.reflAmtActPays(k, sl, a, p) // mana_reflamt.go
 	}
 	if s.filtNetNegative(k, f) != 0 || !s.reflAmtBoundAct(k, sl, a) {
