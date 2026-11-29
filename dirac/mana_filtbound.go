@@ -12,10 +12,17 @@ import "github.com/adams-shaun/gorge/dirac/kop"
 // zero or less converts colour and never adds to the supply, so the census
 // is no gap that gains (gapGains false) and costOutrunsSupply's count proof
 // stands beside it. A dynamic amount is no fixed production and a
-// non-hybrid filter keeps the unbounded read.
+// non-hybrid filter keeps the unbounded read, bar a repeatable fee-only one
+// (filtRepeatNetsNoMana).
 func (s *State) filtNetsSupply(k *prep, f slotMask) bool {
 	for ; f.any(); f = f.rest() {
 		sl := f.first()
+		if s.filtRepeat(k, sl) {
+			if !s.filtRepeatNetsNoMana(k, sl) {
+				return true
+			}
+			continue
+		}
 		if _, _, hyb := s.filtHyb(k, sl); !hyb {
 			return true
 		}
@@ -30,4 +37,17 @@ func (s *State) filtNetsSupply(k *prep, f slotMask) bool {
 		}
 	}
 	return false
+}
+
+// filtRepeatNetsNoMana: the repeatable fee-only filter at sl makes no more
+// mana than its fee spends (Energy Refractor's "{2}: Add one mana of any
+// color", Nomadic Elf's "{1}{G}: ..."), so however often a payment activates
+// it, it converts colour and never raises the mana the payer can spend
+// (gorge's manaFeeNetsNoMana, CR 106.1, 605.3b): no gaining census gap, and
+// costOutrunsSupply's count proof stands beside it. A dynamic amount or a
+// fee the reducers clear is no proof.
+func (s *State) filtRepeatNetsNoMana(k *prep, sl Slot) bool {
+	a := s.filtAb(k, sl)
+	fee := s.filtRepeatFee(k, sl)
+	return a.AFlags&kop.AfManaDynamic == 0 && fee > 0 && a.ManaN > 0 && int(a.ManaN) <= fee
 }
