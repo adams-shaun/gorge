@@ -1520,6 +1520,75 @@ func (s *State) tapAnyColDeferExtra(k *prep, m slotMask) bool {
 	return false
 }
 
+// gatedExtraSources is the slots of p's untapped tap-mana sources whose tap
+// would float a Cond2-gated, chosen-colour, count-scaled or reflected-
+// replacement StatTapExtra (addGatedExtra): Rikala, Homarid King's gated {U},
+// Utopia Sprawl's chosen colour, Elvish Guidance's per-Elf amount.
+// The planner's pricing readers leave such an extra out (tapExtraReaches), so
+// the availability census prices the source one mana short and withholds a
+// play the plan, tapping the source, can still pay (gorge's paymentPlanCensusOf
+// stops pricing it for the same reason, then its prefix search taps the source
+// and the trigger's mana floats). actScriptPaysCost runs that search on a
+// filterless board when this holds, mirroring tapAnyColDeferExtra's rule for
+// the any-colour shape. Only a plain-priced ability takes it: a sacrifice-self
+// activation's own under-offer is gorge's separate behaviour, and offering it
+// here would run ahead of the reference (repro sac_self_tap_extra_funds_clue_activation).
+func (s *State) gatedExtraSources(k *prep, p uint8) slotMask {
+	if k.gen == nil || !k.gen.anyTapExtra || DebugTapAnyColOff || s.pool != nil && s.pool.census {
+		return slotMask{}
+	}
+	var m slotMask
+	for b := s.ctrlM[SeatIx(p)]; b.any(); b = b.rest() {
+		sl := b.first()
+		if s.perms[sl].flags&pfTapped != 0 || !s.canTapForMana(k, sl) {
+			continue
+		}
+		ctl := s.perms[sl].ctrl
+		found := false
+		s.eachStatic(k, func(st statSrc) bool {
+			a := &st.a.Static
+			if st.a.Kind != kop.AbStatic || a.Kind != kop.StatTapExtra || st.sl == NoSlot ||
+				a.Cond2 == 0 && a.StFlags&(kop.StTapChosen|kop.StTapDynamic|kop.StTapReflectDefer) == 0 ||
+				a.StFlags&kop.StTapAnyCol != 0 ||
+				st.ctrl != ctl && a.StFlags&kop.StTapAnyPlayer == 0 ||
+				a.StFlags&(kop.StTapReflect|kop.StTapOnC) != 0 {
+				return true
+			}
+			if !s.matchPermGen(k, a.Filter, sl, st.ctrl, st.sl, layerFull) {
+				return true
+			}
+			// The gate holds only while the condition does (addGatedExtra):
+			// Rikala's extra is live at three tide counters only, so below
+			// three the Island is no gap and adding it would reorder the
+			// payment plan beside a gate that adds nothing (the repro's
+			// regenerate taps Orzhova on both engines on main).
+			if a.Cond2 != 0 && !s.condEval(k, a.Cond2, evalCtx{src: s.perms[st.sl].obj, srcSl: st.sl, ctrl: st.ctrl}) {
+				return true
+			}
+			found = true
+			return false // stop at the first extra the tap brings
+		})
+		if found {
+			m = m.with(sl)
+		}
+	}
+	return m
+}
+
+// tapGatedExtraOffer is gatedExtraSources' any: a source p can still tap for
+// mana would float a gated tap extra (Rikala, Homarid King; Utopia Sprawl's
+// chosen colour), the extra the availability census prices nowhere
+// (tapExtraReaches). actScriptPaysCost runs its prefix search on a filterless
+// board for a plain-priced activation then, and otherGaps offers the sources
+// to the search so its tap floats the extra (otherGrant's addExtra) and the
+// activation's cost is paid -- gorge's paymentPlanCensusOf stops claiming the
+// play unpayable beside an uncounted tap trigger and its prefix search does
+// the same. A sacrifice-self activation keeps gorge's separate behaviour (the
+// Clue case stays in step: repro sac_self_tap_extra_funds_clue_activation).
+func (s *State) tapGatedExtraOffer(k *prep, p uint8) bool {
+	return s.gatedExtraSources(k, p).any()
+}
+
 // prefixAnyProbe is scriptPrefixAny's availX for its "does the plain walk list
 // this play" probe. On a filterless board whose Taps-deferred gap brings an
 // any-colour StatTapExtra, actScriptPaysCost lists a play only the gap search
