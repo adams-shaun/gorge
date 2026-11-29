@@ -21,6 +21,16 @@
 # struct, multi-line) is reported as a block naming file:line: the card is not unrefused until
 # the register is edited by hand. The rewritten paths are listed in <dir>/register-updated.txt
 # so regen-main.sh stages them into its own commit.
+#
+# A package-level struct-slice that pins the card's status is updated too: 11-28 a regen
+# unrefused Emrakul, the World Anew and left the `StatusRefused` / reason "options" entry in
+# dirac/oracle/hosted_cmdr_filter_props_residual_test.go's hostedFilterPropsResidualCards,
+# and every merge-queue batch carrying it failed oracle-sentinels. status_pin finds such a
+# pin by shape, not by name (the struct may be renamed): a top-level `var` in a dirac
+# *_test.go that compares against the support view and whose card entry carries
+# StatusRefused. A single-line entry is rewritten to StatusUnverified, its refusal reason
+# cleared, and a comment citing the unrefusal's proof added; any other shape is a block, the
+# same as a register, so the card is never unrefused with its pin left refused.
 set -euo pipefail
 [ $# -ge 1 ] || { echo "usage: unrefuse-stale.sh <dir> [short-sha]" >&2; exit 2; }
 dir=$1
@@ -118,6 +128,85 @@ for dirpath, _dirs, files in os.walk(os.path.join(root, 'dirac')):
 PY
 }
 
+# refused_status_pin <card>: one mode<TAB>file<TAB>line<TAB>var line for each package-level
+# `var <name> = ...` struct-slice in a dirac *_test.go whose body names the quoted card on a
+# line that pins `StatusRefused`, in a file that compares against the support view. The
+# struct's name is not inspected (hostedFilterPropsResidualCards holds no "refused"), so a
+# rename does not hide the pin. mode=status-edit is a single-line entry this script can
+# rewrite; mode=status-block is any other shape (entry split over lines), where a wrong edit
+# would break the file and the entry must be moved by hand.
+refused_status_pin() {
+	python3 - "$root" "$1" <<'PY'
+import os, re, sys
+
+root, card = sys.argv[1], sys.argv[2]
+needle = '"' + card + '"'
+token = re.compile(r'Supported\(|StatusRefused|support/refused|RefusedDir|RefusedError')
+decl = re.compile(r'^var\s+([A-Za-z0-9_]+)\s*=')
+status = re.compile(r'\b(?:cardset\.)?StatusRefused\b')
+
+def blank_comments(text):
+    # Replace comments with their own newlines so splitlines() keeps the file's lines.
+    def block(m):
+        return '\n' * m.group(0).count('\n')
+    text = re.sub(r'/\*.*?\*/', block, text, flags=re.S)
+    return re.sub(r'//[^\n]*', '', text)
+
+for dirpath, _dirs, files in os.walk(os.path.join(root, 'dirac')):
+    for fn in sorted(files):
+        if not fn.endswith('_test.go'):
+            continue
+        path = os.path.join(dirpath, fn)
+        try:
+            with open(path, encoding='utf-8') as f:
+                text = f.read()
+        except OSError:
+            continue
+        view = blank_comments(text).splitlines()
+        gate = re.sub(r'`[^`]*`', '', blank_comments(text))
+        gate = re.sub(r'"(?:[^"\\]|\\.)*"', '""', gate)
+        if not token.search(gate):
+            continue
+        lines = text.splitlines()
+        i = 0
+        while i < len(lines):
+            m = decl.match(lines[i])
+            if not m:
+                i += 1
+                continue
+            name = m.group(1)
+            depth, started, k = 0, False, i
+            while k < len(lines):
+                for ch in lines[k]:
+                    if ch == '{':
+                        depth += 1
+                        started = True
+                    elif ch == '}':
+                        depth -= 1
+                k += 1
+                if started and depth <= 0:
+                    break
+            rel = os.path.relpath(path, root)
+            hit = -1
+            for j in range(i, min(k, len(lines))):
+                if needle in view[j] and status.search(view[j]):
+                    hit = j
+                    break
+            if hit < 0:
+                # A var that names the card but pins no status is some other register
+                # (a []string list, a deck table): only a StatusRefused in the body makes
+                # it a status pin whose entry must move with the unrefusal.
+                body = '\n'.join(view[i:min(k, len(lines))])
+                if needle in body and status.search(body):
+                    print('status-block\t%s\t%d\t%s' % (rel, i + 1, name))
+            elif view[hit].count('{') == view[hit].count('}'):
+                print('status-edit\t%s\t%d\t%s' % (rel, hit + 1, name))
+            else:
+                print('status-block\t%s\t%d\t%s' % (rel, hit + 1, name))
+            i = k
+PY
+}
+
 # remove_refused_element <file> <card>: drop the card's quoted element from the file's
 # single-line []string refused register, and print nothing. Card names may hold a comma, so
 # elements are matched as quoted Go string literals, never split on commas.
@@ -150,6 +239,55 @@ sys.exit('remove_refused_element: %s has no single-line []string refused registe
 PY
 }
 
+# unrefuse_status_entry <file> <card> <proof>: move the card's single-line status pin from
+# StatusRefused to StatusUnverified, clear its refusal reason (the first string literal after
+# the status), and add a comment citing <proof>, the unrefusal's recorded game. Every other
+# field on the entry (the card, its game/cast expectation) is left as it was.
+unrefuse_status_entry() {
+	python3 - "$1" "$2" "$3" <<'PY'
+import re, sys
+
+path, card, proof = sys.argv[1], sys.argv[2], sys.argv[3]
+with open(path, encoding='utf-8') as f:
+    text = f.read()
+lines = text.split('\n')
+needle = '"' + card + '"'
+status = re.compile(r'\b(?:cardset\.)?StatusRefused\b')
+strlit = re.compile(r'"(?:[^"\\]|\\.)*"')
+
+def blank_comments(s):
+    s = re.sub(r'/\*.*?\*/', lambda m: '\n' * m.group(0).count('\n'), s, flags=re.S)
+    return re.sub(r'//[^\n]*', '', s)
+
+hit = -1
+for i, line in enumerate(lines):
+    view = blank_comments(line)
+    if needle in view and status.search(view):
+        hit = i
+        break
+if hit < 0:
+    sys.exit('unrefuse_status_entry: %s has no line naming %s with StatusRefused' % (path, card))
+
+raw = lines[hit]
+code, sep, comment = raw.partition('//')
+m = status.search(code)
+head, tail = code[:m.start()], code[m.end():]
+sm = strlit.search(tail)
+if sm:
+    tail = tail[:sm.start()] + '""' + tail[sm.end():]
+token = 'cardset.StatusUnverified' if m.group(0).startswith('cardset.') else 'StatusUnverified'
+code = head + token + tail
+note = 'Unrefused by regen-main: %s (dirac/support/unrefused.tsv)' % proof
+if comment.strip():
+    code = code.rstrip() + ' // ' + comment.strip() + '; ' + note
+else:
+    code = code.rstrip() + ' // ' + note
+lines[hit] = code
+with open(path, 'w', encoding='utf-8') as f:
+    f.write('\n'.join(lines))
+PY
+}
+
 while IFS=$'\t' read -r card slug played pool; do
 	case $card in '' | \#*) continue ;; esac
 	pinned=$(required_lockstep_test "$card") ||
@@ -160,6 +298,8 @@ while IFS=$'\t' read -r card slug played pool; do
 	fi
 	regs=$(expected_refusal_register "$card") ||
 		{ echo "unrefuse-stale: cannot scan for an expected-refusal register naming $card" >&2; exit 1; }
+	pins=$(refused_status_pin "$card") ||
+		{ echo "unrefuse-stale: cannot scan for a refused status pin naming $card" >&2; exit 1; }
 	blocked=0
 	if [ -n "$regs" ]; then
 		while IFS=$'\t' read -r mode file line name; do
@@ -171,9 +311,21 @@ while IFS=$'\t' read -r card slug played pool; do
 			fi
 		done <<< "$regs"
 	fi
+	if [ -n "$pins" ]; then
+		while IFS=$'\t' read -r mode file line name; do
+			[ -n "$mode" ] || continue
+			if [ "$mode" = status-block ]; then
+				printf 'unrefused=no card=%s file=%s:%s status-pin=%s names it: update the pin by hand (an entry split over lines is not rewritten here)\n' \
+					"$card" "$file" "$line" "$name"
+				blocked=1
+			fi
+		done <<< "$pins"
+	fi
 	if [ "$blocked" = 1 ]; then
 		continue
 	fi
+	src="$dir/$slug.repro.json"
+	dst="dirac/oracle/testdata/repro/${slug}_auto_unrefused.repro.json"
 	if [ -n "$regs" ]; then
 		while IFS=$'\t' read -r mode file line name; do
 			[ "$mode" = edit ] || continue
@@ -182,8 +334,14 @@ while IFS=$'\t' read -r card slug played pool; do
 			printf '%s\n' "$file" >> "$edited"
 		done <<< "$regs"
 	fi
-	src="$dir/$slug.repro.json"
-	dst="dirac/oracle/testdata/repro/${slug}_auto_unrefused.repro.json"
+	if [ -n "$pins" ]; then
+		while IFS=$'\t' read -r mode file line name; do
+			[ "$mode" = status-edit ] || continue
+			unrefuse_status_entry "$root/$file" "$card" "$dst"
+			printf 'status-pin-updated=%s:%s %s in %s\n' "$file" "$line" "$card" "$name"
+			printf '%s\n' "$file" >> "$edited"
+		done <<< "$pins"
+	fi
 	mv "$src" "$root/$dst"
 	(cd "$root" && $kgen -unrefuse "$card")
 	printf '%s\t%s\tauto-unrefused by regen-main: no divergence in %s pairs of %s at %s\n' \
