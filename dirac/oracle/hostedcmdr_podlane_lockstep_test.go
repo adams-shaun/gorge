@@ -31,6 +31,12 @@ var hostedCmdrPodLaneRepros = []struct {
 	// goes to the graveyard in the next state-based check, after that check's
 	// commander-zone ask, not in the check that makes the loss.
 	{"curse_on_a_player_lost_this_pass_waits_for_the_next_four_seat_pod", 2596},
+	// CR 601.2g-h, 733.1: Rashmi and Ragavan cast with Inspiring Statuary's
+	// improvise. After the pick, the kernel's strand check walked the window
+	// greedily (Frontier Bivouac answers {G}, its printed first colour, and no
+	// other source makes the {R}) and reversed the cast; gorge's census
+	// searches every colour answer, finds the cost payable, and pays it.
+	{"stranded_check_window_colour_order_census_pays_four_seat_pod", 816},
 	// CR 601.2g, 602.2b, 117.1a: Swiftfoot Boots' equip and Ghalta under
 	// Manabarbs (lands Taps-deferred) with Valgavoth out. The prefix search's
 	// pass resolves a Manabarbs trigger and Valgavoth's life-loss trigger
