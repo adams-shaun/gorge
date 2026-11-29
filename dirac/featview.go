@@ -758,6 +758,15 @@ func (s *State) FeatPlannedCast(p uint8, o Obj, mode uint8) bool {
 			return false
 		}
 	}
+	if s.deferLive(k) && !s.affordsUngrantedCast(k, p, o, &cost, payDesc{class: pdSpell, card: s.objs[o].card, src: NoSlot, og: s.restrOriginOfObj(o)}) {
+		// A Taps watcher, mana rider or Condition split the planner defers
+		// (planDeferred) leaves its sources out of the census: when the
+		// remaining units cannot pay, the planner returns insufficient and
+		// the autopay surface lists no cast (Manabarbs over a board of
+		// basics), so the mirror must not claim a payment action. A source
+		// the walk keeps as a script gap is still no planner unit here.
+		return false
+	}
 	if s.dhWithholdsCast(k, p, o, &cost) {
 		// the Diamonds alone fund the hand cast and the census prices no
 		// Diamond: gorge's planner leaves it census_incomplete and its prefix
@@ -1128,8 +1137,16 @@ func (s *State) ungrAvail(k *prep, p uint8, ex Slot, av *avail, ms *modalSet, sk
 			// the gained intrinsic is already credited once, by ungrGainedIntr above
 			continue
 		}
-		if defer_ && s.planDeferred(k, p, sl) && !s.blgIntrinsicUnit(k, sl) {
-			continue // the census never lists a deferred source (mana_rider.go); a granted basic land type's intrinsic unit is the exception (static_landtype.go)
+		if defer_ && s.planDeferred(k, p, sl) && !s.blgIntrinsicUnit(k, sl) &&
+			!(DebugNoTapsDeferYield && s.tapsDeferred(k, p, sl) && s.tapsDeferGapShape(k, sl)) {
+			// The census never lists a deferred source (mana_rider.go); a
+			// granted basic land type's intrinsic unit is the exception
+			// (static_landtype.go). The mutation proof drops the several-mana
+			// shapes from the script route, so it must count such a host here
+			// too, or this newer cast mirror withholds the offer the gap
+			// withheld and masks the proof
+			// (mbc_deferred_multimana_host_lockstep_test.go).
+			continue
 		}
 		pc := s.manaPCGen(k, sl)
 		if granted {
