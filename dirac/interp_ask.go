@@ -36,6 +36,45 @@ func (s *State) canPayGenCapped(k *prep, p uint8, kind int, amt int, pips int16,
 	return s.canPayGenMode(k, p, kind, amt, pips, f, true)
 }
 
+// unlessAvail is an unless, ward or trigger cost's census for p: the window's
+// units (capped: availWindowForCapped's), plus the floating restricted mana
+// the payment admits. The capped census leaves out the gaps walk's relaxed
+// filter units (availNoFilt): that walk counts a filter as a free unit beside
+// its own {T}'s and charges its fee off the total, an over-bound, while
+// canPayGenMode's filter walk (faceReachFilters) activates each filter with
+// its fee paid from mana made earlier (CR 605.3b). Counted in both, Treasure
+// and Sunscorched Divide ({1},{T}: Add {R}{W}) paid Lim-Dûl's Hex's {3}, and
+// Island and Fetid Heath ({T}: Add {C}; {W/B},{T}: two of W/B) its {B}
+// (CR 118.3: neither is payable; gorge GenericChoiceAvailable drops them).
+func (s *State) unlessAvail(k *prep, p uint8, capped bool) avail {
+	var av avail
+	av.xd, av.xdOn = payDesc{class: pdOther}, true // an unless, ward or trigger cost is no spell's, an ability's or a cast's
+	if capped {
+		x := s.g.availX
+		s.g.availX |= availNoFilt
+		s.availWindowForCapped(k, p, &av)
+		s.g.availX = x
+	} else {
+		s.availWindowFor(k, p, &av)
+	}
+	if rm := s.restrFloatAdmits(k, p, &av.xd); rm != 0 {
+		// the floating restricted mana this payment admits is pool too
+		// (CR 106.6: gorge's unless, ward and trigger-cost gates price
+		// AvailableFor's PurposeOther view, which restores every batch a
+		// non-spell payment may spend — Karn's nonartifact-spell {C}
+		// pays an unless tax)
+		var rn [kop.NumManaKinds]uint8
+		s.rbUnits(p, rm, &rn)
+		for ci, n := range rn {
+			if n != 0 {
+				av.addUnits(1<<uint(ci), n)
+			}
+		}
+	}
+	av.xdOn = false
+	return av
+}
+
 func (s *State) canPayGenMode(k *prep, p uint8, kind int, amt int, pips int16, f kop.FilterID, capped bool) bool {
 	switch kind {
 	case kop.PayMana:
@@ -45,28 +84,7 @@ func (s *State) canPayGenMode(k *prep, p uint8, kind int, amt int, pips int16, f
 		c := s.numTimesCost(k, amt, pips)
 		s.payManaHyb(k, f, &c) // a trigger's own hybrid cost (cost_trighybrid.go)
 		s.announcedHyb(&c)
-		var av avail
-		av.xd, av.xdOn = payDesc{class: pdOther}, true // an unless, ward or trigger cost is no spell's, an ability's or a cast's
-		if capped {
-			s.availWindowForCapped(k, p, &av)
-		} else {
-			s.availWindowFor(k, p, &av)
-		}
-		if m := s.restrFloatAdmits(k, p, &av.xd); m != 0 {
-			// the floating restricted mana this payment admits is pool too
-			// (CR 106.6: gorge's unless, ward and trigger-cost gates price
-			// AvailableFor's PurposeOther view, which restores every batch a
-			// non-spell payment may spend — Karn's nonartifact-spell {C}
-			// pays an unless tax)
-			var rn [kop.NumManaKinds]uint8
-			s.rbUnits(p, m, &rn)
-			for ci, n := range rn {
-				if n != 0 {
-					av.addUnits(1<<uint(ci), n)
-				}
-			}
-		}
-		av.xdOn = false
+		av := s.unlessAvail(k, p, capped)
 		if ok := av.affords(&c, pipMaskOf(&c), 0); ok {
 			return true
 		}
