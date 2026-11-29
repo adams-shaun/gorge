@@ -3200,6 +3200,19 @@ func (g *grantSrch) stallOf(t *State) {
 	}
 }
 
+// applyTapExtras floats on the replay the extras the search's tapExtras
+// floated at step st on sl: the fixed ones srcExtraPick prices and, on a
+// Taps-deferred source, the gated any-colour one, its answer the search's
+// (anyColFirst over g.need; CR 106.12a, 605.1b).
+func (s *State) applyTapExtras(k *prep, g *grantSrch, sl Slot, st *grantStep) {
+	xv := s.srcExtraPick(k, sl, s.stepView(k, sl, st.gi), int(st.col))
+	s.addXv(SeatIx(g.p), &xv)
+	if s.tapAnyColDeferExtra(k, slotMask{}.with(sl)) {
+		s.eachAnyColStatic(k, sl, func(units int) [3]uint8 { return anyColFirst(&g.need, units) })
+		s.addGatedExtra(k, g.p, sl, s.perms[sl].ctrl)
+	}
+}
+
 // grantApply taps the found prefix into p's pool on s (the play's
 // announcement: the mana floats from here, as the oracle's prScript
 // activations do).
@@ -3334,14 +3347,7 @@ func (s *State) grantApply(k *prep, g *grantSrch) {
 			s.painDamage(k, sl, SeatIx(g.p), int(s.manaPCGen(k, sl).painN)) // its life or damage (mana_grantpain.go)
 		}
 		if k.gen.anyTapExtra {
-			xv := s.srcExtraPick(k, sl, s.stepView(k, sl, st.gi), int(st.col))
-			s.addXv(SeatIx(g.p), &xv)
-			if s.tapAnyColDeferExtra(k, slotMask{}.with(sl)) {
-				// the same gated any-colour extra the search floated at this step:
-				// its answer is the search's (anyColFirst over g.need)
-				s.eachAnyColStatic(k, sl, func(units int) [3]uint8 { return anyColFirst(&g.need, units) })
-				s.addGatedExtra(k, g.p, sl, s.perms[sl].ctrl)
-			}
+			s.applyTapExtras(k, g, sl, st)
 		}
 		if sacrifice {
 			// at priority, outside the build's and a resolution's mana steps, so the
