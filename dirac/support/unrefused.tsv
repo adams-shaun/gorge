@@ -112,3 +112,4 @@ Vault 13: Dweller's Journey	dirac/oracle/testdata/repro/vault-13-dweller-s-journ
 Fear of Infinity	dirac/oracle/testdata/repro/fear-of-infinity_auto_unrefused.repro.json	auto-unrefused by regen-main: no divergence in 1 pairs of custom at c6d82791ce
 Land Cap	dirac/oracle/testdata/repro/land-cap_auto_unrefused.repro.json	auto-unrefused by regen-main: no divergence in 1 pairs of custom at 912a651a84
 Blinding Beam	dirac/oracle/testdata/repro/blinding_beam_static_untap_end_trigger_off_stack.repro.json	gorge resolves the Effect's Static$ True command-zone self-exile off the stack beside an exile-return holder (staticBodyCompetes scopes the exile-return gate to the mover); the recorded game replays clean
+Emrakul, the World Anew	dirac/oracle/testdata/repro/emrakul-the-world-anew_auto_unrefused.repro.json	auto-unrefused by regen-main: no divergence in 1 pairs of custom at 8a15cb4e95

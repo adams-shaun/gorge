@@ -37,7 +37,7 @@ var hostedFilterPropsResidualCards = []struct {
 	// Refused by evidence: its hosted-Commander focus games offer different
 	// options (testdata/repro/emrakul_the_world_anew_hosted_cmdr_focus.repro.json,
 	// 7f4a947dbb).
-	{"Emrakul, the World Anew", cardset.StatusRefused, "options", false},
+	{"Emrakul, the World Anew", cardset.StatusUnverified, "", false}, // Unrefused by regen-main: dirac/oracle/testdata/repro/emrakul-the-world-anew_auto_unrefused.repro.json (dirac/support/unrefused.tsv)
 	// Sink into Stupor needs a permanent or spell the OTHER seat controls to
 	// have a legal target, so its cast is seed-dependent; the status pin and
 	// the clean lockstep games are the regression.
