@@ -2730,6 +2730,13 @@ func (e *Engine) paymentPlanCensusOf(p state.PlayerID, hyp *state.Mana) paymentP
 	if out.complete {
 		out.relaxable, out.relaxed, out.paid, out.gaps = false, nil, nil, nil
 	}
+	if !out.complete && uncountedTapManaPossible(e) {
+		// CR 605.1b: a tap may add mana potentialTapExtra does not count
+		// (Elvish Guidance's one {G} per Elf), so the relaxed and bounded
+		// units and manaTapSingle's one-mana reading may under-produce;
+		// neither proof may claim a play unpayable then.
+		out.relaxable, out.relaxed, out.paid, bounded, plain = false, nil, nil, false, false
+	}
 	if !out.complete {
 		out.outruns = censusOutruns(e, p, plain, sources)
 	}
