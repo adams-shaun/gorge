@@ -35,6 +35,24 @@ func feeLandScen(t *testing.T) (*scen, map[string]CardID, CardID) {
 	return newScenTable(t, tbl, Config{NoElide: true}), id, tre
 }
 
+// paidFilterScen is a fresh scenario over the koskunkeep fixture's Koskun
+// Keep ({T}: Add {C}; {1},{T}: Add {R}; {2},{T}: Add {B} or {G}) and Plains,
+// a paid filter set whose second ability is the {B}/{G} choice.
+func paidFilterScen(t *testing.T) (*scen, map[string]CardID) {
+	t.Helper()
+	set := cardsettest.Set(t, "koskunkeep")
+	deck := []cardset.Entry{{Name: "Koskun Keep", Count: 1}, {Name: "Plains", Count: 2}}
+	tbl, da, _, err := set.Matchup(deck, deck)
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := map[string]CardID{}
+	for _, c := range da {
+		id[tbl.Cards[c].Name] = c
+	}
+	return newScenTableLib(t, tbl, id["Plains"], Config{NoElide: true}), id
+}
+
 // A land whose only mana ability costs mana (Sunscorched Divide's {1},{T}:
 // Add {R}{W}; Fetid Heath's {W/B},{T}: Add two of W/B) makes its mana only
 // from mana made elsewhere: an unless cost (Lim-Dûl's Hex's "pay {B} or
@@ -69,6 +87,22 @@ func TestUnlessCostFeeLandNetsItsMana(t *testing.T) {
 		}
 		if sc.s.canPayGenCapped(sc.k, 0, kop.PayMana, 0, b, 0) {
 			t.Error("{B} payable: the Heath's {W/B} needs a W or B the Island cannot make")
+		}
+	})
+	t.Run("Koskun Keep's paid filter set", func(t *testing.T) {
+		sc, id := paidFilterScen(t)
+		sc.perm(id["Koskun Keep"], 0)
+		sc.perm(id["Plains"], 0)
+		sc.perm(id["Plains"], 0)
+		// The Keep's first paid ability ({1},{T}: Add {R}) is the control: a
+		// Plains pays its fee.
+		if !sc.s.canPayGenCapped(sc.k, 0, kop.PayMana, 0, int16(1)<<(3*kop.R), 0) {
+			t.Fatal("{R} unpayable: a Plains pays the Keep's {1}")
+		}
+		// The set's later ability ({2},{T}: Add {B} or {G}) must be priced too:
+		// the two Plains pay its {2} and it makes the {B} (CR 605.3b).
+		if !sc.s.canPayGenCapped(sc.k, 0, kop.PayMana, 0, b, 0) {
+			t.Error("{B} unpayable: the Keep's {2},{T} nets a {B} from the two Plains")
 		}
 	})
 }
