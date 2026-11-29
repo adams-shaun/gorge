@@ -20,7 +20,7 @@ func TestStaticSelfExileFromCommandMeetsNoExileReturn(t *testing.T) {
 	t.Parallel()
 	e := New(Config{Seed: 1, Names: []string{"a", "b"}, Decks: [][]*cards.Card{mountainDeck(t, 40), mountainDeck(t, 40)}})
 	host := onBoard(t, e, 0, "Name:Test Grasp\nManaCost:2 W\nTypes:Enchantment\n"+
-		"SVar:SelfExile:DB$ ChangeZone | Defined$ Self | Origin$ Battlefield | Destination$ Exile\nOracle:x\n")
+		"SVar:SelfExile:DB$ ChangeZone | Destination$ Exile | Origin$ Battlefield | Defined$ Self\nOracle:x\n")
 
 	exiled := e.G.AddObject(card(t, siegeExiledCard), 1)
 	exiled.Zone = state.ZExile
@@ -28,15 +28,15 @@ func TestStaticSelfExileFromCommandMeetsNoExileReturn(t *testing.T) {
 	e.G.Obj(host).ExileReturn = []state.ExileReturnEntry{{Obj: exiled.ID, From: state.ZBattlefield}}
 
 	eff := e.G.AddObject(card(t, "Name:Blinding Beam Effect\nTypes:Effect\n"+
-		"SVar:ExileEffect:DB$ ChangeZone | Defined$ Self | Origin$ Command | Destination$ Exile\nOracle:x\n"), 0)
+		"SVar:EndSkip:DB$ ChangeZone | Destination$ Exile | Origin$ Command | Defined$ Self\nOracle:x\n"), 0)
 	eff.Zone = state.ZCommand
 	e.G.SetZone(state.ZCommand, 0, append(e.G.Zone(state.ZCommand, 0), eff.ID))
 	e.staticEpoch, e.activeEpoch = -1, -1
 
-	body := cards.ResolveSVar(eff.Face().SVars, "ExileEffect")
+	body := cards.ResolveSVar(eff.Face().SVars, "EndSkip")
 	hostBody := cards.ResolveSVar(e.G.Obj(host).Face().SVars, "SelfExile")
 	if body == nil || hostBody == nil {
-		t.Fatal("precondition: an ExileEffect / SelfExile body did not compile")
+		t.Fatal("precondition: an EndSkip / SelfExile body did not compile")
 	}
 	if !changeZoneMovesOnlySelfOffBattlefield(body) || !changeZoneMovesOnlySelfOffBattlefield(hostBody) {
 		t.Fatal("precondition: the bodies are not self-only off-battlefield moves")
