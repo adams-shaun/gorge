@@ -758,7 +758,7 @@ func (s *State) FeatPlannedCast(p uint8, o Obj, mode uint8) bool {
 			return false
 		}
 	}
-	if s.deferLive(k) && !s.affordsUngrantedCast(k, p, o, &cost, payDesc{class: pdSpell, card: s.objs[o].card, src: NoSlot, og: s.restrOriginOfObj(o)}) {
+	if s.deferLive(k) && !DebugNoDeferCensusCast && !s.affordsUngrantedCast(k, p, o, &cost, payDesc{class: pdSpell, card: s.objs[o].card, src: NoSlot, og: s.restrOriginOfObj(o)}) {
 		// A Taps watcher, mana rider or Condition split the planner defers
 		// (planDeferred) leaves its sources out of the census: when the
 		// remaining units cannot pay, the planner returns insufficient and

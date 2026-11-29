@@ -120,7 +120,11 @@ func TestMBCDeferredMultiManaHostRecord(t *testing.T) {
 func mbcDeferredDiverges(t *testing.T, reg *cards.Registry, c effectLongCase, r *Repro) bool {
 	t.Helper()
 	dirac.DebugNoTapsDeferYield = true
-	defer func() { dirac.DebugNoTapsDeferYield = false }()
+	dirac.DebugNoDeferCensusCast = true
+	defer func() {
+		dirac.DebugNoTapsDeferYield = false
+		dirac.DebugNoDeferCensusCast = false
+	}()
 	res, _ := effectLongPlay(t, reg, c, r, printedDelveSet(t, r.Cards), &ScriptPolicy{Actions: r.Actions})
 	return res.Div != nil
 }

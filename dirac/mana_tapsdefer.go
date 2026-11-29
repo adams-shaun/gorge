@@ -28,6 +28,12 @@ var DebugNoTapsDefer bool
 // test flips it to prove the recordings exercise it.
 var DebugNoTapsDeferYield bool
 
+// DebugNoDeferCensusCast drops FeatPlannedCast's deferred-source census check
+// (featview.go): the kernel then claims a payment action for a cast whose only
+// sources the planner defers, as it did before the check. The lockstep's
+// mutation test flips it to prove the Manabarbs recording exercises the check.
+var DebugNoDeferCensusCast bool
+
 // tapsWatchClass classifies a tap of sl for mana against the battlefield's
 // lowered Taps watchers: painN is the damage the tap deals its payer (the
 // Pain-class watchers' amounts, plus a deferred TapsForMana watcher's
