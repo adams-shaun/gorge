@@ -495,6 +495,7 @@ def repo():
 
 def wrapper_output(repo, *args, env=None):
     e = dict(os.environ, TEST_TARGETS_SCOPED="1", BASE="land")
+    e.pop("AGENTCTL_SEAT", None)  # a seat running these tests must not turn its own seat rules on in them
     e.update(env or {})
     e.pop("GORGE_CARDS", None)
     return subprocess.run(["bash", "scripts/test-targets.sh", *args], cwd=repo, env=e, capture_output=True, text=True)
@@ -504,6 +505,17 @@ def wrapper(repo, *args, env=None):
     r = wrapper_output(repo, *args, env=env)
     lines = [l for l in r.stdout.splitlines() if l.startswith("test-")]
     return r.returncode, lines, r.stderr
+
+
+def test_a_seat_cannot_turn_the_remote_box_off_itself(repo, tmp_path):
+    # 11-29: seats typed GORGE_REMOTE_OFF=1; in a seat only the machine's env file decides.
+    envf = tmp_path / "machine.env"
+    envf.write_text('echo "envfile-saw-off=${GORGE_REMOTE_OFF:-}" >&2\n')
+    base = {"PKG": "./x", "RUN": "TestA", "GORGE_TEST_TARGETS_ENV": str(envf), "GORGE_REMOTE_OFF": "1"}
+    rc, _, err = wrapper(repo, "one", env=dict(base, AGENTCTL_SEAT="s1"))
+    assert "envfile-saw-off=\n" in err and "not a seat's; ignored" in err, err
+    rc, _, err = wrapper(repo, "one", env=base)
+    assert "envfile-saw-off=1\n" in err and "ignored" not in err, err
 
 
 def test_missing_cards_link_is_env_exit_3(repo):

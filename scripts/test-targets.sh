@@ -45,6 +45,13 @@ mode=${1:-}
 case $mode in one | targeted | smart | list) ;; *) echo "usage: test-targets.sh one|targeted|smart|list" >&2; exit 2 ;; esac
 top=$(git rev-parse --show-toplevel) || exit 2
 cd "$top" || exit 2
+# In an agentctl seat, whether a run goes to a remote box is the machine's call (test-targets.env sets GORGE_REMOTE_OFF
+# for the modes it keeps here), never the seat's. 11-29: seats typed GORGE_REMOTE_OFF=1 and ran dirac/oracle on the
+# home box while the remote box sat mostly idle.
+if [ -n "${AGENTCTL_SEAT:-}" ] && [ -n "${GORGE_REMOTE_OFF:-}" ]; then
+	echo "test-targets: note: GORGE_REMOTE_OFF is the machine's setting (test-targets.env), not a seat's; ignored" >&2
+	unset GORGE_REMOTE_OFF
+fi
 # The operator's settings (GORGE_POOLS, GATE_AFFECTED_REPO, GORGE_HEAVY_LOCK, ...), outside the repository.
 envfile=${GORGE_TEST_TARGETS_ENV:-${XDG_CONFIG_HOME:-$HOME/.config}/gorge/test-targets.env}
 # shellcheck disable=SC1090
