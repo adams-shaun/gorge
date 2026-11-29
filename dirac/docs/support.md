@@ -32,11 +32,11 @@ A card is **supported** when kgen lowers it, it is not refused by name, and it h
 | WOE | 281 | 269 | 0 | 4 | 265 | 265 | 1 | 1 | 281 | 269 | 265 |
 | MBC | 2214 | 2060 | 5 | 38 | 2017 | 2016 | 8 | 8 | 2213 | 2059 | 2017 |
 | CMM | 737 | 650 | 6 | 38 | 606 | 606 | 9 | 9 | 737 | 650 | 606 |
-| MH3 | 308 | 253 | 4 | 19 | 230 | 230 | 1 | 1 | 308 | 253 | 230 |
+| MH3 | 308 | 253 | 3 | 20 | 230 | 230 | 1 | 1 | 308 | 253 | 230 |
 | MH2 | 309 | 275 | 2 | 15 | 258 | 258 | 1 | 1 | 309 | 275 | 258 |
 | CM2 | 279 | 247 | 1 | 5 | 241 | 241 | 10 | 10 | 279 | 247 | 241 |
-| hosted-cmdr | 1234 | 1223 | 22 | 123 | 1078 | 1078 | 33 | 33 | 1233 | 1222 | 1078 |
-| ALL | 34480 | 27477 | 71 | 1070 | 26336 | 26331 | 33 | 33 | 32729 | 26982 | 25960 |
+| hosted-cmdr | 1234 | 1223 | 21 | 124 | 1078 | 1078 | 33 | 33 | 1233 | 1222 | 1078 |
+| ALL | 34480 | 27477 | 69 | 1072 | 26336 | 26331 | 33 | 33 | 32729 | 26982 | 25960 |
 
 The `4-seat` column is a ceiling; `4-seat pod-evidenced` is its proven subset, the `4-seat` cards with an evidence row whose seats field is four or more. The `4-seat` definition has not changed.
 
@@ -5403,19 +5403,19 @@ Nothing else is covered. A card none of these runs reaches is unverified, whatev
 
 ## Refused by name
 
-79 cards, by what differed in the game that showed them. Each has a file in `dirac/support/refused` naming the card, the difference and the game.
+77 cards, by what differed in the game that showed them. Each has a file in `dirac/support/refused` naming the card, the difference and the game.
 
 | what differed | cards |
 |---|---:|
 | deferred | 34 |
 | lockstep | 10 |
-| options | 8 |
+| options | 7 |
 | projection-Cards.Damage | 1 |
 | projection-Cards.Flags | 3 |
 | projection-Cards.Pos | 5 |
 | projection-Cards.Zone | 2 |
 | projection-NInst | 1 |
-| projection-NStack | 3 |
+| projection-NStack | 2 |
 | projection-Pool | 1 |
 | unmodelled-endure | 1 |
 | unmodelled-landgrant | 4 |
