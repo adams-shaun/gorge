@@ -42,8 +42,8 @@ func TestLifeGapAutopayPlainCastPriced(t *testing.T) {
 	if !offered(g) {
 		t.Fatal("the {4}{R} cast four lands and the Ogre's life pay is not offered: gorge's planner prices it with the Ogre's last-resort unit")
 	}
-	if offered(x) {
-		t.Fatal("the {X}{R} cast is offered: gorge's planner never prices an {X} cost, so the autopay surface drops it")
+	if !offered(x) {
+		t.Fatal("the {X}{R} cast is not offered: gorge's planner prices it at X = 0 (CR 107.1b), a payment action on the autopay surface")
 	}
 	sc.s.pl[0].life = 3
 	if offered(g) {
