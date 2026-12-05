@@ -420,7 +420,7 @@ func TestNonCommanderCreatureIsNeverAsked(t *testing.T) {
 // TestTwoCommandersParkedAtOnceAreAskedOneAtATime pins the queue: a burst
 // that would destroy two of the same owner's commanders parks both as CR
 // 903.9a arrivals (each a logged graveyard move in cmdZoneDue) but asks only
-// one decision at a time -- the first answer moves its commander, and the
+// one decision at a time -- the first answer is held, and the
 // state-based check that follows the answer (Submit's tail) asks the second.
 // Both accepts land both commanders in the command zone, and the log
 // carries exactly two commander-zone asks (never one, never three).
@@ -441,8 +441,8 @@ func TestTwoCommandersParkedAtOnceAreAskedOneAtATime(t *testing.T) {
 		t.Fatalf("pending = %+v, want a commander_zone decision (first of two)", d)
 	}
 	submit(t, e, 0) // accept a
-	if got := e.G.Obj(a).Zone; got != state.ZCommand {
-		t.Fatalf("first accepted commander zone = %v, want command", got)
+	if got := e.G.Obj(a).Zone; got != state.ZGraveyard {
+		t.Fatalf("first accepted commander zone = %v before the second answer, want graveyard (CR 704.3: the returns are simultaneous)", got)
 	}
 
 	d = e.Pending()

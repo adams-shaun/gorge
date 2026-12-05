@@ -225,6 +225,7 @@ func (e *Engine) commanderZoneSBA() {
 	}
 	e.cmdZoneDue = due
 	if len(due) == 0 {
+		e.flushCmdZoneAccepted()
 		return
 	}
 	pick := -1
@@ -240,6 +241,7 @@ func (e *Engine) commanderZoneSBA() {
 		}
 	}
 	if pick < 0 {
+		e.flushCmdZoneAccepted()
 		return
 	}
 	id := due[pick]
@@ -249,6 +251,21 @@ func (e *Engine) commanderZoneSBA() {
 		ev:  events.Event{Kind: events.MoveZone, Obj: id, From: o.Zone, To: state.ZCommand, Player: o.Owner},
 		obj: id, sba: true})
 	e.askCommandZone(o.Owner)
+}
+
+// flushCmdZoneAccepted performs the CR 903.9a returns the owners accepted:
+// every choice of one check is made first, in APNAP order (CR 101.4), and the
+// state-based actions then happen simultaneously (CR 704.3), so the moves are
+// emitted together, in the order the owners answered, once no owner is left
+// to ask. A commander that has left its zone meanwhile stays put.
+func (e *Engine) flushCmdZoneAccepted() {
+	acc := e.cmdZoneAccepted
+	e.cmdZoneAccepted = nil
+	for _, pm := range acc {
+		if o := e.G.Obj(pm.obj); o != nil && o.Zone == pm.ev.From {
+			e.emit(pm.ev)
+		}
+	}
 }
 
 // cmdZoneSBAHolds reports whether a CR 903.9a choice holds the state-based
@@ -266,6 +283,9 @@ func (e *Engine) cmdZoneSBAHolds() bool {
 	}
 	if e.pending == nil {
 		return false
+	}
+	if len(e.cmdZoneAccepted) > 0 {
+		return true
 	}
 	for _, id := range e.cmdZoneDue {
 		if o := e.G.Obj(id); o != nil && (o.Zone == state.ZGraveyard || o.Zone == state.ZExile) && !e.G.Players[o.Owner].Lost {
@@ -452,9 +472,8 @@ func (e *Engine) handleCmdZone(d *decision.Decision, in decision.Intent) {
 	}
 	switch {
 	case pm.sba && accept:
-		if o := e.G.Obj(pm.obj); o != nil && o.Zone == pm.ev.From {
-			e.emit(pm.ev)
-		}
+		// Held until every owner of the check has answered (CR 704.3).
+		e.cmdZoneAccepted = append(e.cmdZoneAccepted, pm)
 	case pm.sba:
 		// Decline: the commander stays where it is.
 	case accept:

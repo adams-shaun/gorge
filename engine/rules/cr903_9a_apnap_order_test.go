@@ -48,3 +48,40 @@ func TestCR903_9aCommanderReturnAsksOwnersInAPNAPOrder(t *testing.T) {
 		}
 	}
 }
+
+// TestCR101_4CommanderReturnsMoveAfterEveryAnswer: the CR 903.9a returns are
+// one simultaneous set of state-based actions (CR 704.3), and the choices are
+// made first, in APNAP order (CR 101.4); then the actions happen together. So
+// an owner already answered YES still has the commander in the graveyard when
+// the next owner is asked, and every accepted commander moves after the last
+// answer.
+func TestCR101_4CommanderReturnsMoveAfterEveryAnswer(t *testing.T) {
+	t.Parallel()
+	e, _ := cmdZoneGame(t, [][]string{{tinyCmdSrc}, {tinyCmdSrc}, {tinyCmdSrc}, {tinyCmdSrc}})
+	c3 := fieldCommander(t, e, 3, 0)
+	c0 := fieldCommander(t, e, 0, 0)
+	e.G.Active = 3
+	e.G.Obj(c3).Damage = 1
+	e.G.Obj(c0).Damage = 1
+
+	e.checkStateBased()
+
+	d := e.Pending()
+	if d == nil || d.Kind != decision.KCommanderZone || d.Player != 3 {
+		t.Fatalf("first ask = %+v, want seat 3's commander_zone", d)
+	}
+	submit(t, e, 0) // seat 3: yes
+	d = e.Pending()
+	if d == nil || d.Kind != decision.KCommanderZone || d.Player != 0 {
+		t.Fatalf("second ask = %+v, want seat 0's commander_zone", d)
+	}
+	if z := e.G.Obj(c3).Zone; z != state.ZGraveyard {
+		t.Fatalf("CR 101.4/704.3: seat 3's commander zone = %v when seat 0 is asked, want graveyard (moves are simultaneous, after every answer)", z)
+	}
+	submit(t, e, 0) // seat 0: yes
+	for _, c := range []state.ObjID{c3, c0} {
+		if z := e.G.Obj(c).Zone; z != state.ZCommand {
+			t.Fatalf("commander %v zone = %v after the last answer, want command", c, z)
+		}
+	}
+}

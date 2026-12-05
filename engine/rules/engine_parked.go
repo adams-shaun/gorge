@@ -96,8 +96,12 @@ type engineParked struct {
 	// not re-offered until it arrives anew. cmdZoneScan is the log index the
 	// scan has reached. Both are a pure function of the log; Clone copies
 	// them. Always empty/zero in a non-Commander game.
-	cmdZoneDue  []state.ObjID `clone:"deep"`
-	cmdZoneScan int           `clone:"deep"`
+	cmdZoneDue []state.ObjID `clone:"deep"`
+	// cmdZoneAccepted holds the CR 903.9a returns already answered YES in the
+	// running check, in answer (APNAP) order; they move together once the last
+	// owner has answered (flushCmdZoneAccepted).
+	cmdZoneAccepted []cmdZoneMove `clone:"deep"`
+	cmdZoneScan     int           `clone:"deep"`
 	// cmdZoneDep is the DepSeq watermark the CR 903.9a split scan has checked
 	// through (collectCommanderArrivals): a split stamp at or below it is a
 	// departure an earlier state-based check already consumed, so that

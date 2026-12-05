@@ -101,16 +101,22 @@ func TestNSeatCommanderZoneAsk(t *testing.T) {
 			t.Fatalf("ask %d: kind %d sub %d player %d n %d src %d, want seat %d's commander %d", i, d.Kind, d.Sub, d.Player, d.N, d.Options[0].Source(), w.p, os[i])
 		}
 		s.Apply(d.Options[w.mode])
+		// CR 101.4, 704.3: every answer comes first, the returns happen together
+		if z := s.objs[os[i]].zone; z != w.z {
+			t.Fatalf("ask %d: the commander moved to zone %v before the last answer", i, z)
+		}
+	}
+	if d := s.Step(); d.Kind == DkChoose && d.Sub == ChCommanderZone {
+		t.Fatalf("a fourth ask, to seat %d", d.Player)
+	}
+	for i, w := range want {
 		wantZ := kop.ZoneCommand
 		if w.mode != 0 {
 			wantZ = w.z
 		}
 		if z := s.objs[os[i]].zone; z != wantZ {
-			t.Fatalf("ask %d: mode %d left the commander in zone %v, want %v", i, w.mode, z, wantZ)
+			t.Fatalf("commander %d: mode %d left it in zone %v, want %v", i, w.mode, z, wantZ)
 		}
-	}
-	if d := s.Step(); d.Kind == DkChoose && d.Sub == ChCommanderZone {
-		t.Fatalf("a fourth ask, to seat %d", d.Player)
 	}
 }
 
