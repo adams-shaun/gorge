@@ -209,6 +209,12 @@ func (s *State) projObj(k *prep, i Obj, po *ProjObj) {
 	}
 	if ob.of&ofPending != 0 {
 		po.Zone, po.ZoneIdx = kop.ZoneLibrary, 255 // gorge's minted token, in no zone list (zone 0)
+		if k.gen != nil && k.gen.anyBecomeCopy {
+			if b := s.parkedCopyBase(k, i); b != NoCard {
+				po.Base = b // a token copy of a copy waits on the copy's printed card (ctr_entryperkind.go)
+				po.Flags |= ProjBase
+			}
+		}
 	}
 	if s.g.linkHide != 0 && ob.zone == kop.ZoneExile && s.hideHas(i) {
 		po.Flags |= ProjFaceDown // a Hideaway card is exiled face down (kw_hideaway.go)
