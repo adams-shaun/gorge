@@ -32,7 +32,13 @@ func (s *State) tapForSpellPlain(k *prep, e *stackEntry, cost *kop.ManaCost, any
 	// the seAbility branch's paymentStranded does, and handed the shortened
 	// cost it would count that mana twice and tap short a payment the window
 	// funds (as the k.phyMana arm keeps phyPay unshortened).
-	short := s.restrAdmShortCost(k, e, *cost)
+	short, x := s.restrAdmShortCost(k, e, *cost), int(e.x)
+	if s.bld().xPlan {
+		// the {X} payment action's announced cost (rearmAutoPay): the
+		// restricted mana the spell admits pays the folded X too (CR 106.6,
+		// pay.PlanPool), which the unfolded cost's shortening never reaches
+		short, x = s.restrAdmShortCost(k, e, xFolded(*cost, x)), 0
+	}
 	if s.buildIsTb(k) {
 		// A planned twobrid cast (CR 107.4e): the cast planner resolves the
 		// announced faces (planTwobridCost) and prices the printed census. A
@@ -57,10 +63,10 @@ func (s *State) tapForSpellPlain(k *prep, e *stackEntry, cost *kop.ManaCost, any
 	// for a play the census cannot pay). A cast the census cannot pay keeps
 	// the fee-inclusive witness, the phased script's plan, and the window
 	// after it.
-	if s.tapForTryCensus(k, e.ctrl, &short, int(e.x), e.obj, anyColor) {
+	if s.tapForTryCensus(k, e.ctrl, &short, x, e.obj, anyColor) {
 		return false
 	}
-	if s.cfg&cfgGorgeAutopay == 0 && s.tapForTry(k, e.ctrl, &short, int(e.x), e.obj, anyColor) {
+	if s.cfg&cfgGorgeAutopay == 0 && s.tapForTry(k, e.ctrl, &short, x, e.obj, anyColor) {
 		// the phased script's plan: the full surface's payment prices it
 		// (CR 605.3b). Gorge's autopay payment planner prices the census
 		// alone and the play only a funded fee gap pays stays for the
