@@ -216,6 +216,7 @@ var rulesOnly = map[string]string{
 	"CommanderCasts":      "an oracle scenario's restated commander tax",
 	"Start":               "a scripted scenario start, set on rules.Config by the oracle harness",
 	"AnnounceActivations": "a cross-engine driver's own payment rule; no host table sets it",
+	"CombatDivisionOrder": "a cross-engine driver's own division order; no host table sets it",
 }
 
 // gameOnly names the game.Config fields with no rules.Config counterpart.

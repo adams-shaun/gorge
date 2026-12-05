@@ -115,6 +115,16 @@ type Config struct {
 	// zero value (false) keeps the planner's witness, byte for byte.
 	// Genesis configuration; replay must pass the same value.
 	AnnounceActivations bool
+	// CombatDivisionOrder, when non-nil, orders the attackers whose combat
+	// damage division is asked in one damage pass (CR 510.1c, CR 702.19b):
+	// it reports whether attacker a is asked before attacker b. The CR fixes
+	// no order among these announcements, so this is a measurement hook for
+	// a cross-engine driver that needs both engines to ask in one order. nil
+	// (the zero value) keeps battlefield order, byte for byte. The sort is
+	// stable and covers only the attacker entries; a band blocker's division
+	// (banding.go) stays after them in its own order. Genesis configuration;
+	// replay must pass the same function.
+	CombatDivisionOrder func(a, b state.ObjID) bool
 	// Start, when non-nil, is a scripted start (start.go): genesis deals and
 	// shuffles as usual, then rearranges each seat into the described position
 	// before turn 1, as events in the hash chain. nil (every Config before
