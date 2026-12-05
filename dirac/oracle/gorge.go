@@ -1203,13 +1203,16 @@ func (g *GorgeSide) priorityVocabulary(fr *frame) {
 		}
 		if pa.Cast.CastMode() == "" && castHasX(e.G.Obj(pa.Cast.Object)) {
 			// gorge's planner witnesses a plain {X} cast at its smallest
-			// announcement (rules planCastPaymentChecked, CR 107.1b); the
-			// kernel pays the cast the way the potential play below reaches
-			// it -- the largest-X witness floated, then X announced -- so
-			// the oracle lowers that play on either surface, and the planned
-			// action only puts it in the autopay vocabulary.
+			// announcement (rules planCastPaymentChecked, CR 107.1b). On the
+			// autopay surface that payment action is the cast: it taps
+			// nothing before X is announced, then pays the planner's plan for
+			// the announced X (rearmAutoPay), as the kernel's xPlan cast does.
+			// On the full surface the oracle lowers the potential play below
+			// (the largest-X witness floated, then X announced).
 			xPlanned = append(xPlanned, pa.Cast.Object)
-			continue
+			if !g.Cfg.GorgeAutopaySurface {
+				continue
+			}
 		}
 		a, skip, unknown := g.plannedCastAction(pa, ref)
 		if skip {
