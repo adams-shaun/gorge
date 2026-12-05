@@ -1089,7 +1089,36 @@ func (s *State) autopayPlansX(p uint8, o Obj, mode uint8) bool {
 	}
 	// where the planner mirror prices the smallest X, its verdict decides;
 	// a shape only the potential planner prices falls to gorgeLowers
-	return !s.FeatXCastPriced(p, o) || s.FeatPlannedXCast(p, o)
+	if !s.FeatXCastPriced(p, o) {
+		return s.xShapePlanned(p, o)
+	}
+	return s.FeatPlannedXCast(p, o)
+}
+
+// xShapePlanned: a plain {X} cast whose cost shape the planner mirror declines
+// (plannedCastCostOfX) is still planned by gorge, whose cast planner hands
+// every plain {X} cast to potentialModeCastPlan (planCastPaymentChecked), and
+// that plan pays the smallest X from the planner's census alone: no mana
+// ability an effect grants, none a Taps watcher defers (rules/pay
+// PaymentAbility). So on the autopay surface the cast is a payment action
+// only when that census pays the composed price at the smallest X; a cast
+// only a grant funds is the potential walk's, which the autopay surface
+// drops (Mathemagics beside Resonating Lute, CR 107.1b, 601.2f).
+func (s *State) xShapePlanned(p uint8, o Obj) bool {
+	k := s.k()
+	if k.gen == nil {
+		return true
+	}
+	c := s.objs[o].card
+	cost := atSmallestX(k, c, k.cards[c].cost, true)
+	addCommanderTax(&cost, s.commanderTax(SeatIx(p), o))
+	cost = s.featCost(k, SeatIx(p), c, o, cost)
+	d := payDesc{class: pdSpell, card: c, src: NoSlot, og: s.restrOriginOfObj(o)}
+	if (len(k.gen.grantPC) != 0 && s.liveGrantGap(k, p) || k.gen.anyComboDyn && s.comboDynLive(k, p) || s.eachPickSources(k, p).any() || s.deferLive(k) && !DebugNoDeferCensusCast) &&
+		!s.affordsUngrantedCast(k, p, o, &cost, d) {
+		return false
+	}
+	return true
 }
 
 // flashbackPartsDisjoint: the flashback cast of card c at cost, whose additional cost sacrifices
