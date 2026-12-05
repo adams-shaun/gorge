@@ -1,0 +1,19 @@
+{
+  "card": "Spell Burst",
+  "class": "lockstep",
+  "why": "a plain {X} cast is offered at its smallest X (CR 107.1b): with only an X-bound target whose X no source can pay, gorge's planner declines the cast and the kernel's autopay offer follows the potential planner (tail-26 pair 28, decision 579)",
+  "repro": {
+    "pool": "tail-26",
+    "surface": "autopay",
+    "seed": 1,
+    "pair": 28,
+    "policy": "random",
+    "mulligans": 1
+  },
+  "evidence": [
+    "ev-tail-26-c000",
+    "ev-tail-26-c001",
+    "ev-tail-26-c002",
+    "ev-tail-26-s000"
+  ]
+}
