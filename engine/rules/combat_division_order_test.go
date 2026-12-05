@@ -7,6 +7,7 @@ import (
 
 	"github.com/adams-shaun/gorge/engine/decision"
 	"github.com/adams-shaun/gorge/engine/events"
+	"github.com/adams-shaun/gorge/engine/rules/resolve"
 	"github.com/adams-shaun/gorge/engine/state"
 	"github.com/adams-shaun/gorge/testkit/testutil"
 )
@@ -96,5 +97,24 @@ func TestCombatDivisionOrderNilKeepsBattlefieldOrder(t *testing.T) {
 	first, bf0, _ := firstDivisionAttacker(t, nil)
 	if first != bf0 {
 		t.Fatalf("nil hook asked %d, want the battlefield-first attacker %d", first, bf0)
+	}
+}
+
+// The resolution kernel's checkpoint restore (resolveBoard.Restore) rebuilds
+// the engine from a Clone of S0, which drops every clone:"hook" field. The
+// order hook is genesis configuration for the whole lineage, like the taped
+// die-roll override, so the restore must keep it: before this, a game whose
+// resolution kernel restored once asked every later combat division in
+// battlefield order (xengine random seed 23: the hook was set for the first
+// division and nil for the rest).
+func TestCombatDivisionOrderSurvivesCheckpointRestore(t *testing.T) {
+	t.Parallel()
+	reg := testutil.CorpusRegistry(t)
+	e, _ := combatTriggerBoard(t, reg, []string{"Colossal Dreadmaw"}, nil, []string{"Grizzly Bears"}, nil)
+	e.combatDivisionOrder = func(a, b state.ObjID) bool { return a < b }
+	cp := asResolve(e).Checkpoint()
+	asResolve(e).Restore(&resolve.Checkpoint{S0: cp}, len(e.L.Events))
+	if e.combatDivisionOrder == nil {
+		t.Fatal("the checkpoint restore dropped Config.CombatDivisionOrder")
 	}
 }
