@@ -306,6 +306,13 @@ func gorgeCombatGame(t *testing.T, n int, seed uint64, limit int) (out []combatE
 				}
 			}
 			ev.det = fmt.Sprintf("attackers %d blockable %d pairs %d blocks %d tramplers %d", nAtk, len(atk), len(d.Options), len(ch), tr)
+		case decision.KChoose:
+			// a trampler's damage division (CR 702.19b): the lethal-first
+			// default, its first option; no event (the kernel answers its own)
+			if len(d.Options) == 0 || d.Options[0].Kind != "division" {
+				t.Fatalf("n=%d seed %d: unexpected gorge choose %+v", n, seed, d.Options)
+			}
+			ch = []int{0}
 		default:
 			t.Fatalf("n=%d seed %d: unexpected gorge decision %v", n, seed, d.Kind)
 		}
@@ -466,6 +473,12 @@ func kernelCombatGame(t *testing.T, n int, seed uint64, limit int) (out []combat
 			if a.Kind() == AkDone {
 				inDecl = false // the next blockers decision is the next defender's
 			}
+		case DkChoose:
+			// a trampler's damage division (CR 702.19b): the lethal-first default
+			if d.Sub != ChDivide {
+				t.Fatalf("n=%d seed %d: unexpected kernel choose %d", n, seed, d.Sub)
+			}
+			a = d.Options[0]
 		default:
 			t.Fatalf("n=%d seed %d: unexpected kernel decision %v", n, seed, d.Kind)
 		}

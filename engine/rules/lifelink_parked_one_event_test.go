@@ -81,6 +81,7 @@ func TestLifelinkTrampleOverWithParkedHitIsOneLifeGainEvent(t *testing.T) {
 	submitAttackers(t, e, dancer)
 	start := len(e.L.Events)
 	submitBlockers(t, e, bears)
+	answerTrampleDivision(t, e)
 	if asks := declineParkedDamageReplacements(t, e); asks != 1 {
 		t.Fatalf("damage replacement asks = %d, want 1 (the trample hit parked)", asks)
 	}
