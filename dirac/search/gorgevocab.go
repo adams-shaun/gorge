@@ -59,7 +59,8 @@ func (sr *Searcher) gorgeDeclinesX(s *dirac.State, d *dirac.Decision, a dirac.Ac
 	if z := s.ObjZone(o); !sr.declinePlainX && a.Mode() == 0 && (z == kop.ZoneHand || z == kop.ZoneCommand) {
 		// gorge's planner pays a plain {X} cast from the hand or the command
 		// zone at its smallest announcement (rules planCastPaymentChecked,
-		// CR 107.1b), so it is a payment action whenever the kernel offers it
+		// CR 107.1b): the kernel's autopay surface offers it exactly when
+		// gorge lists that payment action (dirac legal.go autopayPlansX)
 		return false
 	}
 	return !s.FeatPoolPays(d.Player, o, a.Mode()&1) // seat-ok: the kicked bit

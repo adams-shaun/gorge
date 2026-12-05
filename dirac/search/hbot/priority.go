@@ -135,8 +135,8 @@ func (bt *Bot) plannedVisible(s *dirac.State, me uint8, a dirac.Action) bool {
 	if plannedXCast(s, me, a) {
 		// gorge's planner pays a plain {X} cast from the hand or the command
 		// zone at its smallest announcement (rules planCastPaymentChecked, CR
-		// 107.1b): a payment action whenever the kernel's autopay surface
-		// offers the cast (dirac legal.go autopayPlansX)
+		// 107.1b): the kernel's autopay surface offers such a cast exactly
+		// when gorge lists that payment action (dirac legal.go autopayPlansX)
 		return !s.FeatScripted(me, a)
 	}
 	if !planShapedCast(s, a) || !s.FeatPlannedCast(me, o, a.Mode()) {

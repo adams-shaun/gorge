@@ -1070,16 +1070,26 @@ func (s *State) gorgeOffers(p uint8, o Obj, mode uint8) bool {
 	if k := s.k(); mode == 0 && k.gen != nil && k.gen.anySacX && s.sacXPoolOffer(k, p, o) {
 		return true // the floating pool pays it at some announced Sac<X> count (cost_sacx.go)
 	}
-	return (s.cfg&cfgGorgeAutopay == 0 || s.autopayPlansX(o, mode)) && s.gorgeLowers(p, o, false)
+	if s.cfg&cfgGorgeAutopay != 0 && !s.autopayPlansX(p, o, mode) {
+		return false
+	}
+	return s.gorgeLowers(p, o, false)
 }
 
 // autopayPlansX: under Config.GorgeAutopaySurface, a plain {X} cast from the
-// hand or the command zone is one of gorge's payment actions whenever its
-// planner pays the smallest announcement (rules planCastPaymentChecked, CR
-// 107.1b), so it is on the autopay surface exactly when the potential planner
-// lowers it, and the oracle reaches it by that lowering on either surface.
-func (s *State) autopayPlansX(o Obj, mode uint8) bool {
-	return mode == 0 && s.k().t.Cards[s.objs[o].card].Cost.X != 0 && plainLowerOrigin(s.objs[o].zone)
+// hand or the command zone is one of gorge's payment actions exactly when its
+// planner pays the smallest announcement (rules planCastPaymentChecked ->
+// potentialModeCastPlan under planXCap, CR 107.1b). gorgeOffers also requires
+// gorgeLowers (the potential planner's verdict); this gate adds what the
+// smallest X changes: a CantBeCast bound at that X, and the plain planner
+// mirror's verdict where it prices the cost (FeatPlannedXCast).
+func (s *State) autopayPlansX(p uint8, o Obj, mode uint8) bool {
+	if mode != 0 || !s.FeatXCastAtSmallest(p, o) {
+		return false
+	}
+	// where the planner mirror prices the smallest X, its verdict decides;
+	// a shape only the potential planner prices falls to gorgeLowers
+	return !s.FeatXCastPriced(p, o) || s.FeatPlannedXCast(p, o)
 }
 
 // flashbackPartsDisjoint: the flashback cast of card c at cost, whose additional cost sacrifices
