@@ -143,7 +143,9 @@ func (s *State) beginCast(k *prep, o Obj, mode uint8, tgt uint8) {
 	// (rules payment_plan.go: "a typed MayPlayText$ permission carries a
 	// MayPlayPerm and stays withheld"). Read before the permission is spent.
 	typed := s.cfg&(cfgGorgeLowering|cfgGorgeAutopay) != 0 && mode&castMayPlay != 0 && mode&castFree == 0 && !s.FeatMayPlayUntyped(p, o)
-	s.bld().xPlan = s.autopayXPlan(k, p, o, c, mode, ob.zone) // read before the card leaves its zone
+	if s.bld().xPlan = s.autopayXPlan(k, p, o, c, mode, ob.zone); s.bld().xPlan { // read before the card leaves its zone
+		s.bld().xPlanMana = xZeroMana(s.buildCost(k))
+	}
 	if k.gen != nil {
 		s.bld().fbGrants = s.fbGrants(k, o)
 		s.castFlagsGenTgt(k, o, mode, tgt)
@@ -269,6 +271,23 @@ func plainLowerOrigin(z kop.Zone) bool { return z == kop.ZoneHand || z == kop.Zo
 func (s *State) autopayXPlan(k *prep, p uint8, o Obj, c CardID, mode uint8, z kop.Zone) bool {
 	return s.cfg&cfgGorgeAutopay != 0 && s.cfg&cfgGorgeLowering == 0 && mode == 0 && k.t.Cards[c].Cost.X != 0 &&
 		plainLowerOrigin(z) && s.autopayPlansX(p, o, 0)
+}
+
+// xZeroMana is the mana cost c asks at X = 0, its colours and generic
+// together (the xPlan cast's check that its cost has not changed since gorge
+// planned it).
+func xZeroMana(c kop.ManaCost) uint8 {
+	z := c.AtX(0)
+	n := int(z.Generic)
+	for _, v := range z.Pips {
+		n += int(v)
+	}
+	for _, h := range z.Hyb {
+		if h != 0 {
+			n++
+		}
+	}
+	return uint8(min(n, 255))
 }
 
 // autopayLowersX: the autopay surface lowers a plain {X} cast that is not

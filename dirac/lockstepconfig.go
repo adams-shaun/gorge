@@ -57,6 +57,13 @@ func (s *State) xWindowPays(k *prep, e *stackEntry, a *kop.Ability, sl Slot, cos
 // planner's at the announced X (rearmAutoPay; manaStep's tapForSpellPlain);
 // any other {X} cast pays through the manual window (xWindowPay).
 func (s *State) xGorgePay(k *prep, e *stackEntry, cost *kop.ManaCost) bool {
+	if s.bld().xPlan && xZeroMana(*cost) != s.bld().xPlanMana {
+		// the targets changed the cost since gorge planned the action (a
+		// Fireball's extra target): its plan check fails, X = 0 re-plans
+		// nothing (rearmAutoPay), and the payment falls back to the manual
+		// window
+		return s.xWindowPay(k, e, cost)
+	}
 	if s.bld().xPlan {
 		// gorge planned that witness at the offer, with the card in hand:
 		// it counts toward the hand demand (potential_plan.go's
