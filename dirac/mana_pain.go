@@ -602,8 +602,11 @@ func (s *State) painAvailMaskAt(k *prep, sl Slot, pc *pcard, p uint8) uint8 {
 		return uint8(pc.painCol) & 0x3f
 	}
 	// The cast window (availWinCol) keeps painAvailMask's own life guard; only
-	// the unless / ward window counts a painland's paid-life colour.
-	if s.g.availX&(availWin|availWinCol) == 0 || !pc.painLife ||
+	// the unless / ward window counts a painland's paid-life colour. The X ask
+	// of gorge's {X} payment action (build.xPlan: no witness tapped before
+	// the ask) guards each paid-life source alone, the life of the others
+	// uncommitted (rules xAsk's CostPayableClass over the untapped sources).
+	if s.g.availX&(availWin|availWinCol) == 0 || !pc.painLife || s.g.availX&availWin == 0 && s.buildLive() && s.bld().xPlan ||
 		(s.g.availX&availWin == 0 && !pc.painOnly) {
 		return s.painAvailMask(pc, p)
 	}

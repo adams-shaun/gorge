@@ -3273,7 +3273,7 @@ func (s *State) lowerWitnessEx(k *prep, p uint8, excl Obj) {
 	}
 	cost, _ = s.waterbendBuildCredit(k, p, cost)
 	x := 0
-	if cost.X != 0 {
+	if cost.X != 0 && !s.bld().xPlan {
 		// gorge's witness for an {X} spell pays the largest X the
 		// sources can (rules potentialModeCastPlan): the printed ones (a
 		// granted ability is no witness source; mana_grantedoffers.go)
@@ -3905,8 +3905,8 @@ func (s *State) manaStep(k *prep) bool {
 			// any-colour source answers its lowest colour (windowCol's
 			// noOwed), not the pip the composed Spree cost still owes.
 			s.windowTapUseful(k, e.ctrl, &cost, &cost, true, anyColor, s.bld().pipN == 0, false)
-		} else if cost.X != 0 && s.cfg&cfgGorgeSurface != 0 && !s.bld().xPlan {
-			if !s.xWindowPay(k, e, &cost) {
+		} else if cost.X != 0 && s.cfg&cfgGorgeSurface != 0 && !(s.bld().xPlan && e.x != 0) {
+			if !s.xGorgePay(k, e, &cost) {
 				s.releaseCostTaps(k, &saved)
 				s.reverseCast(k)
 				return true

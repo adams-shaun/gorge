@@ -1690,8 +1690,15 @@ func (s *State) planHandDemand(k *prep, p uint8, pk *planner, exclude Obj) {
 	pl := &s.pl[p]
 	pk.demand = [5]int{}
 	maxD := 0
-	for i := 0; i < int(pl.handN); i++ {
-		o := pl.hand[i]
+	n := int(pl.handN)
+	if s.buildLive() && s.bld().xPlanHand {
+		n++ // the cast card, read as still in hand (xGorgePay)
+	}
+	for i := 0; i < n; i++ {
+		o := s.bld().e.obj
+		if i < int(pl.handN) {
+			o = pl.hand[i]
+		}
 		if o == exclude {
 			continue
 		}

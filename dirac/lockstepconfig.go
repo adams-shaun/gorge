@@ -50,6 +50,25 @@ func (s *State) xWindowPays(k *prep, e *stackEntry, a *kop.Ability, sl Slot, cos
 	return true // gorge's planner declines every {X} activation (planAbilityPayment; hotfix/fl-oracle-5)
 }
 
+// xGorgePay pays an announced-X cast on a gorge surface: the autopay
+// surface's payment action at its smallest X (build.xPlan, X = 0) pays the
+// witness gorge's potential planner finds at that X (rules
+// planCastPaymentChecked under planXCap, CR 107.1b); a larger X is the
+// planner's at the announced X (rearmAutoPay; manaStep's tapForSpellPlain);
+// any other {X} cast pays through the manual window (xWindowPay).
+func (s *State) xGorgePay(k *prep, e *stackEntry, cost *kop.ManaCost) bool {
+	if s.bld().xPlan {
+		// gorge planned that witness at the offer, with the card in hand:
+		// it counts toward the hand demand (potential_plan.go's
+		// PlannedCast{} plan)
+		s.bld().xPlanHand = true
+		s.lowerWitness(k, e.ctrl)
+		s.bld().xPlanHand = false
+		return true
+	}
+	return s.xWindowPay(k, e, cost)
+}
+
 // xWindowPay pays an announced X through gorge's manual CR 601.2g window, which its
 // planner leaves such a cost to (pay.PlanCostDetail "cost:x"): the first useful
 // source, repeated until the pool pays. It reports false when the sources run out;
