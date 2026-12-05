@@ -76,9 +76,11 @@ func countTapped(sc *scen, objs []Obj) int {
 }
 
 // TestXWindowCondSplitCast drives a full autopay-surface {X}{X} cast beside a
-// lucky Gemstone: the seat announces X = 3 and the CR 601.2g window pays
-// through gorge's manual window, the first listed source (the Gemstone, first
-// in battlefield order) until the pool pays.
+// lucky Gemstone. On the autopay surface a plain {X} cast is gorge's payment
+// action (rules planCastPaymentChecked, CR 107.1b): the seat announces X = 3
+// and the planner pays the announced cost (rearmAutoPay, CR 601.2f-h), six
+// Plains, leaving the planner-deferred Gemstone untapped and asking no colour.
+// TestXWindowCondSplitTap keeps the manual window's walk over the Gemstone.
 func TestXWindowCondSplitCast(t *testing.T) {
 	deck := []cardset.Entry{{Name: "Plains", Count: 20}}
 	tbl, _, _, err := cardsettest.Set(t, "fdn").Matchup(deck, deck)
@@ -116,11 +118,6 @@ func TestXWindowCondSplitCast(t *testing.T) {
 				sc.s.Apply(MakeAction(AkChoose, 0, 0, 3)) // X = 3
 				answered = true
 			case ChGenManaChoice:
-				// the lucky Gemstone's arm colour ask, W U B R G over the arm's
-				// colours (its ColAny arm lists all five)
-				if d.N != 5 {
-					t.Fatalf("the arm colour ask lists %d colours, want 5: %v", d.N, d.Options[:d.N])
-				}
 				sc.s.Apply(MakeAction(AkChoose, 0, 0, 0)) // W
 				colAsked = true
 			default:
@@ -133,20 +130,19 @@ func TestXWindowCondSplitCast(t *testing.T) {
 	if !answered {
 		t.Fatal("the X ask was never posed")
 	}
-	if !colAsked {
-		t.Fatal("the lucky Gemstone's arm colour ask was never posed")
+	if colAsked {
+		t.Fatal("a colour was asked: the planner pays with the Plains, not the Gemstone's arm")
 	}
 	if sc.s.ctl != ctlPriority {
 		t.Fatalf("the cast never came back to priority (ctl %d)", sc.s.ctl)
 	}
-	if !sc.tapped(g) {
-		t.Errorf("the lucky Gemstone was not tapped; tapped lands %d/6", countTapped(sc, lands))
+	if sc.tapped(g) {
+		t.Errorf("the planner-deferred Gemstone was tapped; tapped lands %d/6", countTapped(sc, lands))
 	}
-	if n := countTapped(sc, lands); n != 5 {
-		t.Errorf("%d lands tapped, want 5", n)
+	if n := countTapped(sc, lands); n != 6 {
+		t.Errorf("%d lands tapped, want 6", n)
 	}
-	// The window floated the six mana and the cast's payment spent it: the
-	// pool settles empty at bsPay.
+	// The plan's six mana paid the cast: the pool settles empty at bsPay.
 	var want [kop.NumManaKinds]uint8
 	if got := sc.s.pl[0].pool; got != want {
 		t.Errorf("pool %v, want %v (the cast's payment spent the window's mana)", got, want)
