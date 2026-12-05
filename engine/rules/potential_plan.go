@@ -392,7 +392,16 @@ type castPlanShare struct {
 func (e *Engine) potentialPlayVerdictShared(p state.PlayerID, o decision.Option, sh *castPlanShare) (got PaymentPlanOutcome, witness bool) {
 	switch {
 	case o.Kind == "cast" && o.Mode == "" && o.AltCostIndex == 0:
-		got := e.potentialCastVerdict(p, o.Obj, sh)
+		var got PaymentPlanOutcome
+		if raw := pay.RawBaseCost(asPayer(e), p, o.Obj); raw.X != 0 || raw.XMin != 0 {
+			// The cast planner witnesses an {X} cast at its smallest
+			// announcement (planCastPaymentChecked); a potential play's
+			// witness is the largest X its sources fund, so the X
+			// announcement after a lowered witness loses no value.
+			got = PaymentPlanOutcome{Reason: "unsupported", Detail: "cost:x"}
+		} else {
+			got = e.potentialCastVerdict(p, o.Obj, sh)
+		}
 		if got.Reason == "unsupported" {
 			// A shape the cast planner does not witness -- an {X} spell
 			// (the largest X the sources pay), a hybrid one (each pip
