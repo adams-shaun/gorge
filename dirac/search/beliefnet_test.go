@@ -441,6 +441,18 @@ func TestBeliefNetsMatchReference(t *testing.T) {
 		var d dirac.Decision
 		for i := 0; i < c.steps; i++ {
 			s.StepInto(&d)
+			// A trampler's damage division (CR 702.19b) came after these
+			// states were computed: answer it with its lethal-first default,
+			// the assignment the engine made without asking, and count no
+			// step, so the walk reaches the states the goldens were made on.
+			for d.Kind == dirac.DkChoose && d.Sub == dirac.ChDivide {
+				var sp [dirac.MaxPerm + 1]uint8
+				if _, ok := s.FeatTrampleSplit(0, &sp); !ok {
+					break
+				}
+				s.Apply(d.Options[0])
+				s.StepInto(&d)
+			}
 			if d.Kind == dirac.DkNone {
 				break
 			}
