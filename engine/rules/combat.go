@@ -1781,6 +1781,20 @@ func (e *Engine) divisionNeeding(pass bool) []state.ObjID {
 		}
 		out = append(out, id)
 	}
+	if e.combatDivisionOrder != nil {
+		// Config.CombatDivisionOrder: the attackers only; band blockers
+		// (appended below) are not attacker ids and keep their own order.
+		less := e.combatDivisionOrder
+		slices.SortStableFunc(out, func(a, b state.ObjID) int {
+			switch {
+			case less(a, b):
+				return -1
+			case less(b, a):
+				return 1
+			}
+			return 0
+		})
+	}
 	return e.appendBandBlockerDivisions(out, pass)
 }
 
