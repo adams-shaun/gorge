@@ -128,13 +128,17 @@ func (g *Game) addPending(i int) {
 		if g.triggerOptional(card, gi) {
 			pt.Optional, pt.Decider = true, state.PlayerID(ctrl)
 		}
-		// a delayed trigger: gorge labels it with its own DelayedTrigger line's
-		// TriggerDescription$ (the queue entry carries that line); the kernel
-		// does not say which line, so one the card's scripts name alone is
-		// read, else the card's first trigger
+		// a delayed or granted trigger (no face index): gorge labels it with
+		// the TriggerDescription$ of the line its queue entry carries -- a
+		// DelayedTrigger line, or a trigger line the card grants another (an
+		// Animate's Triggers$); the kernel does not say which, so one the
+		// card's scripts name alone is read, else the card's first trigger
 		d := ""
 		if gi == 255 {
 			d = g.delayedText(card)
+			if d == "" {
+				d = g.grantedText(card) // a line the card grants another (an Animate's Triggers$)
+			}
 			gi = 0x80
 		}
 		if d == "" {
@@ -175,6 +179,32 @@ func (g *Game) delayedText(c dirac.CardID) string {
 		}
 		d := ""
 		for _, part := range parts[1:] {
+			if k, val, ok := strings.Cut(strings.TrimSpace(part), "$"); ok && k == "TriggerDescription" {
+				d = strings.TrimSpace(val)
+			}
+		}
+		if d == "" || desc != "" && d != desc {
+			return ""
+		}
+		desc = d
+	}
+	return desc
+}
+
+// grantedText is the TriggerDescription$ of card c's trigger SVars (the lines an
+// Animate's Triggers$ grants) when they all carry the same one, else "".
+func (g *Game) grantedText(c dirac.CardID) string {
+	f := g.face(c)
+	if f == nil {
+		return ""
+	}
+	desc := ""
+	for _, v := range f.SVars {
+		if !strings.HasPrefix(strings.TrimSpace(v), "Mode$") {
+			continue
+		}
+		d := ""
+		for _, part := range strings.Split(v, "|") {
 			if k, val, ok := strings.Cut(strings.TrimSpace(part), "$"); ok && k == "TriggerDescription" {
 				d = strings.TrimSpace(val)
 			}
