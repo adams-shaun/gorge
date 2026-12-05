@@ -36,7 +36,13 @@ func manaUnlessTapXScen(t *testing.T) (sc *scen, chooser, tapsrc, mtn Obj, cands
 	tapID := add(kop.CardDef{Name: "Test Tap Another", Types: kop.TArtifact, Abilities: []kop.Ability{
 		{Kind: kop.AbMana, Cost: kop.Cost{Flags: kop.CostTap | kop.CostTapX, N: 1, Filter: f},
 			ManaColors: kop.ColAny, ManaN: 1}}})
-	sc = newScenTable(t, tbl, Config{NoElide: true, GorgeAutopaySurface: true})
+	// The full surface: the {X} cast is lowered and paid through the CR 601.2g
+	// window, the walk this scenario pins. On the autopay surface a plain {X}
+	// cast is gorge's payment action, paid by the planner (cast.go
+	// autopayXPlan); this vanilla table does not mark the chooser as the
+	// planner-deferred unless source a generated table does
+	// (askColUnlessDead), so the planner would tap it with no window.
+	sc = newScenTable(t, tbl, Config{NoElide: true, GorgeLowering: true})
 	chooser = sc.perm(chooserID, 0)
 	sc.perm(pipsID, 0)
 	ball = sc.hand(ballID, 0)

@@ -1196,9 +1196,23 @@ func (g *GorgeSide) priorityVocabulary(fr *frame) {
 	}
 	// Planner-paid casts.
 	pays := e.EnsurePaymentActions()
+	var xPlanned []state.ObjID // plain {X} casts the planner pays at the smallest X
 	for _, pa := range pays {
 		if len(pa.Plans) == 0 {
 			continue
+		}
+		if pa.Cast.CastMode() == "" && castHasX(e.G.Obj(pa.Cast.Object)) {
+			// gorge's planner witnesses a plain {X} cast at its smallest
+			// announcement (rules planCastPaymentChecked, CR 107.1b). On the
+			// autopay surface that payment action is the cast: it taps
+			// nothing before X is announced, then pays the planner's plan for
+			// the announced X (rearmAutoPay), as the kernel's xPlan cast does.
+			// On the full surface the oracle lowers the potential play below
+			// (the largest-X witness floated, then X announced).
+			xPlanned = append(xPlanned, pa.Cast.Object)
+			if !g.Cfg.GorgeAutopaySurface {
+				continue
+			}
 		}
 		a, skip, unknown := g.plannedCastAction(pa, ref)
 		if skip {
@@ -1298,7 +1312,7 @@ func (g *GorgeSide) priorityVocabulary(fr *frame) {
 			}
 			continue
 		}
-		if g.Cfg.GorgeAutopaySurface && pa.Kind == "cast" && a.Kind() == ActCast && a.Mode() == 0 {
+		if g.Cfg.GorgeAutopaySurface && pa.Kind == "cast" && a.Kind() == ActCast && a.Mode() == 0 && !slices.Contains(xPlanned, pa.Obj) {
 			// A plain cast the planner does not price, priced or scripted
 			// (Tolarian Terror payable only with Imprisoned in the Moon's
 			// granted {C}): the autopay vocabulary (azmcts

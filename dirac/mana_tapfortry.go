@@ -32,7 +32,13 @@ func (s *State) tapForSpellPlain(k *prep, e *stackEntry, cost *kop.ManaCost, any
 	// the seAbility branch's paymentStranded does, and handed the shortened
 	// cost it would count that mana twice and tap short a payment the window
 	// funds (as the k.phyMana arm keeps phyPay unshortened).
-	short := s.restrAdmShortCost(k, e, *cost)
+	short, x := s.restrAdmShortCost(k, e, *cost), int(e.x)
+	if s.bld().xPlan {
+		// the {X} payment action's announced cost (rearmAutoPay): the
+		// restricted mana the spell admits pays the folded X too (CR 106.6,
+		// pay.PlanPool), which the unfolded cost's shortening never reaches
+		short, x = s.restrAdmShortCost(k, e, xFolded(*cost, x)), 0
+	}
 	if s.buildIsTb(k) {
 		// A planned twobrid cast (CR 107.4e): the cast planner resolves the
 		// announced faces (planTwobridCost) and prices the printed census. A
@@ -57,15 +63,27 @@ func (s *State) tapForSpellPlain(k *prep, e *stackEntry, cost *kop.ManaCost, any
 	// for a play the census cannot pay). A cast the census cannot pay keeps
 	// the fee-inclusive witness, the phased script's plan, and the window
 	// after it.
-	if s.tapForTryCensus(k, e.ctrl, &short, int(e.x), e.obj, anyColor) {
+	if !s.xPlanUngrantedShort(k, e, &short) && s.tapForTryCensus(k, e.ctrl, &short, x, e.obj, anyColor) {
 		return false
 	}
-	if s.cfg&cfgGorgeAutopay == 0 && s.tapForTry(k, e.ctrl, &short, int(e.x), e.obj, anyColor) {
+	if s.cfg&cfgGorgeAutopay == 0 && s.tapForTry(k, e.ctrl, &short, x, e.obj, anyColor) {
 		// the phased script's plan: the full surface's payment prices it
 		// (CR 605.3b). Gorge's autopay payment planner prices the census
 		// alone and the play only a funded fee gap pays stays for the
 		// payment window (legal_walk_autopay.go: the offer is the script's
 		// existence proof, the payment the ordinary window's).
+		return false
+	}
+	if s.bld().xPlan {
+		// the {X} payment action's re-plan found no witness (rearmAutoPay
+		// declines): gorge falls back to its manual CR 601.2g window, whose
+		// answer is the first listed source (xWindowPay; Springleaf Parade
+		// at an X only granted sources reach)
+		if !s.xWindowPay(k, e, cost) && !s.winPaused() {
+			s.releaseCostTaps(k, saved)
+			s.reverseCast(k)
+			return true
+		}
 		return false
 	}
 	// the planner has no witness for the cost: the CR 601.2g window pays it when its sources do
@@ -77,6 +95,18 @@ func (s *State) tapForSpellPlain(k *prep, e *stackEntry, cost *kop.ManaCost, any
 	s.releaseCostTaps(k, saved)
 	s.reverseCast(k)
 	return true
+}
+
+// xPlanUngrantedShort: the {X} payment action's re-plan for the announced X
+// (rearmAutoPay -> announcedAutoFillPlan) prices the planner's census, which
+// holds no granted mana ability (pay/board.go PaymentAbility): when only a
+// granted source (Springleaf Parade's or Cryptolith Rite's) reaches the
+// announced cost, gorge has no plan and pays through its manual window.
+func (s *State) xPlanUngrantedShort(k *prep, e *stackEntry, cost *kop.ManaCost) bool {
+	if !s.bld().xPlan || k.gen == nil || len(k.gen.grantPC) == 0 {
+		return false
+	}
+	return !s.affordsUngrantedCast(k, e.ctrl, e.obj, cost, payDesc{class: pdSpell, card: e.card, src: NoSlot, og: s.restrOriginOfEntry(e)})
 }
 
 // tbPoolOffer reports whether gorge offered the planned twobrid cast being

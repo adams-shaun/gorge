@@ -143,6 +143,9 @@ func (s *State) beginCast(k *prep, o Obj, mode uint8, tgt uint8) {
 	// (rules payment_plan.go: "a typed MayPlayText$ permission carries a
 	// MayPlayPerm and stays withheld"). Read before the permission is spent.
 	typed := s.cfg&(cfgGorgeLowering|cfgGorgeAutopay) != 0 && mode&castMayPlay != 0 && mode&castFree == 0 && !s.FeatMayPlayUntyped(p, o)
+	if s.bld().xPlan = s.autopayXPlan(k, p, o, c, mode, ob.zone); s.bld().xPlan { // read before the card leaves its zone
+		s.bld().xPlanMana = xZeroMana(s.buildCost(k))
+	}
 	if k.gen != nil {
 		s.bld().fbGrants = s.fbGrants(k, o)
 		s.castFlagsGenTgt(k, o, mode, tgt)
@@ -210,7 +213,7 @@ func (s *State) beginCast(k *prep, o Obj, mode uint8, tgt uint8) {
 		// an announced Sac<X> the floating pool pays at some count: gorge offers
 		// it from the pool (offerSacXMods) and plans nothing, so nothing is
 		// lowered (cost_sacx.go)
-	} else if !(k.gen != nil && s.contribDeclined(k, p, c, o, ob.zone == kop.ZoneHand, mode&(castMayPlay|castFace|castFaceDown|castWarpRecast|3) == 0)) && mode&(castFace|castFaceDown|castWarpRecast) == 0 && (s.cfg&cfgGorgeLowering != 0 && mode&3 == 0 && mode != castFree && plainLowerOrigin(ob.zone) ||
+	} else if !(k.gen != nil && s.contribDeclined(k, p, c, o, ob.zone == kop.ZoneHand, mode&(castMayPlay|castFace|castFaceDown|castWarpRecast|3) == 0)) && mode&(castFace|castFaceDown|castWarpRecast) == 0 && ((s.cfg&cfgGorgeLowering != 0 || s.autopayLowersX(k, c)) && mode&3 == 0 && mode != castFree && plainLowerOrigin(ob.zone) ||
 		s.cfg&(cfgGorgeLowering|cfgGorgeAutopay) != 0 && (mode&castMayPlay != 0 && mode&castFree == 0 || mode&3 == 2)) &&
 		(typed || fl&sfFbGranted != 0 || !s.plannedUnderRider(p, o, mode&3)) {
 		// the oracle lowers a cast from the hand gorge's cast planner never
@@ -240,7 +243,7 @@ func (s *State) beginCast(k *prep, o Obj, mode uint8, tgt uint8) {
 		// witness at that part (potentialAltAddPlan), so the oracle lowers it
 		s.bld().bfl |= bflLowered
 		s.lowerWitness(k, p)
-	} else if s.cfg&cfgGorgeAutopay != 0 && s.cfg&cfgGorgeLowering == 0 && mode == 0 && ob.zone == kop.ZoneHand && k.t.Cards[c].Cost.X != 0 {
+	} else if s.autopayPoolX(k, c, mode, ob.zone) {
 		// the autopay surface's plain {X} cast is one the floating pool alone
 		// pays at X = 0 (gorge's planner prices no {X} spell, FeatPlannedCast):
 		// the seat chooses X and gorge pays the rest through the manual window,
@@ -258,6 +261,46 @@ func (s *State) beginCast(k *prep, o Obj, mode uint8, tgt uint8) {
 // so the oracle lowers it by floating the witness at priority (CR 601.2g)
 // before the cast's announcements (a hybrid commander's pip ask, CR 601.2b).
 func plainLowerOrigin(z kop.Zone) bool { return z == kop.ZoneHand || z == kop.ZoneCommand }
+
+// autopayXPlan: on the autopay surface a plain {X} cast from the hand or the
+// command zone is gorge's payment action at its smallest X (rules
+// planCastPaymentChecked, CR 107.1b). It taps nothing before X is announced,
+// then pays the planner's plan for the announced X (rearmAutoPay, CR
+// 601.2f-h): no witness is lowered, and manaStep pays it through the planner
+// (tapForSpellPlain), not the manual window.
+func (s *State) autopayXPlan(k *prep, p uint8, o Obj, c CardID, mode uint8, z kop.Zone) bool {
+	return s.cfg&cfgGorgeAutopay != 0 && s.cfg&cfgGorgeLowering == 0 && mode == 0 && k.t.Cards[c].Cost.X != 0 &&
+		plainLowerOrigin(z) && s.autopayPlansX(p, o, 0)
+}
+
+// xZeroMana is the mana cost c asks at X = 0, its colours and generic
+// together (the xPlan cast's check that its cost has not changed since gorge
+// planned it).
+func xZeroMana(c kop.ManaCost) uint8 {
+	z := c.AtX(0)
+	n := int(z.Generic)
+	for _, v := range z.Pips {
+		n += int(v)
+	}
+	for _, h := range z.Hyb {
+		if h != 0 {
+			n++
+		}
+	}
+	return uint8(min(n, 255))
+}
+
+// autopayLowersX: the autopay surface lowers a plain {X} cast that is not
+// gorge's payment action (autopayXPlan).
+func (s *State) autopayLowersX(k *prep, c CardID) bool {
+	return s.cfg&cfgGorgeAutopay != 0 && k.t.Cards[c].Cost.X != 0 && !s.bld().xPlan
+}
+
+// autopayPoolX: the autopay surface's plain hand {X} cast the floating pool
+// alone pays at X = 0 and gorge's planner does not plan (autopayXPlan).
+func (s *State) autopayPoolX(k *prep, c CardID, mode uint8, z kop.Zone) bool {
+	return s.cfg&cfgGorgeAutopay != 0 && s.cfg&cfgGorgeLowering == 0 && mode == 0 && z == kop.ZoneHand && k.t.Cards[c].Cost.X != 0 && !s.bld().xPlan
+}
 
 // plannedUnderRider is FeatPlannedCast for the cast being built, whose flags hold the
 // rider of a permission it has already spent.

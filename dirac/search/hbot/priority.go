@@ -132,6 +132,13 @@ func (bt *Bot) priority(s *dirac.State, d *dirac.Decision) int {
 // permission's).
 func (bt *Bot) plannedVisible(s *dirac.State, me uint8, a dirac.Action) bool {
 	o := dirac.Obj(a.Source())
+	if plannedXCast(s, me, a) {
+		// gorge's planner pays a plain {X} cast from the hand or the command
+		// zone at its smallest announcement (rules planCastPaymentChecked, CR
+		// 107.1b): the kernel's autopay surface offers such a cast exactly
+		// when gorge lists that payment action (dirac legal.go autopayPlansX)
+		return !s.FeatScripted(me, a)
+	}
 	if !planShapedCast(s, a) || !s.FeatPlannedCast(me, o, a.Mode()) {
 		return false
 	}
@@ -139,6 +146,20 @@ func (bt *Bot) plannedVisible(s *dirac.State, me uint8, a dirac.Action) bool {
 		return false
 	}
 	return !s.FeatScripted(me, a)
+}
+
+// plannedXCast reports a plain cast of an {X} spell from the hand or the
+// command zone, which gorge's planner offers at its smallest X.
+func plannedXCast(s *dirac.State, me uint8, a dirac.Action) bool {
+	if a.Kind() != dirac.AkCast || a.Mode() != 0 || a.Target() != 0 {
+		return false
+	}
+	o := dirac.Obj(a.Source())
+	if z := s.ObjZone(o); z != kop.ZoneHand && z != kop.ZoneCommand {
+		return false
+	}
+	cost, _ := s.FeatHandCost(me, o)
+	return cost.X != 0
 }
 
 // planShapedCast reports whether cast a is one of the shapes gorge's

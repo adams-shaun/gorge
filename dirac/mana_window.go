@@ -3273,7 +3273,7 @@ func (s *State) lowerWitnessEx(k *prep, p uint8, excl Obj) {
 	}
 	cost, _ = s.waterbendBuildCredit(k, p, cost)
 	x := 0
-	if cost.X != 0 {
+	if cost.X != 0 && !s.bld().xPlan {
 		// gorge's witness for an {X} spell pays the largest X the
 		// sources can (rules potentialModeCastPlan): the printed ones (a
 		// granted ability is no witness source; mana_grantedoffers.go)
@@ -3800,12 +3800,13 @@ func (s *State) tapForHyb(k *prep, p uint8, cost *kop.ManaCost, x int, exclude O
 // (cardTgtDepCost) waits for the chosen target through the manual CR 601.2g payment window: gorge's
 // planner declines it ("shape:target_dependent_cost"), so no witness prices
 // it and its payment taps the first useful source in battlefield order, not
-// the planner's ObjID-ordered witness. Marking it lowered keeps the plan out
+// the planner's ObjID-ordered witness (a plain {X} payment action, xPlan, is
+// planned whatever its target: xGorgePay). Marking it lowered keeps the plan out
 // of manaStep and sends finishBuild to its lowered window arm. A cast the
 // planner prices as target-paid (targetPaidPlanned, kw_spree.go) keeps its
 // witness.
 func (s *State) lowerTargetDepCostCast(k *prep, e *stackEntry) {
-	if s.bld().bfl&bflLowered != 0 || !cardTgtDepCost(k.t, &k.t.Cards[e.card]) || s.targetPaidPlanned(k, e.ctrl, e.obj) {
+	if s.bld().bfl&bflLowered != 0 || s.bld().xPlan || !cardTgtDepCost(k.t, &k.t.Cards[e.card]) || s.targetPaidPlanned(k, e.ctrl, e.obj) {
 		return
 	}
 	s.bld().bfl |= bflLowered
@@ -3905,8 +3906,8 @@ func (s *State) manaStep(k *prep) bool {
 			// any-colour source answers its lowest colour (windowCol's
 			// noOwed), not the pip the composed Spree cost still owes.
 			s.windowTapUseful(k, e.ctrl, &cost, &cost, true, anyColor, s.bld().pipN == 0, false)
-		} else if cost.X != 0 && s.cfg&cfgGorgeSurface != 0 {
-			if !s.xWindowPay(k, e, &cost) {
+		} else if cost.X != 0 && s.cfg&cfgGorgeSurface != 0 && !(s.bld().xPlan && e.x != 0) {
+			if !s.xGorgePay(k, e, &cost) {
 				s.releaseCostTaps(k, &saved)
 				s.reverseCast(k)
 				return true

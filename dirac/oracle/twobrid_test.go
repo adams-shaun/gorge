@@ -460,6 +460,9 @@ func TestTwobridLockstep(t *testing.T) {
 			t.Errorf("%s: %d, want at least 10", c.name, c.got)
 		}
 	}
+	// Gorge's payment action for a plain {X} cast (CR 107.1b, 601.2f) taps
+	// nothing before X is announced, so the autopay surface floats no mana
+	// at priority and never offers a twobrid cast with mana floating.
 	if tally.autopayOffers != 0 {
 		t.Errorf("twobrid cast offers on autopay-surface seeds: %d, want 0", tally.autopayOffers)
 	}

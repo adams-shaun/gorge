@@ -732,6 +732,17 @@ func (g *GorgeSide) GorgeNetPos(a Canon, list []decision.Option) int {
 					return j
 				}
 			}
+		case prLower:
+			// a plain {X} cast reached by lowering its potential play is also
+			// a payment action at its smallest X (rules planCastPaymentChecked,
+			// CR 107.1b): gorge's net list holds that entry
+			if pe.play.Kind == "cast" && pe.play.Mode == "" {
+				for j := len(fr.d.Options); j < len(list); j++ {
+					if list[j].Kind == "cast" && list[j].Obj == pe.play.Obj {
+						return j
+					}
+				}
+			}
 		}
 		return -1
 	}
