@@ -26,11 +26,12 @@ import (
 //     and a walk's candidates sharing a key keep the first (dedups).
 
 // gorgeDeclinesX reports whether, under GorgeVocab, priority option a of d is
-// a cast charging a printed {X} that d's player's floating pool does not pay.
-// gorge's payment planner declines every {X} cost (engine/rules/pay
-// PlanCostDetail "cost:x"), so such a cast has no payment action, and gorge
-// offers the plain cast option only when the pool pays (bots/azmcts
-// paymentVocabulary then lists it). Judged: a plain, kicked or may-play cast
+// a cast charging a printed {X} that d's player's floating pool does not pay
+// and that gorge's payment planner declines. The planner pays a plain cast
+// from the hand or the command zone at its smallest X (CR 107.1b); any other
+// {X} cost it declines (engine/rules/pay PlanCostDetail "cost:x"), so such a
+// cast has no payment action, and gorge offers the plain cast option only
+// when the pool pays (bots/azmcts paymentVocabulary then lists it). Judged: a plain, kicked or may-play cast
 // that charges the mana cost. Any other mode bit (flashback, face, retrace,
 // free, warp) or an alternative cost named in the target byte charges another
 // cost and is not judged.
@@ -52,7 +53,17 @@ func (sr *Searcher) gorgeDeclinesX(s *dirac.State, d *dirac.Decision, a dirac.Ac
 		return false
 	}
 	cost, _ := s.FeatHandCost(d.Player, o)
-	return cost.X != 0 && !s.FeatPoolPays(d.Player, o, a.Mode()&1) // seat-ok: the kicked bit
+	if cost.X == 0 {
+		return false
+	}
+	if z := s.ObjZone(o); !sr.declinePlainX && a.Mode() == 0 && (z == kop.ZoneHand || z == kop.ZoneCommand) {
+		// gorge's planner pays a plain {X} cast from the hand or the command
+		// zone at its smallest announcement (rules planCastPaymentChecked,
+		// CR 107.1b): the kernel's autopay surface offers it exactly when
+		// gorge lists that payment action (dirac legal.go autopayPlansX)
+		return false
+	}
+	return !s.FeatPoolPays(d.Player, o, a.Mode()&1) // seat-ok: the kicked bit
 }
 
 // declinedBot answers a root priority decision d whose bot answer

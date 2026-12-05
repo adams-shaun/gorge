@@ -180,6 +180,13 @@ func (w *world) copyFrom(src *world) {
 
 // Searcher holds one search's preallocated tree, worlds and scratch.
 type Searcher struct {
+	// declinePlainX (tests only) keeps GorgeVocab declining an unpaid plain
+	// {X} cast from the hand, the shape gorge's planner declined before it
+	// offered such casts at their smallest X: it exercises the floated-point
+	// machinery the casts gorge still declines (a may-play or kicked {X}
+	// cast) use, which the test walks' decks cannot reach.
+	declinePlainX bool
+
 	Opts   Options
 	Eval   Evaluator
 	Bot    Bot

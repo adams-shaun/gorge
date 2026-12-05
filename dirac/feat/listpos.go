@@ -130,7 +130,7 @@ func (e *Encoder) optKey(d *dirac.Decision, a dirac.Action) uint32 {
 				// cast, before the pass.
 				return secHand<<24 | uint32(z.idx)<<8 | 1 + uint32(mode&1)
 			}
-			if mode&1 != 0 || !e.st0.FeatPlannedCast(d.Player, dirac.Obj(src), mode) {
+			if mode&1 != 0 || !e.listedPlanned(d.Player, dirac.Obj(src), mode) {
 				return noPos
 			}
 			if mode&dirac.FeatCastMayPlay != 0 && !e.st0.FeatMayPlayUntyped(d.Player, dirac.Obj(src)) {
@@ -306,4 +306,12 @@ func (e *Encoder) listShape(d *dirac.Decision, bot int) int {
 		e.opt.pos[i] = int16(r)
 	}
 	return total
+}
+
+// listedPlanned reports whether gorge's list holds p's cast of o in mode as a
+// payment action: one its planner prices, or a plain {X} cast from the hand
+// or the command zone at its smallest X (CR 107.1b; dirac legal.go
+// autopayPlansX).
+func (e *Encoder) listedPlanned(p uint8, o dirac.Obj, mode uint8) bool {
+	return mode == 0 && e.st0.FeatXCastAtSmallest(p, o) || e.st0.FeatPlannedCast(p, o, mode)
 }

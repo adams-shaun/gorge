@@ -949,6 +949,7 @@ type build struct {
 	pipShort    bool     // the lowered pip window ran dry (loweredPipWindow): the cost objects are still asked, and the payment reverses the cast
 	altAbort    bool     // the chosen either-or part cannot be paid: the fallback CR 601.2g window runs at bsMana (manaStep) and reverses the cast (CR 733.1)
 	impPlan     bool     // gorge's planner priced this Improvise cast (kw_improvisepay.go)
+	xPlan       bool     // an autopay-surface plain {X} cast paid as gorge's payment action: nothing tapped before X, then the planner at the announced X (cast.go)
 	snowPre     uint8    // a SpentSnow card's cast: the seat's snow units before the mana payment (snowSpentRec, mana_snow.go)
 	tagPre      uint8    // a SpentTag card's cast: the tag's units before the mana payment (castSpentRec, mana_spenttag.go)
 	convC       bool     // the cast went through a may-play permission carrying the colourless-mana conversion (ManaConversion$ C->AnyColor; cast_mayconvc.go)

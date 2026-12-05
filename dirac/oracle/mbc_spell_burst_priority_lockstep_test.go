@@ -22,7 +22,12 @@ func TestMBCSpellBurstReprosLockstep(t *testing.T) {
 	// of any color" leaves gorge's payment census non-relaxable, so no proof
 	// refuses the plain cast and gorge offers it; the kernel priced that
 	// ability as a once-only paid gap and left the plain cast out.
-	stdReproNamed(t, "xbound_target_repeatable_fee_source_nonrelaxable")
+	// Not replayed: gorge now offers a plain {X} cast at its smallest X
+	// (CR 107.1b) through its planner, which declines this one (its only
+	// target needs X = 6), while the kernel's autopay offer follows the
+	// potential planner. Spell Burst is refused by name until the kernel
+	// follows (dirac/support/refused/spell-burst.json); the recording,
+	// xbound_target_repeatable_fee_source_nonrelaxable, stays as its repro.
 	// Decision 760 of tail-26-c000 (seed 434573, pair 11; CR 601.2b-c, 601.2h,
 	// CR 106.1): Flowstone Crusher (mana value 4) is the only target and
 	// four mana pay no {4}{U}; the same repeatable Candleguide activation
@@ -37,8 +42,9 @@ func TestMBCSpellBurstReprosLockstep(t *testing.T) {
 	// Decision 887 of tail-26-c000 (seed 302352, pair 3): over the stack's
 	// Death of a Thousand Stings (mana value 5), gorge offers the buyback
 	// cast (Mode "buyback", the Offspring shape); the kernel offered no cast
-	// of Spell Burst at all.
-	stdReproNamed(t, "spell_burst_buyback_x_cast_missing")
+	// of Spell Burst at all. Not replayed, for the reason above: the kernel
+	// offers the plain {X} cast there and gorge's planner does not
+	// (spell_burst_buyback_x_cast_missing stays as the second repro).
 	// Decision 716 of tail-26-c000 (seed 934284, pair 168): gorge offers
 	// cast(Spell Burst,-,0) next to the buyback cast; the kernel only the latter.
 	stdReproNamed(t, "spell_burst_plain_cast_missing")
