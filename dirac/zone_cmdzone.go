@@ -31,28 +31,33 @@ func cmdZoneCode(p uint8, j int) uint8 { return p + MaxSeats*uint8(j) }
 // cmdZoneSeat is ask code c's seat and slot.
 func cmdZoneSeat(c uint8) (uint8, int) { return c % MaxSeats, int(c / MaxSeats) }
 
-// cmdZoneFirstDue returns the due commander (cmdZoneCode) that arrived
-// first, as gorge asks in arrival order. The per-object stamp is the low 8
+// cmdZoneFirstDue returns the due commander (cmdZoneCode) gorge asks first:
+// the owners in APNAP order from the active player (CR 101.4; gorge
+// commanderZoneSBA walks AliveFrom(Active)), and among one owner's due
+// commanders the one that arrived first. The per-object stamp is the low 8
 // bits of the touch count at its last write: among a burst of moves (well
 // under 256 object writes) the larger distance from the current count is the
-// earlier arrival. A tie keeps seat order, then slot order. A seat that has
-// left the game is never asked (gorge commanderZoneSBA drops a departed
-// owner's entry).
+// earlier arrival. A tie keeps slot order. A seat that has left the game is
+// never asked (aliveFrom skips it; gorge drops a departed owner's entry).
 func (s *State) cmdZoneFirstDue() (uint8, bool) {
-	best, bestD, ok := uint8(0), uint8(0), false
-	for j := 0; j < 2; j++ {
-		for p := uint8(0); p < s.nSeats(); p++ {
-			if s.out(p) || !s.cmdZoneDue(p, j) {
+	seats := s.aliveFrom(s.active)
+	for i := uint8(0); i < seats.n; i++ {
+		p := seats.at(i)
+		best, bestD, ok := uint8(0), uint8(0), false
+		for j := 0; j < 2; j++ {
+			if !s.cmdZoneDue(p, j) {
 				continue
 			}
-			c := cmdZoneCode(p, j)
 			d := uint8(s.touchN) - s.stamp[s.cmdObj(p, j)]
-			if bp, _ := cmdZoneSeat(best); !ok || d > bestD || (d == bestD && p < bp) {
-				best, bestD, ok = c, d, true
+			if !ok || d > bestD {
+				best, bestD, ok = cmdZoneCode(p, j), d, true
 			}
 		}
+		if ok {
+			return best, true
+		}
 	}
-	return best, ok
+	return 0, false
 }
 
 // cmdZoneAsk poses the pass-start CR 903.9a ask when it is owed and no other
