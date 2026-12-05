@@ -50,6 +50,9 @@ func onBoardReady(t *testing.T, e *Engine, p state.PlayerID, src string) state.O
 func drainCombatPriority(t *testing.T, e *Engine) {
 	t.Helper()
 	for i := 0; i < 64; i++ {
+		if answerTrampleDivision(t, e) {
+			continue
+		}
 		d := e.Pending()
 		if d == nil || d.Kind != decision.KPriority {
 			return
@@ -1342,4 +1345,22 @@ func TestAskBlockersGroupsOptionsByBlocker(t *testing.T) {
 			t.Fatalf("group %q carried by a block option for a different blocker %d", group[blockerB], o.Obj)
 		}
 	}
+}
+
+// answerTrampleDivision answers a pending trampler's damage division (CR
+// 702.19b) with its first option, the lethal-first default assignment the
+// engine made before it asked, and reports whether it answered one.
+func answerTrampleDivision(t *testing.T, e *Engine) bool {
+	t.Helper()
+	d := e.Pending()
+	if d == nil || d.Kind != decision.KChoose || e.choosing != chooseDamageDivision {
+		return false
+	}
+	if _, _, _, ok := e.trampleDivision(e.combatRound.askAttacker); !ok {
+		return false
+	}
+	if err := e.Submit(decision.Intent{Seq: d.Seq, Player: d.Player, Choices: []int{0}}); err != nil {
+		t.Fatalf("answer trample division: %v", err)
+	}
+	return true
 }

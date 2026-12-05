@@ -790,13 +790,22 @@ func (g *Game) labelDivision(o *decision.Option, i uint8) {
 	var blockers [dirac.MaxPerm]dirac.Obj
 	var split [dirac.MaxPerm]uint8
 	n, damage := g.s.FeatDivision(&blockers)
-	dirac.SplitAt(damage, n, int(i), split[:])
+	var tsplit [dirac.MaxPerm + 1]uint8
+	tn, trample := g.s.FeatTrampleSplit(int(i), &tsplit)
+	if trample {
+		copy(split[:n], tsplit[:n]) // CR 702.19b: the recipient's share is tsplit[n] when tn > n
+	} else {
+		dirac.SplitAt(damage, n, int(i), split[:])
+	}
 	o.Amount = int(split[0])
 	for j := range n {
 		if j > 0 {
 			o.Label += ","
 		}
 		o.Label += strconv.Itoa(int(split[j])) + " to " + g.face(g.kp.Objs[blockers[j]].Card).Name
+	}
+	if trample && tn > n {
+		o.Label += "," + strconv.Itoa(int(tsplit[n])) + " to " + g.trampleRecipientLabel()
 	}
 }
 
@@ -1156,4 +1165,17 @@ func romanChapter(n int) string {
 		return [...]string{"I", "II", "III", "IV", "V", "VI", "VII", "VIII"}[n-1]
 	}
 	return strconv.Itoa(n)
+}
+
+// trampleRecipientLabel names a trampler division's attacked recipient as gorge
+// does (trampleRecipientLabel): the permanent's name, or "player <seat>".
+func (g *Game) trampleRecipientLabel() string {
+	o, seat, isPlayer := g.s.FeatDivisionRecipient()
+	if isPlayer {
+		return "player " + strconv.Itoa(int(seat))
+	}
+	if o == dirac.NoObj {
+		return "nothing"
+	}
+	return g.face(g.kp.Objs[o].Card).Name
 }
