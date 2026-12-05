@@ -1135,6 +1135,7 @@ func cloneFieldsEngineParked(c, e *Engine, sp *Spare, remap *cloneRemap) {
 	}
 	c.cmdZone = append([]cmdZoneMove(nil), e.cmdZone...)
 	c.cmdZoneDue = append([]state.ObjID(nil), e.cmdZoneDue...)
+	c.cmdZoneAccepted = append([]cmdZoneMove(nil), e.cmdZoneAccepted...)
 	c.cmdZoneScan = e.cmdZoneScan
 	c.cmdZoneDep = e.cmdZoneDep
 	if e.legendBatch != nil {

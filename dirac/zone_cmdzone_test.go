@@ -70,6 +70,7 @@ func assertCommanderMode(t *testing.T, sc *scen, o Obj, mode uint8) {
 	from := s.objs[o].zone
 	ver := s.objs[o].ver
 	s.Apply(MakeAction(AkChoose, TCode(o), 0, mode))
+	s.Step() // the state-based pass after the last answer performs the accepted return (CR 704.3)
 	switch mode {
 	case 0:
 		if z := s.objs[o].zone; z != kop.ZoneCommand {
