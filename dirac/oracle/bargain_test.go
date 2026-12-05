@@ -40,7 +40,7 @@ import (
 // with {R}{R}; its plain cast is exercised here and its colour ask by
 // TestBargainHellkiteManaChoice in package kernel.
 //
-// Four workers run the 256 seeds; MaxTurns 60 and MaxDecisions 4000 keep
+// Four workers run the 384 seeds; MaxTurns 60 and MaxDecisions 4000 keep
 // every game from ending at the harness cap, so any Stall is a real failure.
 
 const kbargainCastOther = castModeOther // the "bargained" cast mode's nibble (castModes is full)
@@ -413,7 +413,7 @@ func (c *kbargainTally) add(o *kbargainTally) {
 	}
 }
 
-// TestBargainLockstep runs the 256-seed sweep in four workers (the test
+// TestBargainLockstep runs the 384-seed sweep in four workers (the test
 // budget's four CPUs): every game is independent, and the tally merges.
 func TestBargainLockstep(t *testing.T) {
 	t.Parallel()
@@ -457,7 +457,7 @@ func TestBargainLockstep(t *testing.T) {
 				return
 			}
 			c := newKbargainTally()
-			for seed := uint64(w + 1); seed <= 256; seed += workers {
+			for seed := uint64(w + 1); seed <= 384; seed += workers {
 				cfg := Config{GorgeAutopaySurface: seed%2 == 0}
 				m, err := NewMatchup(reg, [2]string{"kbargain-a", "kbargain-b"}, decks, 1)
 				if err != nil {
