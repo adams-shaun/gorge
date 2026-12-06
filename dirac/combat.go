@@ -1668,11 +1668,19 @@ func (s *State) combatDamage(k *prep, first bool) bool {
 	return false
 }
 
+// defLeft reports whether attack target t names a player who has left the game.
+func (s *State) defLeft(t TCode) bool {
+	return isPlayerTarget(t) && s.pl[SeatIx(CodeSeat(t))].lost
+}
+
 // toDefender routes n combat damage from attacker a to what it attacks:
 // the defending player, or its planeswalker (none if that left).
 func (s *State) toDefender(k *prep, r *dmgRec, a Slot, n int) {
 	t := s.perms[a].atk
 	if isPlayerOrNone(t) {
+		if s.defLeft(t) {
+			return // CR 800.4e: damage to a player who left the game isn't assigned
+		}
 		r.toPl[CodeSeat(t)] = s.addSat16(r.toPl[CodeSeat(t)], n)
 		r.dealtPl[a] = s.addSat16(r.dealtPl[a], n)
 		r.dealt[a] = s.addSat16(r.dealt[a], n)

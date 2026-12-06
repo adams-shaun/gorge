@@ -117,7 +117,6 @@ rules/resolve_mayask_gates.go:tapeCommanderMayAsk#0	n/a	includes-ok	may-ask gate
 rules/restart.go:Engine.finishRestart#0	seat-visible	skips	AliveFrom(0) moves commanders, shuffles, deals hands, emitting events per seat
 rules/restart.go:Engine.finishRestart#1	seat-visible	skips	remaining AliveFrom(0) seats: emits their empty-library losses in seat order
 rules/saga.go:Engine.checkSagas#0	seat-visible	skips	AliveFrom(0) adds Sacrifice events to SBA batch in seat order
-rules/sba.go:Engine.lastPlayerBelowZero#0	n/a	skips	returns life check of the only remaining player; any match equivalent
 rules/sba.go:Engine.unpairNoncreatures#0	seat-visible	skips	AliveFrom(0) adds Pair events to SBA batch
 rules/sba.go:Engine.legendGroups#0	seat-visible	skips	AliveFrom(0) builds legend groups that lead to keep decisions
 rules/sba.go:Engine.worldPermanents#0	seat-visible	skips	AliveFrom(0) returned slice fixes world-rule departure order

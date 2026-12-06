@@ -763,8 +763,9 @@ func (s *State) sba(k *prep) bool {
 				continue
 			}
 			// CR 800.4a: the departed seats' objects left, at the pass end
-			// (gorge sweepDepartedPlayers runs after every pass's batch)
-			if !s.duel() && s.sweepDeparted(k, pre) {
+			// (gorge sweepDepartedPlayers runs after every pass's batch); the
+			// game ends at once when one seat or none is left (CR 104.2a)
+			if !s.duel() && s.sweepDeparted(k, pre) && !s.endsAtOnce() {
 				continue
 			}
 			return s.sbaClean(k)
@@ -826,8 +827,14 @@ func (s *State) sba(k *prep) bool {
 		}
 		s.holdClose(k, hr) // the pass's until-leaves returns, as one batch
 		// CR 800.4a: the departed seats' objects left, after this pass's
-		// casualties applied (gorge sweepDepartedPlayers, rules/sba.go)
-		if !s.duel() && s.sweepDeparted(k, pre) {
+		// casualties applied (gorge sweepDepartedPlayers, rules/sba.go); the
+		// game ends at once when one seat or none is left (CR 104.2a): no
+		// further pass runs on the board the departure left
+		moved := !s.duel() && s.sweepDeparted(k, pre)
+		if s.endsAtOnce() {
+			return s.sbaClean(k)
+		}
+		if moved {
 			continue
 		}
 		if askAfter && s.parkedWaiting() {

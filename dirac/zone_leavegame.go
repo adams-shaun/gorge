@@ -28,6 +28,16 @@ func (s *State) checkOverN() {
 	}
 }
 
+// endsAtOnce reports whether the game ends with this state-based pass: one
+// seat or none is left (CR 104.2a, 104.4a), so no further pass runs on the
+// board the departures left (gorge checkStateBased's AliveCount break).
+func (s *State) endsAtOnce() bool {
+	if s.duel() {
+		return s.over
+	}
+	return s.aliveCount() <= 1
+}
+
 // sweepDeparted is gorge's sweepDepartedPlayers: every seat that has left
 // leaves its objects behind (leaveGame). It reports whether anything moved,
 // so the state-based loop runs another pass. Idempotent: a swept seat owns
@@ -123,7 +133,7 @@ func (s *State) expireControlPerLoss(k *prep, pre uint8) {
 // leaveGame applies CR 800.4a for departed seat p in object order, as gorge's
 // ceaseDepartedObjects: every object p owns ceases to exist wherever it is,
 // every spell or ability p controls leaves the stack, an attacker attacking p
-// (or p's planeswalker) is removed from combat, and a permanent p still
+// stays in combat (CR 506.4; its damage to p is not assigned, CR 800.4e), and a permanent p still
 // controls that another seat owns is exiled. p's pending triggers are
 // dropped (gorge dropDepartedTriggers). Ceased objects keep their ids with
 // no zone (kop.ZoneNone, which the oracle projects as ZCeased).
@@ -151,15 +161,6 @@ func (s *State) leaveGame(k *prep, p uint8) bool {
 	// rules/sba.go ceaseDepartedObjects): every until-leaves return waits
 	// until every owned object has left (CR 800.4a, 610.3d)
 	hr := s.holdOpen(k)
-	// the attackers attacking p, judged before any of p's walkers cease
-	var atk slotMask
-	if s.nAttackers > 0 {
-		for m := s.occ; m.any(); m = m.rest() {
-			if a := m.first(); s.perms[a].flags&pfAttacking != 0 && s.atkSeatLeft(k, a) == p {
-				atk.set(a)
-			}
-		}
-	}
 	// the stack entries p controls: abilities, and spells p controls but
 	// another seat owns (a spell p owns ceases with the walk below)
 	for i := 0; i < int(s.sp); {
@@ -187,10 +188,6 @@ func (s *State) leaveGame(k *prep, p uint8) bool {
 			continue
 		}
 		if ob.owner() != p {
-			if ob.zone == kop.ZoneBattlefield && atk.has(ob.slot) {
-				s.leaveCombat(ob.slot) // gorge EndCombatReset (CR 506.4)
-				moved = true
-			}
 			continue
 		}
 		moved = true
@@ -238,19 +235,6 @@ func (s *State) leaveGame(k *prep, p uint8) bool {
 // check, which applies to a static's record too).
 func (s *State) ctrlSeatLeft(r *fxRec) bool {
 	return s.out(r.cTo()) || s.out(r.cYou())
-}
-
-// atkSeatLeft is the seat attacker a is attacking as a player leaves the
-// game: atkSeat, or, once the planeswalker it attacks has left the
-// battlefield, that planeswalker's owner. gorge keeps the declared defending
-// seat on the attacker (Object.Attacking) after its planeswalker is gone
-// (CR 506.4), so the attacker leaves combat with that seat's player.
-func (s *State) atkSeatLeft(k *prep, a Slot) uint8 {
-	q := s.atkSeat(k, a)
-	if t := s.perms[a].atk; q == noSeat && !isPlayerOrNone(t) && s.objs[t].zone != kop.ZoneBattlefield {
-		q = s.objs[t].owner()
-	}
-	return q
 }
 
 // DebugLeaveExileSlotOrder is the mutation: the exile walks slot order, as the

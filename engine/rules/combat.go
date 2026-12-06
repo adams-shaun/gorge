@@ -1781,6 +1781,20 @@ func (e *Engine) divisionNeeding(pass bool) []state.ObjID {
 		}
 		out = append(out, id)
 	}
+	if e.combatDivisionOrder != nil {
+		// Config.CombatDivisionOrder: the attackers only; band blockers
+		// (appended below) are not attacker ids and keep their own order.
+		less := e.combatDivisionOrder
+		slices.SortStableFunc(out, func(a, b state.ObjID) int {
+			switch {
+			case less(a, b):
+				return -1
+			case less(b, a):
+				return 1
+			}
+			return 0
+		})
+	}
 	return e.appendBandBlockerDivisions(out, pass)
 }
 
@@ -2167,6 +2181,12 @@ func (e *Engine) combatDefenderTarget(a *state.Object) (state.PlayerID, state.Ob
 			b.ZoneGen == a.AttackingBattleGen && attackableFace(b.Face()) {
 			return 0, a.AttackingBattle, true
 		}
+		return 0, 0, false
+	}
+	// CR 800.4e: combat damage that would be assigned to a player who has
+	// left the game isn't assigned; the attacker itself stays in combat
+	// (CR 506.4 does not list a defending player leaving).
+	if int(a.Attacking) < len(e.G.Players) && e.G.Players[a.Attacking].Lost {
 		return 0, 0, false
 	}
 	return a.Attacking, 0, true
