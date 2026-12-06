@@ -1845,8 +1845,11 @@ func definedSpec(h Host, c *Ctx, spec string) ([]state.Target, bool) {
 		}
 		return out, true
 	case definedSpecPlayer:
+		// Every player, in APNAP order from the active player (CR 101.4): an
+		// each-player choice (discard, sacrifice) is asked active player first,
+		// whoever controls the ability.
 		var out []state.Target
-		for _, p := range g.AliveFrom(c.Controller) {
+		for _, p := range g.AliveFrom(g.Active) {
 			out = append(out, state.Target{Player: p, IsPlayer: true})
 		}
 		return out, true
