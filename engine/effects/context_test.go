@@ -781,10 +781,10 @@ func TestDefinedResolvesEachForm(t *testing.T) {
 	check("SP$ X | Defined$ Opponent", []state.Target{
 		{Player: 2, IsPlayer: true}, {Player: 3, IsPlayer: true}, {Player: 0, IsPlayer: true}})
 	// Player expands to every living seat including the controller, in APNAP
-	// order from the controller.
+	// order from the active player (CR 101.4), whoever controls the ability.
 	check("SP$ X | Defined$ Player", []state.Target{
-		{Player: 1, IsPlayer: true}, {Player: 2, IsPlayer: true},
-		{Player: 3, IsPlayer: true}, {Player: 0, IsPlayer: true}})
+		{Player: 0, IsPlayer: true}, {Player: 1, IsPlayer: true},
+		{Player: 2, IsPlayer: true}, {Player: 3, IsPlayer: true}})
 }
 
 // TestDefinedReturnsCopiesNotAliases guards against Defined() handing back a
