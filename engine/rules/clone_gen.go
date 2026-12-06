@@ -148,6 +148,7 @@ func cloneFieldsEngine(c, e *Engine, sp *Spare, remap *cloneRemap) {
 	c.windowDiagnostics = e.windowDiagnostics
 	c.paidManaCensus = e.paidManaCensus
 	c.announceActivations = e.announceActivations
+	c.maxDivisionOpts = e.maxDivisionOpts
 	c.scriptSearching = e.scriptSearching
 	c.startingLife = e.startingLife
 	c.setNameInPool = e.setNameInPool

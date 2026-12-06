@@ -1776,7 +1776,7 @@ func (e *Engine) divisionNeeding(pass bool) []state.ObjID {
 		if len(e.liveBlockers(a)) < 2 {
 			continue
 		}
-		if e.divisionCount(e.liveBlockers(a), e.combatDamageAmount(id)) > maxDivisionOptions {
+		if e.divisionCount(e.liveBlockers(a), e.combatDamageAmount(id)) > e.divisionCap() {
 			continue
 		}
 		out = append(out, id)
@@ -1802,10 +1802,20 @@ func (e *Engine) divisionNeeding(pass bool) []state.ObjID {
 // one attacker, so a large power across many blockers does not flood the wire
 // with thousands of choice. An attacker whose legal divisions exceed it is
 // not asked; its damage is assigned deterministically (a Note is recorded).
+// Config.MaxDivisionOptions raises it (divisionCap).
 const maxDivisionOptions = 128
 
+// divisionCap is the option cap in force: Config.MaxDivisionOptions when
+// set, else maxDivisionOptions.
+func (e *Engine) divisionCap() int {
+	if e.maxDivisionOpts > 0 {
+		return e.maxDivisionOpts
+	}
+	return maxDivisionOptions
+}
+
 // divisionCount returns the number of nonnegative compositions of power into
-// n bins, i.e. C(power+n-1, n-1), saturating at maxDivisionOptions+1.
+// n bins, i.e. C(power+n-1, n-1), saturating at divisionCap()+1.
 func (e *Engine) divisionCount(blockers []state.ObjID, power int32) int {
 	n := len(blockers)
 	if n <= 1 || power < 0 {
@@ -1817,14 +1827,7 @@ func (e *Engine) divisionCount(blockers []state.ObjID, power int32) int {
 	if k > total-k {
 		k = total - k
 	}
-	res := int64(1)
-	for i := 0; i < k; i++ {
-		res = res * int64(total-i) / int64(i+1)
-		if res > int64(maxDivisionOptions) {
-			return maxDivisionOptions + 1
-		}
-	}
-	return int(res)
+	return compositionsCapped(total, k, e.divisionCap())
 }
 
 // askNextCombatAsk poses the combat damage pass's next pending controller

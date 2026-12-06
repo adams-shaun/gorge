@@ -148,6 +148,8 @@ type Engine struct {
 	announceActivations bool `clone:"deep"`
 	// combatDivisionOrder is Config.CombatDivisionOrder (divisionNeeding).
 	combatDivisionOrder func(a, b state.ObjID) bool `clone:"hook"`
+	// maxDivisionOpts is Config.MaxDivisionOptions (divisionCap).
+	maxDivisionOpts int `clone:"deep"`
 	// scriptSearching marks an engine a payment-prefix search runs on
 	// (sr.run, witnessReachesMode; potential_script.go): the census-gap
 	// autopay offer arm (autoPayOffer's census arm) must not run in any walk the search

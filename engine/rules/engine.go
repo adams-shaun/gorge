@@ -125,6 +125,14 @@ type Config struct {
 	// (banding.go) stays after them in its own order. Genesis configuration;
 	// replay must pass the same function.
 	CombatDivisionOrder func(a, b state.ObjID) bool
+	// MaxDivisionOptions bounds the damage-division options offered for one
+	// attacker (or band blocker): a division with more legal splits is not
+	// asked and its damage is assigned deterministically. 0 (the zero value)
+	// keeps 128, byte for byte. CR 510.1c has the attacking player divide
+	// the damage whatever the count, so a cross-engine driver that must see
+	// every ask raises it. Genesis configuration; replay must pass the same
+	// value.
+	MaxDivisionOptions int
 	// Start, when non-nil, is a scripted start (start.go): genesis deals and
 	// shuffles as usual, then rearranges each seat into the described position
 	// before turn 1, as events in the hash chain. nil (every Config before

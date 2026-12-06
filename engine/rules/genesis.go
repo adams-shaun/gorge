@@ -329,6 +329,7 @@ func newEngineShell(cfg Config, random *rng) *Engine {
 		paidManaCensus:      !cfg.DisablePaidManaCensus,
 		announceActivations: cfg.AnnounceActivations,
 		combatDivisionOrder: cfg.CombatDivisionOrder,
+		maxDivisionOpts:     cfg.MaxDivisionOptions,
 		startingLife:        life,
 	}
 	// The embedded turn ledger's per-turn slices (engine_turnledger.go).

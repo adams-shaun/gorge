@@ -48,27 +48,27 @@ func (e *Engine) trampleDivision(a state.ObjID) (blockers []state.ObjID, lethal 
 // trampleDivisionCount is the number of legal splits of power: every split
 // over the blockers alone, plus (with an attacked recipient) every split that
 // gives each blocker its lethal and the recipient at least one point.
-// Saturates at maxDivisionOptions+1.
-func trampleDivisionCount(power int32, lethal []int32, hasDef bool) int {
-	n := compositions(power, len(lethal))
+// Saturates at limit+1.
+func trampleDivisionCount(power int32, lethal []int32, hasDef bool, limit int) int {
+	n := compositions(power, len(lethal), limit)
 	if hasDef {
 		rest := power - 1
 		for _, l := range lethal {
 			rest -= l
 		}
 		if rest >= 0 {
-			n += compositions(rest, len(lethal)+1)
+			n += compositions(rest, len(lethal)+1, limit)
 		}
 	}
-	if n > maxDivisionOptions {
-		return maxDivisionOptions + 1
+	if n > limit {
+		return limit + 1
 	}
 	return n
 }
 
 // compositions is C(power+bins-1, bins-1), the number of ways power splits
-// into bins nonnegative shares, saturating at maxDivisionOptions+1.
-func compositions(power int32, bins int) int {
+// into bins nonnegative shares, saturating at limit+1.
+func compositions(power int32, bins int, limit int) int {
 	if power < 0 || bins < 1 {
 		return 0
 	}
@@ -77,11 +77,16 @@ func compositions(power int32, bins int) int {
 	if k > total-k {
 		k = total - k
 	}
+	return compositionsCapped(total, k, limit)
+}
+
+// compositionsCapped is C(total, k) (k <= total-k), saturating at limit+1.
+func compositionsCapped(total, k, limit int) int {
 	res := int64(1)
 	for i := 0; i < k; i++ {
 		res = res * int64(total-i) / int64(i+1)
-		if res > int64(maxDivisionOptions) {
-			return maxDivisionOptions + 1
+		if res > int64(limit) {
+			return limit + 1
 		}
 	}
 	return int(res)
@@ -94,8 +99,8 @@ func (e *Engine) trampleDivisionOwed(a state.ObjID) bool {
 	if !ok {
 		return false
 	}
-	n := trampleDivisionCount(e.combatDamageAmount(a), lethal, hasDef)
-	return n > 1 && n <= maxDivisionOptions
+	n := trampleDivisionCount(e.combatDamageAmount(a), lethal, hasDef, e.divisionCap())
+	return n > 1 && n <= e.divisionCap()
 }
 
 // trampleSplits lists the legal splits of power: the lethal-first assignment
