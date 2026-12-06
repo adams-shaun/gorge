@@ -177,3 +177,44 @@ func castFirstFlip(t *testing.T, e *Engine, before int) ([]decision.Intent, int)
 	t.Fatal("coin spell did not resolve")
 	return nil, 0
 }
+
+// TestChancePlannerCanDecline pins ChanceUnplanned: a planner that declines
+// every draw leaves the engine's own values, transcript and unplanned count as
+// if there were no planner.
+func TestChancePlannerCanDecline(t *testing.T) {
+	t.Parallel()
+	cfg := chanceConfig(t)
+	a, err := NewHypotheticalChancePlanned(cfg, nil, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	calls := 0
+	b, err := NewHypotheticalChancePlanned(cfg, nil, nil, func(ChanceContext) (int, error) {
+		calls++
+		return ChanceUnplanned, nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range []*Engine{a, b} {
+		if err := e.AdvanceHypothetical(); err != nil {
+			t.Fatal(err)
+		}
+		passAll(t, e, 20)
+	}
+	if calls == 0 {
+		t.Fatal("the planner was never asked")
+	}
+	if a.UnplannedDraws() != b.UnplannedDraws() || a.RNGDraws() != b.RNGDraws() || a.L.Head() != b.L.Head() {
+		t.Fatalf("declining changed the game: unplanned %d vs %d, draws %d vs %d", a.UnplannedDraws(), b.UnplannedDraws(), a.RNGDraws(), b.RNGDraws())
+	}
+	ta, tb := a.ChanceTranscript(), b.ChanceTranscript()
+	if len(ta) != len(tb) {
+		t.Fatalf("transcripts differ in length: %d vs %d", len(ta), len(tb))
+	}
+	for i := range ta {
+		if ta[i] != tb[i] {
+			t.Fatalf("transcript draw %d differs: %v vs %v", i, ta[i], tb[i])
+		}
+	}
+}
