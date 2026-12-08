@@ -200,31 +200,71 @@ func (e *Engine) collectSplitCommanders(from state.ObjID, to state.Zone) {
 	}
 }
 
-// commanderZoneSBA is CR 903.9a / 704.6d. It walks cmdZoneDue in arrival
-// order, drops every entry that is no longer eligible (not in a graveyard or
-// exile any more, or its owner has left the game), and poses the choice for
-// the FIRST eligible one: queued on cmdZone as an sba entry and asked of its
-// owner. Entries behind it stay in cmdZoneDue for the check that follows the
-// answer (Submit's tail). Nothing is posed while another decision or flow is
-// outstanding -- the legend rule's guard -- and such a deferral marks the
-// run unquiet so the next check is never skipped.
+// commanderZoneSBA is CR 903.9a / 704.6d. It drops every cmdZoneDue entry
+// that is no longer eligible (not in a graveyard or exile any more, or its
+// owner has left the game) and poses the choice for the eligible entry whose
+// owner comes first in APNAP order from the active player (CR 101.4: players
+// making choices at the same time choose active player first, then in turn
+// order; every choice of one check is simultaneous, CR 704.3). One owner's
+// several commanders keep their arrival order. The chosen entry is queued on
+// cmdZone as an sba entry and asked of its owner; the rest stay in cmdZoneDue,
+// in arrival order, for the check that follows the answer (Submit's tail).
+// Nothing is posed while another decision or flow is outstanding -- the legend
+// rule's guard -- and such a deferral marks the run unquiet so the next check
+// is never skipped.
 func (e *Engine) commanderZoneSBA() {
 	if e.pending != nil || e.choosing != chooseNone || e.legendBatch != nil || len(e.cmdZone) > 0 {
 		e.sbaUnquiet = true
 		return
 	}
-	for len(e.cmdZoneDue) > 0 {
-		id := e.cmdZoneDue[0]
-		e.cmdZoneDue = e.cmdZoneDue[1:]
-		o := e.G.Obj(id)
-		if o == nil || (o.Zone != state.ZGraveyard && o.Zone != state.ZExile) || e.G.Players[o.Owner].Lost {
-			continue
+	due := e.cmdZoneDue[:0]
+	for _, id := range e.cmdZoneDue {
+		if o := e.G.Obj(id); o != nil && (o.Zone == state.ZGraveyard || o.Zone == state.ZExile) && !e.G.Players[o.Owner].Lost {
+			due = append(due, id)
 		}
-		e.cmdZone = append(e.cmdZone, cmdZoneMove{
-			ev:  events.Event{Kind: events.MoveZone, Obj: id, From: o.Zone, To: state.ZCommand, Player: o.Owner},
-			obj: id, sba: true})
-		e.askCommandZone(o.Owner)
+	}
+	e.cmdZoneDue = due
+	if len(due) == 0 {
+		e.flushCmdZoneAccepted()
 		return
+	}
+	pick := -1
+	for _, p := range e.G.AliveFrom(e.G.Active) {
+		for i, id := range due {
+			if e.G.Obj(id).Owner == p {
+				pick = i
+				break
+			}
+		}
+		if pick >= 0 {
+			break
+		}
+	}
+	if pick < 0 {
+		e.flushCmdZoneAccepted()
+		return
+	}
+	id := due[pick]
+	e.cmdZoneDue = slices.Delete(due, pick, pick+1)
+	o := e.G.Obj(id)
+	e.cmdZone = append(e.cmdZone, cmdZoneMove{
+		ev:  events.Event{Kind: events.MoveZone, Obj: id, From: o.Zone, To: state.ZCommand, Player: o.Owner},
+		obj: id, sba: true})
+	e.askCommandZone(o.Owner)
+}
+
+// flushCmdZoneAccepted performs the CR 903.9a returns the owners accepted:
+// every choice of one check is made first, in APNAP order (CR 101.4), and the
+// state-based actions then happen simultaneously (CR 704.3), so the moves are
+// emitted together, in the order the owners answered, once no owner is left
+// to ask. A commander that has left its zone meanwhile stays put.
+func (e *Engine) flushCmdZoneAccepted() {
+	acc := e.cmdZoneAccepted
+	e.cmdZoneAccepted = nil
+	for _, pm := range acc {
+		if o := e.G.Obj(pm.obj); o != nil && o.Zone == pm.ev.From {
+			e.emit(pm.ev)
+		}
 	}
 }
 
@@ -243,6 +283,9 @@ func (e *Engine) cmdZoneSBAHolds() bool {
 	}
 	if e.pending == nil {
 		return false
+	}
+	if len(e.cmdZoneAccepted) > 0 {
+		return true
 	}
 	for _, id := range e.cmdZoneDue {
 		if o := e.G.Obj(id); o != nil && (o.Zone == state.ZGraveyard || o.Zone == state.ZExile) && !e.G.Players[o.Owner].Lost {
@@ -429,9 +472,8 @@ func (e *Engine) handleCmdZone(d *decision.Decision, in decision.Intent) {
 	}
 	switch {
 	case pm.sba && accept:
-		if o := e.G.Obj(pm.obj); o != nil && o.Zone == pm.ev.From {
-			e.emit(pm.ev)
-		}
+		// Held until every owner of the check has answered (CR 704.3).
+		e.cmdZoneAccepted = append(e.cmdZoneAccepted, pm)
 	case pm.sba:
 		// Decline: the commander stays where it is.
 	case accept:

@@ -105,6 +105,34 @@ type Config struct {
 	// narrow census (the A/B control). Genesis configuration like
 	// WindowDiagnostics; replay must pass the same value.
 	DisablePaidManaCensus bool
+	// AnnounceActivations makes an activated ability whose mana cost the
+	// floating pool cannot pay announced, as Intent.Announce makes a cast
+	// (announce_pay.go): the engine arms no payment witness of its own and
+	// poses the announced CR 601.2g mana window (CR 602.2b), one "mana"
+	// option per (source, ability, colour), so the payer chooses exactly
+	// which mana abilities pay. A host that pays every cost by a fixed rule
+	// of its own (a cross-engine driver's canonical payment) sets it. The
+	// zero value (false) keeps the planner's witness, byte for byte.
+	// Genesis configuration; replay must pass the same value.
+	AnnounceActivations bool
+	// CombatDivisionOrder, when non-nil, orders the attackers whose combat
+	// damage division is asked in one damage pass (CR 510.1c, CR 702.19b):
+	// it reports whether attacker a is asked before attacker b. The CR fixes
+	// no order among these announcements, so this is a measurement hook for
+	// a cross-engine driver that needs both engines to ask in one order. nil
+	// (the zero value) keeps battlefield order, byte for byte. The sort is
+	// stable and covers only the attacker entries; a band blocker's division
+	// (banding.go) stays after them in its own order. Genesis configuration;
+	// replay must pass the same function.
+	CombatDivisionOrder func(a, b state.ObjID) bool
+	// MaxDivisionOptions bounds the damage-division options offered for one
+	// attacker (or band blocker): a division with more legal splits is not
+	// asked and its damage is assigned deterministically. 0 (the zero value)
+	// keeps 128, byte for byte. CR 510.1c has the attacking player divide
+	// the damage whatever the count, so a cross-engine driver that must see
+	// every ask raises it. Genesis configuration; replay must pass the same
+	// value.
+	MaxDivisionOptions int
 	// Start, when non-nil, is a scripted start (start.go): genesis deals and
 	// shuffles as usual, then rearranges each seat into the described position
 	// before turn 1, as events in the hash chain. nil (every Config before

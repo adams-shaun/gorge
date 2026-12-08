@@ -701,6 +701,50 @@ func (s *State) FeatManaGates(o Obj) (n, off int) {
 // merged and foreign abilities are V1 exclusions"). gorge reaches those
 // casts only by lowering a potential play.
 func (s *State) FeatPlannedCast(p uint8, o Obj, mode uint8) bool {
+	return s.featPlannedCast(p, o, mode, false)
+}
+
+// FeatXCastAtSmallest reports whether p's plain cast of the {X} spell o from
+// the hand or the command zone can be announced at its smallest X: a
+// mana-value CantBeCast restriction that binds X = 0 (CR 601.3a, 202.3e)
+// leaves gorge's smallest-X witness unoffered.
+func (s *State) FeatXCastAtSmallest(p uint8, o Obj) bool {
+	k := s.k()
+	c := s.objs[o].card
+	if !plainLowerOrigin(s.objs[o].zone) || k.t.Cards[c].Cost.X == 0 {
+		return false
+	}
+	return !(k.gen != nil && k.gen.anyCantCast && s.castRestrictionForbids(k, p, c, o, nil, nil, false))
+}
+
+// FeatXCastPriced reports whether the planner mirror prices p's plain {X}
+// cast of o at its smallest X at all (plannedCastCostOfX): when it does not
+// (a cost shape the plain planner declines and the potential planner prices,
+// such as an announced discard), FeatPlannedXCast's verdict is no proof.
+func (s *State) FeatXCastPriced(p uint8, o Obj) bool {
+	_, ok := s.plannedCastCostOfX(s.k(), p, o, 0, false, false, true)
+	return ok
+}
+
+// FeatPlannedXCast reports whether gorge's planner offers p's plain cast of
+// the {X} spell o from the hand or the command zone as a payment action: it
+// prices the cast at its smallest X (rules planCastPaymentChecked, CR 107.1b).
+func (s *State) FeatPlannedXCast(p uint8, o Obj) bool {
+	k := s.k()
+	c := s.objs[o].card
+	if !plainLowerOrigin(s.objs[o].zone) || k.t.Cards[c].Cost.X == 0 {
+		return false
+	}
+	if k.gen != nil && k.gen.anyCantCast && s.castRestrictionForbids(k, p, c, o, nil, nil, false) {
+		// a mana-value CantBeCast restriction binds the smallest X (CR
+		// 601.3a, 202.3e: off the stack X is 0): gorge's witness funds only
+		// that announcement, so its offer gate refuses the witness
+		return false
+	}
+	return s.featPlannedCast(p, o, 0, true)
+}
+
+func (s *State) featPlannedCast(p uint8, o Obj, mode uint8, xOK bool) bool {
 	k := s.k()
 	if s.objs[o].zone == kop.ZoneLibrary {
 		return false // gorge plans the hand, command, exile and graveyard origins only (payment_plan.go): a top-of-library cast is always lowered
@@ -713,7 +757,7 @@ func (s *State) FeatPlannedCast(p uint8, o Obj, mode uint8) bool {
 			return false
 		}
 	}
-	cost, ok := s.plannedCastCost(k, p, o, mode)
+	cost, ok := s.plannedCastCostOfX(k, p, o, mode, false, false, xOK)
 	if !ok {
 		return false
 	}
@@ -822,8 +866,14 @@ func (s *State) plannedCastCost(k *prep, p uint8, o Obj, mode uint8) (kop.ManaCo
 // no price, and the cast then takes its place among the plays whose prefix
 // searches potentialScriptPlays caps.
 func (s *State) plannedCastCostOf(k *prep, p uint8, o Obj, mode uint8, hyb, composed bool) (kop.ManaCost, bool) {
+	return s.plannedCastCostOfX(k, p, o, mode, hyb, composed, false)
+}
+
+// plannedCastCostOfX is plannedCastCostOf where xOK prices an {X} cost at its
+// smallest announcement (planNeverPricesCoreX).
+func (s *State) plannedCastCostOfX(k *prep, p uint8, o Obj, mode uint8, hyb, composed, xOK bool) (kop.ManaCost, bool) {
 	c := s.objs[o].card
-	refused := planNeverPricesCore(k, c, hyb, composed, false) || s.boardLifeTgtDep(k, p, c, o) || s.boardRaiseTgtDep(k, p, c, o) || s.stackTgtDep(k, c)
+	refused := planNeverPricesCoreX(k, c, hyb, composed, false, xOK) || s.boardLifeTgtDep(k, p, c, o) || s.boardRaiseTgtDep(k, p, c, o) || s.stackTgtDep(k, c)
 	optRefused := k.gen != nil && k.gen.anyOptCost && optCostCard(k, c) || defilerOn(k) && s.defilerApplies(k, p, c, o) // (shape:optional_cost: an OptionalCost card, or an applicable Defiler)
 	spendRefused := !composed && k.gen != nil && k.gen.anyCastSpent && s.spendReaderOut(k)
 	fromHand := s.objs[o].zone == kop.ZoneHand
@@ -834,7 +884,7 @@ func (s *State) plannedCastCostOf(k *prep, p uint8, o Obj, mode uint8, hyb, comp
 		// optional_cost, mana_spent_reader, contribution, target_dependent_cost)
 		// except for a cast payable only by paying with a permanent its own
 		// announcements need (targetPaidPlanned)
-		if mode&3 != 0 || planNeverPricesCore(k, c, hyb, composed, true) || !s.targetPaidPlanned(k, p, o) {
+		if mode&3 != 0 || planNeverPricesCoreX(k, c, hyb, composed, true, xOK) || !s.targetPaidPlanned(k, p, o) {
 			return kop.ManaCost{}, false
 		}
 	}
@@ -845,6 +895,7 @@ func (s *State) plannedCastCostOf(k *prep, p uint8, o Obj, mode uint8, hyb, comp
 	if mode&2 != 0 {
 		cost = s.flashbackCostOf(k, o)
 	}
+	cost = atSmallestX(k, c, cost, xOK)
 	if cost.Phyrexian() {
 		// gorge pay.PlanManaHalf: the witness funds the cost without its
 		// Phyrexian pips (each face is announced afterwards)
@@ -957,8 +1008,15 @@ func (s *State) FeatAltAddMana(p uint8, o Obj) (kop.ManaCost, bool) {
 // whose payment consumes its own only target is planned at the printed cost,
 // never lowered (potentialWitnessReaches would strand the target).
 func planNeverPricesCore(k *prep, c CardID, hyb, composed, modal bool) bool {
+	return planNeverPricesCoreX(k, c, hyb, composed, modal, false)
+}
+
+// planNeverPricesCoreX is planNeverPricesCore where xOK lets an {X} cost
+// through: gorge's planner prices a plain {X} cast from the hand or the
+// command zone at its smallest X (rules planCastPaymentChecked, CR 107.1b).
+func planNeverPricesCoreX(k *prep, c CardID, hyb, composed, modal, xOK bool) bool {
 	cd := &k.t.Cards[c]
-	if cd.BeholdExile || cd.SpellWaterbend != 0 || cd.Cost.X != 0 || cd.Cost.Hyb[0] != 0 && cd.Cost.Hyb[0] != kop.HybTwobrid && !hyb && !cd.Cost.Phyrexian() ||
+	if cd.BeholdExile || cd.SpellWaterbend != 0 || cd.Cost.X != 0 && !xOK || cd.Cost.Hyb[0] != 0 && cd.Cost.Hyb[0] != kop.HybTwobrid && !hyb && !cd.Cost.Phyrexian() ||
 		!modal && (cd.HasMultikicker || cd.HasAltAdd && cd.BeholdN == 0 || cd.AltAddOne || cd.HasModeCost || !composed && (cd.SpendRead || cd.SpentSelf)) {
 		return true // (a hybrid cost: the planner's "cost:hybrid"; a twobrid one is priced by resolving its pips (planTwobridCost), a Phyrexian one by its mana half; SpendRead and SpentSelf, the card's own face reading Count$CastTotalManaSpent: "shape:mana_spent_reader"; BeholdExile: the RaiseCost behold folds into the composed cost, PlanCostDetail "cost:behold"; Multikicker's "shape:optional_cost" is a targetPaidShape, so the target-paid arm below lifts it (kw_spree.go targetPaidPlanned))
 	}
@@ -983,7 +1041,11 @@ func planNeverPricesCore(k *prep, c CardID, hyb, composed, modal bool) bool {
 		return true
 	}
 	for i := range cd.Abilities {
-		if tgtDepCost(k.t, &cd.Abilities[i]) {
+		// an {X} cast's smallest-X witness is planned by the potential
+		// planner (potentialModeCastPlan), which prices it at its base
+		// target set and reaches a target-dependent price only when that
+		// base is insufficient
+		if !xOK && tgtDepCost(k.t, &cd.Abilities[i]) {
 			return true
 		}
 	}
@@ -2135,4 +2197,13 @@ func (s *State) FeatPaySubCounter() bool {
 func (s *State) FeatLifeTurn(p uint8) (gained, lost int) {
 	pl := &s.pl[SeatIx(p)]
 	return int(pl.lifeGained), int(pl.lifeLost)
+}
+
+// atSmallestX folds cost's {X} at the spell's smallest announcement when xOK
+// (CR 107.1b; plannedCastCostOfX).
+func atSmallestX(k *prep, c CardID, cost kop.ManaCost, xOK bool) kop.ManaCost {
+	if !xOK {
+		return cost
+	}
+	return cost.AtX(int(spellAddCost(k, c).XMin))
 }

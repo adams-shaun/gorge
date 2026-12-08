@@ -223,7 +223,7 @@ func (e *Engine) appendBandBlockerDivisions(out []state.ObjID, pass bool) []stat
 			if slices.Contains(out, bid) || !e.actsThisDamageStep(bid, pass) || e.combatDamageAmount(bid) <= 0 {
 				continue
 			}
-			if rs := e.blockedAttackers(bid); len(rs) > 1 && e.divisionCount(rs, e.combatDamageAmount(bid)) <= maxDivisionOptions {
+			if rs := e.blockedAttackers(bid); len(rs) > 1 && e.divisionCount(rs, e.combatDamageAmount(bid)) <= e.divisionCap() {
 				out = append(out, bid)
 			}
 		}

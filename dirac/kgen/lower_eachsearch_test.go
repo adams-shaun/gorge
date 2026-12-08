@@ -31,7 +31,7 @@ func hasDefinedPlayerPlayer(c *cards.Card) bool {
 
 // TestLowerEachPlayerSearch pins the each-player library search (ChangeZone
 // DefinedPlayer$ Player, lower_eachsearch.go): Field of Ruin and Veteran
-// Explorer lower to a one-instruction controller-first RepeatEach over a
+// Explorer lower to a one-instruction active-player-first RepeatEach over a
 // Search of the loop's player, and Jace, Architect of Thought's -8 (one
 // player searching every library with Chooser$) keeps a named refusal.
 func TestLowerEachPlayerSearch(t *testing.T) {
@@ -62,8 +62,8 @@ func TestLowerEachPlayerSearch(t *testing.T) {
 						continue
 					}
 					loops++
-					if in.Obj.Kind != rEachPlayer || in.C != 1 || in.Skip != 1 {
-						t.Errorf("%s: RepeatEach %v, want EachPlayer C=1 skip=1", name, in)
+					if in.Obj.Kind != rEachPlayer || in.C != 0 || in.Skip != 1 {
+						t.Errorf("%s: RepeatEach %v, want EachPlayer C=0 skip=1", name, in)
 					}
 					if i+1 >= len(ab.Prog) || ab.Prog[i+1].Op != "Search" || ab.Prog[i+1].Obj.Kind != rEach {
 						t.Errorf("%s: the RepeatEach is not directly before a Search of Each: %v", name, ab.Prog)

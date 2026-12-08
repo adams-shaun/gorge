@@ -138,10 +138,11 @@ func TestEachDiscardEmptyHandSkipped(t *testing.T) {
 	}
 }
 
-// TestEachDiscardControllerFirst: with the controller as seat 1, the order
-// follows the controller (1 then 0), not seat order.
-func TestEachDiscardControllerFirst(t *testing.T) {
+// TestEachDiscardActiveFirst: with seat 1 active, the order follows the
+// active player (1 then 0), not seat order (APNAP, CR 101.4).
+func TestEachDiscardActiveFirst(t *testing.T) {
 	sc := eachDiscardScen(t, 1)
+	sc.s.active = 1
 	h := [2][3]Obj{}
 	for p := uint8(0); p < 2; p++ {
 		for i := range h[p] {
@@ -151,7 +152,7 @@ func TestEachDiscardControllerFirst(t *testing.T) {
 	sc.s.runProg(sc.k)
 	d := sc.s.Step()
 	if d.Kind != DkChoose || d.Sub != ChDiscard || d.Player != 1 {
-		t.Fatalf("first ask kind %d sub %d player %d, want the controller (1)", d.Kind, d.Sub, d.Player)
+		t.Fatalf("first ask kind %d sub %d player %d, want the active player (1)", d.Kind, d.Sub, d.Player)
 	}
 	sc.do(t, AkChoose, TCode(h[1][0]), scAny)
 	sc.do(t, AkChoose, TCode(h[1][1]), scAny)
@@ -163,5 +164,23 @@ func TestEachDiscardControllerFirst(t *testing.T) {
 	sc.do(t, AkChoose, TCode(h[0][1]), scAny)
 	if sc.s.pl[0].handN != 1 || sc.s.pl[1].handN != 1 {
 		t.Fatalf("hands %d/%d, want 1/1", sc.s.pl[0].handN, sc.s.pl[1].handN)
+	}
+}
+
+// TestEachDiscardActiveFirstNotController: seat 1 controls the ability but
+// seat 0 is active, so seat 0 is asked first (gorge's Defined$ Player walks
+// AliveFrom(Active), whoever controls the ability).
+func TestEachDiscardActiveFirstNotController(t *testing.T) {
+	sc := eachDiscardScen(t, 1)
+	sc.s.active = 0
+	for p := uint8(0); p < 2; p++ {
+		for i := 0; i < 3; i++ {
+			sc.hand(v.Plains, p)
+		}
+	}
+	sc.s.runProg(sc.k)
+	d := sc.s.Step()
+	if d.Kind != DkChoose || d.Sub != ChDiscard || d.Player != 0 {
+		t.Fatalf("first ask kind %d sub %d player %d, want the active player (0)", d.Kind, d.Sub, d.Player)
 	}
 }

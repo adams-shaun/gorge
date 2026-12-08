@@ -250,6 +250,13 @@ func addCostShapeUnscripted(k *prep, c CardID) bool {
 		return false
 	}
 	cd := &k.t.Cards[c]
+	if cd.Cost.X != 0 {
+		// a printed {X}: gorge's potential verdict for a plain {X} cast is the
+		// composition's whatever other shape the cost carries (rules
+		// potentialPlayVerdictShared, G4: "cost:x" is its witness), so the
+		// census and the prefix search price it (Skeletal Scrying's exile X)
+		return false
+	}
 	return !cd.HasAltAdd && !spellFixedTapsOnly(k, c) &&
 		!(lifeXCost(ac) && ac.Flags == kop.CostPayLife && manaEmpty(&ac.Mana)) &&
 		!discardXOnlyShape(k, c)
@@ -1691,7 +1698,11 @@ func (s *State) contribCast(k *prep, p uint8, a Action) bool {
 // contribution; kw_delve.go contribPays) whose credit is empty (improvise
 // alone, improviseAloneCast) still goes to gorge's prefix search.
 func (s *State) scriptShapeSkip(k *prep, p uint8, a Action) bool {
-	return s.objPartCast(k, a) && !k.t.Cards[s.objs[Obj(a.Source())].card].HasAltAdd ||
+	cd := &k.t.Cards[s.objs[Obj(a.Source())].card]
+	if cd.Cost.X != 0 && a.Kind() == AkCast && a.Mode()&3 == 0 && a.Mode()&(castMayPlay|castFace|castWarp) == 0 && s.objPartCast(k, a) && !s.contribCast(k, p, a) {
+		return false // a plain {X} cast: gorge's verdict is "cost:x", the composition's, whatever its exile or return part (potentialPlayVerdictShared, CR 107.1b)
+	}
+	return s.objPartCast(k, a) && !cd.HasAltAdd ||
 		s.contribCast(k, p, a) && !s.improviseAloneCast(k, p, a)
 }
 

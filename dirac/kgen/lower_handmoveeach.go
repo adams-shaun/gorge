@@ -26,7 +26,14 @@ func (lc *lowerCtx) handMoveEachOpp(in lInstr, counted bool) error {
 		}
 	}
 	at := len(lc.ab.Prog)
-	lc.emit(lInstr{Op: "RepeatEach", Obj: lRef{Kind: who}, C: 1})
+	// every player walks from the active player (C&1 clear, CR 101.4: gorge's
+	// definedSpec lists Defined$ Player from Active); the opponents walk from
+	// the controller (C 1)
+	flag := 1
+	if who == rEachPlayer {
+		flag = 0
+	}
+	lc.emit(lInstr{Op: "RepeatEach", Obj: lRef{Kind: who}, C: flag})
 	in.Obj = lRef{Kind: rEach}
 	lc.emit(in)
 	lc.ab.Prog[at].Skip = len(lc.ab.Prog) - at - 1
@@ -47,9 +54,9 @@ func handOwnersEachOpp(dp string) bool {
 
 // handOwnersEachPlayer: DefinedPlayer$ Player names every player as the hand
 // owners (Kynaios and Tiro of Meletis, Sadistic Augermage, Mind Swords):
-// gorge's searchPlayersFor walks them in AliveFrom(controller) order, the
-// controller first, each the chooser of their own pick, which the
-// controller-first RepeatEach over every player runs (handMoveEachOpp).
+// gorge's searchPlayersFor walks them from the active player (APNAP, CR
+// 101.4), each the chooser of their own pick, which the active-first
+// RepeatEach over every player runs (handMoveEachOpp).
 func handOwnersEachPlayer(dp string) bool {
 	return strings.TrimSpace(dp) == "Player"
 }

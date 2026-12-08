@@ -8,10 +8,10 @@ import "strings"
 //
 // DefinedPlayer$ Player is "each player searches their library" (Field of
 // Ruin, Veteran Explorer). gorge effSearchLibrary walks definedSpecPlayer
-// (AliveFrom the controller) and gives each player their own confirm, pick
-// and shuffle (searchChooser -> the library's owner, CR 701.23a). The
-// kernel's OpRepeatEachPlayer with C&1 walks the same aliveFrom(ctrl) order,
-// and startSearch resolves RefEach to the loop's player, so the search runs
+// (AliveFrom the active player, APNAP, CR 101.4) and gives each player their
+// own confirm, pick and shuffle (searchChooser -> the library's owner, CR
+// 701.23a). The kernel's OpRepeatEachPlayer with C&1 clear walks the same
+// aliveFrom(active) order, and startSearch resolves RefEach to the loop's player, so the search runs
 // as a one-instruction RepeatEach body over rEach (eachSearchLoop).
 //
 // arm reports a WithCountersType$ arm: its arm and clear would sit outside
@@ -49,6 +49,6 @@ func (lc *lowerCtx) searchOwner(ps *params, arm bool) (lRef, error) {
 // each-player loop opens.
 func (lc *lowerCtx) eachSearchLoop(obj lRef) {
 	if obj.Kind == rEach && !lc.repeatRem {
-		lc.emit(lInstr{Op: "RepeatEach", Obj: lRef{Kind: rEachPlayer}, C: 1, Skip: 1})
+		lc.emit(lInstr{Op: "RepeatEach", Obj: lRef{Kind: rEachPlayer}, C: 0, Skip: 1})
 	}
 }

@@ -219,7 +219,10 @@ func (e *Engine) rearmAutoPay(pc *pendingCast) bool {
 		if pc.Payment.ActionID != decision.OptAutoFill {
 			return false
 		}
-	} else if pc.PayIdx == 0 && len(pc.Convoke) == 0 {
+	} else if pc.PayIdx == 0 && len(pc.Convoke) == 0 && !(pc.xDone && pc.x > 0) {
+		// A plain {X} cast's witness is planned at its smallest X
+		// (planCastPaymentChecked, CR 107.1b); the X announced since is a
+		// larger cost the same planner prices before any step runs.
 		return false
 	}
 	plan := e.announcedAutoFillPlan(pc, e.castPaymentMana(pc))

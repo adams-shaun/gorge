@@ -366,6 +366,12 @@ func (e *Encoder) optionOf(d *dirac.Decision, a dirac.Action) optIn {
 // firstShare is a damage split's first blocker share (gorge's division
 // option Amount): split idx of the attacker's power among its blockers.
 func (e *Encoder) firstShare(atk dirac.Obj, idx int) int32 {
+	if e.st0 != nil {
+		var sp [dirac.MaxPerm + 1]uint8
+		if _, ok := e.st0.FeatTrampleSplit(idx, &sp); ok {
+			return int32(sp[0]) // CR 702.19b: a trampler's legal splits (dirac combat_trample.go)
+		}
+	}
 	if int(atk) < int(e.kp.NObj) && e.po(atk).Flags&dirac.ProjBlocking != 0 {
 		return int32(idx) // a two-attacker blocker's division: the first share is the option index
 	}

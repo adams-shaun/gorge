@@ -63,8 +63,9 @@ func TestPaymentPlanShapeGate(t *testing.T) {
 	}
 }
 
-// Cost-class exclusions: an {X}, hybrid or snow printed cost receives no plan,
-// with the machine-readable cost detail. A Phyrexian cost is not in this list
+// Cost-class exclusions: a hybrid or snow printed cost receives no plan, with
+// the machine-readable cost detail. An {X} cost is no longer one of them: since
+// dd973189f9 it is planned at its smallest X (CR 107.1b), pinned below. A Phyrexian cost is not in this list
 // (see payment_plan_phyrexian_test.go). This must not regress with the
 // additional-cost and contribution gates above.
 func TestPaymentPlanShapeGateCostClassesStillDecline(t *testing.T) {
@@ -72,7 +73,6 @@ func TestPaymentPlanShapeGateCostClassesStillDecline(t *testing.T) {
 	for i, tc := range []struct {
 		name, manaCost, detail string
 	}{
-		{"x", "X R", "cost:x"},
 		{"hybrid", "R/G", "cost:hybrid"},
 		{"snow", "S", ""},
 	} {
@@ -91,6 +91,18 @@ func TestPaymentPlanShapeGateCostClassesStillDecline(t *testing.T) {
 				t.Fatalf("cost class %s outcome = %+v, want unsupported detail %q", tc.name, got, tc.detail)
 			}
 		})
+	}
+}
+
+// An {X} printed cost is announced as the spell is cast and 0 is a legal
+// announcement, so the plan prices it at its smallest X rather than declining.
+func TestPaymentPlanShapeGateXCostPlansAtSmallestX(t *testing.T) {
+	t.Parallel()
+	src := "Name:Cost Class Spell\nManaCost:X R\nTypes:Instant\nA:SP$ Draw | NumCards$ 1\nOracle:test\n"
+	e, _, spell := newFixtureDeck(t, 9559, src)
+	onBoard(t, e, 0, "Name:Mountain\nTypes:Basic Land Mountain\nOracle:test\n")
+	if got := e.PlanCastPayment(0, paymentCast(spell)); got.Plan == nil || got.Reason != "" {
+		t.Fatalf("{X} cost outcome = %+v, want a plan at its smallest X", got)
 	}
 }
 

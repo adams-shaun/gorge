@@ -316,18 +316,21 @@ func newEngineShell(cfg Config, random *rng) *Engine {
 		spare.clearDirty()
 	}
 	e := &Engine{
-		G:                 state.NewGameInto(cfg.Names, life, initialObjects, spare.objs),
-		deckManifests:     make([]deck.Manifest, len(cfg.Names)),
-		L:                 events.NewLogIntoHint(cfg.Seed, spare.events, cfg.ExpectedEvents),
-		format:            cfg.Format,
-		rng:               random,
-		loop:              newLivelockWatcherInto(cfg.LoopGuard, spare.loopSigs, spare.loopRecent, spare.loopPrev, spare.loopHeads, spare.loopHash),
-		compiledText:      newCompiledText(cfg),
-		landTypeWords:     chars.CorpusLandTypeWords(nameUniverseOrCorpus(cfg)),
-		mulligans:         cfg.Mulligans,
-		windowDiagnostics: cfg.WindowDiagnostics,
-		paidManaCensus:    !cfg.DisablePaidManaCensus,
-		startingLife:      life,
+		G:                   state.NewGameInto(cfg.Names, life, initialObjects, spare.objs),
+		deckManifests:       make([]deck.Manifest, len(cfg.Names)),
+		L:                   events.NewLogIntoHint(cfg.Seed, spare.events, cfg.ExpectedEvents),
+		format:              cfg.Format,
+		rng:                 random,
+		loop:                newLivelockWatcherInto(cfg.LoopGuard, spare.loopSigs, spare.loopRecent, spare.loopPrev, spare.loopHeads, spare.loopHash),
+		compiledText:        newCompiledText(cfg),
+		landTypeWords:       chars.CorpusLandTypeWords(nameUniverseOrCorpus(cfg)),
+		mulligans:           cfg.Mulligans,
+		windowDiagnostics:   cfg.WindowDiagnostics,
+		paidManaCensus:      !cfg.DisablePaidManaCensus,
+		announceActivations: cfg.AnnounceActivations,
+		combatDivisionOrder: cfg.CombatDivisionOrder,
+		maxDivisionOpts:     cfg.MaxDivisionOptions,
+		startingLife:        life,
 	}
 	// The embedded turn ledger's per-turn slices (engine_turnledger.go).
 	e.turnsTaken = make([]int32, len(cfg.Names))
