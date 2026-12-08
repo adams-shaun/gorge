@@ -164,6 +164,7 @@ type canonGame struct {
 	ctxSrc      state.ObjID
 	ctxStackTop state.ObjID
 	chance0     uint64
+	shuf        *gameShuffles // leader's shuffles after the deal (canon_chance.go)
 	noted       bool
 	line        []byte
 	pbuf        []byte
@@ -407,6 +408,13 @@ func (c *canonGame) isCastChoose(d *decision.Decision) bool {
 // is in progress; Pack(ORDER, triggerSourceRef, 0, 0, ownerFlag) for target
 // and mode choices while a triggered ability is put on the stack; 0 otherwise.
 func (c *canonGame) purpose(d *decision.Decision) uint64 {
+	if p := c.trigPosing(); p != nil { // gap G7: posed as placed (canon_trigplan.go)
+		c.ctxAct, c.ctxSrc, c.ctxStackTop = 0, 0, 0
+		if p.src == 0 {
+			return 0
+		}
+		return xcanon.Pack(xcanon.ActOrder, c.ref(p.src), 0, 0, c.ownerFlags(p.src))
+	}
 	if c.e != nil && (rules.TapePosed(c.e) || c.e.Suspended()) {
 		c.ctxAct, c.ctxSrc, c.ctxStackTop = 0, 0, 0
 		return 0
@@ -457,6 +465,7 @@ func (c *canonGame) poseDeclared(d *decision.Decision, kind uint8, purpose uint6
 		c.stop(xcanon.ClassUnencodable, fmt.Sprintf("%s decision has no canonical option (%d gorge options)", d.Kind, len(d.Options)))
 		return cand{}, false
 	}
+	c.shapeUnmask(cands)
 	sort.Slice(cands, func(i, j int) bool { return cands[i].code < cands[j].code })
 	for i := 1; i < len(cands); i++ {
 		if cands[i].code == cands[i-1].code {
@@ -568,6 +577,10 @@ func (c *canonGame) submit(d *decision.Decision, in decision.Intent) bool {
 
 // choose answers d with the given option indices.
 func (c *canonGame) choose(d *decision.Decision, idx ...int) bool {
+	if p := c.trigPosing(); p != nil { // a clone's ask: record (canon_trigplan.go)
+		p.rec, p.recOK = append([]int(nil), idx...), true
+		return true
+	}
 	return c.submit(d, decision.Intent{Seq: d.Seq, Player: d.Player, Choices: idx})
 }
 
@@ -636,7 +649,10 @@ func (c *canonGame) play(pool *bench.SparePool) {
 		// Needs gorge's rules.Config.CombatDivisionOrder (branch xe/r4-division-order).
 		cfg.CombatDivisionOrder = c.divisionBefore
 	}
-	c.e = rules.New(cfg)
+	// CR 510.1c: the attacker's controller always divides; gorge's default cap
+	// of 128 options would assign a larger division itself.
+	cfg.MaxDivisionOptions = maxDivisionOptions
+	c.e = c.newEngine(cfg)
 	panicked := false
 	func() {
 		defer func() {
@@ -659,6 +675,7 @@ func (c *canonGame) play(pool *bench.SparePool) {
 			c.internal(d)
 		}
 		c.chance0 = c.e.RNGDraws()
+		c.shuf.arm()
 		if !c.stopped {
 			c.emitSync()
 		}
@@ -710,10 +727,10 @@ func (c *canonGame) loop() {
 			c.stop(xcanon.ClassStall, "intents")
 			return
 		}
-		if !c.noted && c.e.RNGDraws() != c.chance0 {
+		if why, stray := c.chanceStray(); !c.noted && stray {
 			c.noted = true
 			c.st.Chance++
-			c.exception(xcanon.ClassChance, fmt.Sprintf("random result after the deal (rng draws %d to %d)", c.chance0, c.e.RNGDraws()))
+			c.exception(xcanon.ClassChance, why)
 		}
 		c.paySettle(d)
 		if c.followOn() {
@@ -773,6 +790,10 @@ func runCanon(r *result, w workload, o canonRunOpts) error {
 		return err
 	}
 	defer lss.close()
+	shufs, err := loadShuffleScript(o.script)
+	if err != nil {
+		return err
+	}
 	sink := &canonSink{}
 	var out *os.File
 	if o.trace != "" {
@@ -805,6 +826,7 @@ func runCanon(r *result, w workload, o canonRunOpts) error {
 			sink: sink, verbose: o.verbose, st: &st, payTrace: o.pay,
 			ls: lss, payMin: o.payMin,
 		}
+		c.shuf = shufs.game(sg.Game)
 		if script != nil {
 			c.follow = newPayFollow(script)
 		}

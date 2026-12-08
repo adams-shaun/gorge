@@ -169,7 +169,7 @@ func (p *CanonFixed) Pick(options []uint64, kind uint8, purpose uint64, cx *Cano
 	case KindAttack:
 		return pickAttack(options, cx)
 	case KindBlock:
-		return findActOr0(options, ActNoBlock)
+		return findActOr0(options, ActDone)
 	case KindChoose:
 		return pickTarget(options, cx)
 	}

@@ -237,7 +237,7 @@ func TestCanonViewWorkedVectors(t *testing.T) {
 				},
 			},
 			wantHash: 0xc8639448df406dec,
-			opts:     "8000140096000001,8000140097000001,8100140000000001",
+			opts:     "8000140096000001,8000140097000001,f000000000000000",
 			wantPick: 1,
 		},
 		{
@@ -265,7 +265,7 @@ func TestCanonViewWorkedVectors(t *testing.T) {
 				Declared: []xcanon.Pick{{Creature: 20, Other: 150}},
 			},
 			wantHash: 0xfaa6b1eb93970ee0,
-			opts:     "8000150096000001,8100150000000001",
+			opts:     "8000150096000001,f000000000000000",
 			wantPick: 1,
 		},
 	}

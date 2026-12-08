@@ -39,6 +39,9 @@ type payStep struct {
 	ref     uint16
 	ability int
 	sym     string
+	// pick is 1 + the option of the colour ask a floated activation poses
+	// next (canon_floatpick.go); 0 when it poses none.
+	pick int
 }
 
 // payCand is one offered mana option with the mana it makes, probed on a clone.
@@ -50,6 +53,12 @@ type payCand struct {
 	sym      string
 	creature bool
 	prod     [6]int64
+	// sac: the activation sacrifices its own source (a {T}, sacrifice-this
+	// ability, CR 605.1a, 701.21a). Grain rule 2 makes such a source a
+	// candidate only when no set without one pays.
+	sac bool
+	// pick: as payStep.pick.
+	pick int
 }
 
 // announcedWindow reports whether d is the CR 601.2g window (it offers per
@@ -73,22 +82,33 @@ func announcedWindow(d *decision.Decision) bool {
 // moment it covers the owed cost, so a source that completes the payment by
 // itself leaves the pool where it was.
 func (c *canonGame) probeProduction(d *decision.Decision, optIndex int) ([6]int64, bool) {
+	out, _, ok := c.probeProductionSac(d, optIndex)
+	return out, ok
+}
+
+// probeProductionSac is probeProduction that also reports whether the
+// activation took its own source off the battlefield (a sacrifice-this mana
+// ability, CR 605.1a, 701.21a), read off the same clone.
+func (c *canonGame) probeProductionSac(d *decision.Decision, optIndex int) ([6]int64, bool, bool) {
 	var out [6]int64
 	ce := c.e.Clone()
 	cd := ce.Pending()
 	if cd == nil || cd.Seq != d.Seq || optIndex >= len(cd.Options) {
-		return out, false
+		return out, false, false
 	}
+	src := cd.Options[optIndex].Obj
 	n0 := len(ce.L.Events)
 	if err := ce.Submit(decision.Intent{Seq: cd.Seq, Player: cd.Player, Choices: []int{optIndex}}); err != nil {
-		return out, false
+		return out, false, false
 	}
 	for _, ev := range ce.L.Events[n0:] {
 		if ev.Kind == events.ManaAdd && ev.Player == d.Player && ev.Amount > 0 {
 			out[probeManaSlot(ev.Counter)] += int64(ev.Amount)
 		}
 	}
-	return out, true
+	o := ce.G.Obj(src)
+	sac := src != 0 && (o == nil || o.Zone != state.ZBattlefield)
+	return out, sac, true
 }
 
 // probeManaSlot is engine/events' unexported manaAddSlot: the pool slot a
@@ -120,6 +140,7 @@ func (c *canonGame) payCands(d *decision.Decision) []payCand {
 	// reused per colour instead of cloning once per option.
 	probed := map[abKey][6]int64{}
 	single := map[abKey]bool{}
+	sacs := map[abKey]bool{}
 	for i := range d.Options {
 		o := &d.Options[i]
 		if o.Kind != "mana" {
@@ -128,11 +149,12 @@ func (c *canonGame) payCands(d *decision.Decision) []payCand {
 		k := abKey{obj: o.Obj, ab: o.Ability}
 		prod, ok := probed[k]
 		if !ok {
-			var good bool
-			if prod, good = c.probeProduction(d, i); !good {
+			var good, sac bool
+			if prod, sac, good = c.probeProductionSac(d, i); !good {
 				continue
 			}
 			probed[k] = prod
+			sacs[k] = sac
 			tot := int64(0)
 			for _, v := range prod {
 				tot += v
@@ -154,7 +176,7 @@ func (c *canonGame) payCands(d *decision.Decision) []payCand {
 		}
 		out = append(out, payCand{
 			idx: i, ref: c.ref(o.Obj), obj: o.Obj, ability: o.Ability, sym: o.ManaSymbol,
-			creature: c.isBattlefieldCreature(o.Obj), prod: prod,
+			creature: c.isBattlefieldCreature(o.Obj), prod: prod, sac: sacs[k],
 		})
 	}
 	sort.SliceStable(out, func(i, j int) bool {
@@ -171,8 +193,26 @@ func (c *canonGame) payCands(d *decision.Decision) []payCand {
 
 // payMinPlan runs the canonical payment rule over the window's options: fewest
 // creature sources, then fewest sources, then the ascending list of refs. It
-// returns the chosen activations in ascending ref order.
+// returns the chosen activations in ascending ref order. A source whose
+// ability sacrifices it is a candidate only in a second pass, run when no set
+// without one pays (grain rule 2, CR 605.1a, 601.2g).
 func (c *canonGame) payMinPlan(cands []payCand, cost decision.PaymentCost, floatPool [6]int64) ([]payStep, bool) {
+	keep := make([]payCand, 0, len(cands))
+	for _, cd := range cands {
+		if !cd.sac {
+			keep = append(keep, cd)
+		}
+	}
+	if len(keep) < len(cands) {
+		if steps, ok := c.payMinSearch(keep, cost, floatPool); ok {
+			return steps, true
+		}
+	}
+	return c.payMinSearch(cands, cost, floatPool)
+}
+
+// payMinSearch is payMinPlan's search over one candidate list.
+func (c *canonGame) payMinSearch(cands []payCand, cost decision.PaymentCost, floatPool [6]int64) ([]payStep, bool) {
 	n := len(cands)
 	var best []payStep
 	var bestRank planRank
@@ -206,7 +246,7 @@ func (c *canonGame) payMinPlan(cands []payCand, cost decision.PaymentCost, float
 			refs := make([]uint16, 0, len(picked))
 			for _, pi := range picked {
 				steps = append(steps, payStep{obj: cands[pi].obj, ref: cands[pi].ref,
-					ability: cands[pi].ability, sym: cands[pi].sym})
+					ability: cands[pi].ability, sym: cands[pi].sym, pick: cands[pi].pick})
 				refs = append(refs, cands[pi].ref)
 			}
 			sort.Slice(steps, func(a, b int) bool { return steps[a].ref < steps[b].ref })
@@ -259,6 +299,53 @@ func (c *canonGame) payMinPlan(cands []payCand, cost decision.PaymentCost, float
 	return best, found
 }
 
+// anyTypeCost is cost with every coloured pip made generic when the payer may
+// spend mana as though it were mana of any type on the spell card (CR 609.4b):
+// a battlefield permanent the payer controls with the "ManaConvert ...
+// AnyType->AnyType" static over spells that covers the card. Gaussian's
+// canonical payment then ranks the sources by ref alone, so the follower's
+// plan must too; plain cost otherwise.
+func (c *canonGame) anyTypeCost(p state.PlayerID, card state.ObjID, cost decision.PaymentCost) decision.PaymentCost {
+	// The static reaches a spell only; an ability of a creature pays its
+	// pips as printed (CR 609.4b).
+	if c.ctxAct == xcanon.ActActivate {
+		return cost
+	}
+	o := c.e.G.Obj(card)
+	if o == nil || o.Face() == nil {
+		return cost
+	}
+	creature := o.Face().IsCreature()
+	for _, id := range c.e.G.Zone(state.ZBattlefield, p) {
+		po := c.e.G.Obj(id)
+		if po == nil || po.Face() == nil {
+			continue
+		}
+		for _, st := range po.Face().Statics {
+			if st.Mode != "ManaConvert" || st.Params["ManaConversion"] != "AnyType->AnyType" ||
+				st.Params["ValidSA"] != "Spell" {
+				continue
+			}
+			switch st.Params["ValidCard"] {
+			case "Creature.YouCtrl":
+				if !creature {
+					continue
+				}
+			case "Card.YouCtrl", "Card":
+			default:
+				continue
+			}
+			out := cost
+			for i := range out.Mana {
+				out.Generic += uint32(out.Mana[i])
+				out.Mana[i] = 0
+			}
+			return out
+		}
+	}
+	return cost
+}
+
 // notePayMinFallback counts one window the canonical-minimum plan did not
 // answer, on the game and in the run's detail (PayMinFallbacks).
 func (c *canonGame) notePayMinFallback() {
@@ -283,7 +370,7 @@ func (c *canonGame) payMinWindow(d *decision.Decision) bool {
 			}
 		}
 		cands := c.payCands(d)
-		steps, ok := c.payMinPlan(cands, d.ManaPayment.Cost, floatPool)
+		steps, ok := c.payMinPlan(cands, c.anyTypeCost(d.Player, d.ManaPayment.Card, d.ManaPayment.Cost), floatPool)
 		if !ok || len(steps) == 0 {
 			c.notePayMinFallback()
 			if payMinDebug() {

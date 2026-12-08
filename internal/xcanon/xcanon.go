@@ -204,6 +204,11 @@ func Unpack(code uint64) Unpacked {
 	}
 }
 
+// FlagKicked is flags bit 4 of a CAST: the cast pays its one kicker (CR
+// 601.2b, 702.33a). The kicked cast is its own option beside the plain cast of
+// the same card, with the same A and X.
+const FlagKicked uint8 = 0x10
+
 // OwnerFlag encodes an owner seat into flags bits 0..3 (seat+1, or 0 for
 // none). Pass a negative seat for none.
 func OwnerFlag(ownerSeat int) uint8 {

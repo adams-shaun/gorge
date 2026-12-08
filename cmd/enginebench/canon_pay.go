@@ -374,7 +374,9 @@ func (c *canonGame) payRead(m *payMark) (steps []byte, moved bool, unknown int) 
 	}
 	for i := m.at; i < len(c.e.L.Events); i++ {
 		e := &c.e.L.Events[i]
-		if e.Kind == events.Resolve {
+		// The declaration ends a tax's payment: the attackers' or blockers'
+		// own taps that follow it are not part of the cost.
+		if e.Kind == events.Resolve || e.Kind == events.DeclareAttackers || e.Kind == events.DeclareBlockers {
 			break
 		}
 		// events.Tap and a cost's MoveZone carry no Player (only ManaAdd and

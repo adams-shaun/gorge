@@ -14,9 +14,17 @@ import (
 // splits that give the recipient anything. Every point offers every blocker.
 // The picks' counts name the gorge option.
 func (c *canonGame) divisionTable(d *decision.Decision, recips []rules.DivisionRecipient, splits [][]int32) {
-	if len(splits) != len(d.Options) || len(splits) == 0 || len(recips) == 0 {
-		c.unencodable("division table of %d splits for %d options", len(splits), len(d.Options))
-		return
+	if i, ok := c.divisionTablePick(d, len(d.Options), recips, splits); ok {
+		c.choose(d, i)
+	}
+}
+
+// divisionTablePick poses the canonical points of one attacker's split table
+// (nopts gorge options) and returns the index of the split they name.
+func (c *canonGame) divisionTablePick(d *decision.Decision, nopts int, recips []rules.DivisionRecipient, splits [][]int32) (int, bool) {
+	if len(splits) != nopts || len(splits) == 0 || len(recips) == 0 {
+		c.unencodable("division table of %d splits for %d options", len(splits), nopts)
+		return 0, false
 	}
 	n := len(recips)
 	total := 0
@@ -56,7 +64,7 @@ func (c *canonGame) divisionTable(d *decision.Decision, recips []rules.DivisionR
 		}
 	}
 	if c.stopped {
-		return
+		return 0, false
 	}
 	shares := make([]int32, n)
 	for point := 0; point < total; point++ {
@@ -75,7 +83,7 @@ func (c *canonGame) divisionTable(d *decision.Decision, recips []rules.DivisionR
 		}
 		ch, ok := c.pose(d, xcanon.KindDivision, c.purpose(d), cands)
 		if !ok {
-			return
+			return 0, false
 		}
 		shares[ch.idx]++
 	}
@@ -88,9 +96,9 @@ func (c *canonGame) divisionTable(d *decision.Decision, recips []rules.DivisionR
 			}
 		}
 		if match {
-			c.choose(d, i)
-			return
+			return i, true
 		}
 	}
 	c.unencodable("division shares %v are no offered split", shares)
+	return 0, false
 }

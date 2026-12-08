@@ -232,13 +232,18 @@ func newTestCanonGame(nDealt int) (*canonGame, *bytes.Buffer) {
 		dealt[i] = xcanon.DealtRef(0, uint8(i))
 	}
 	var buf bytes.Buffer
+	// A real engine always owns a generator, and Clone (the trigger-order
+	// planner's first step) copies it, so build the shell through rules.New
+	// and then swap in the hand-set game and log.
+	e := rules.New(rules.Config{Names: []string{"p0", "p1"}, Seed: 1})
+	e.G, e.L = g, events.NewLog(1)
 	pol := []xcanon.CanonPolicy{xcanon.NewCanonFixed(), xcanon.NewCanonFixed()}
 	for s := range pol {
 		pol[s].Reset(1, uint8(s))
 	}
 	c := &canonGame{
 		deal:    &canonDeal{nDealt: nDealt, dealt: dealt},
-		e:       &rules.Engine{G: g, L: events.NewLog(1)},
+		e:       e,
 		game:    0,
 		seed:    1,
 		pol:     pol,
@@ -854,9 +859,10 @@ func TestCanonPickListUnlimitedMax(t *testing.T) {
 		t.Fatalf("attackers GroupAdmits: got canon=%d elided=%d, want 1 and 1; trace:\n%s", cAtk.canon, cAtk.elided, bufAtk.String())
 	}
 
-	// Blockers with d.Max == 1 and required first blocker: creature 1 blocks
-	// (elided because BlockMust), then creature 2 must only see ActNoBlock
-	// (elided because d.Max == 1 is reached).
+	// Blockers with d.Max == 1 and required first blocker: DONE is withheld
+	// while creature 1's BlockMust block is admissible, so the first list is two
+	// pairs (posed, the fixed policy takes the first), then d.Max == 1 is reached
+	// and the list holds DONE alone (elided).
 	cBlk, bufBlk := newTestCanonGame(4)
 	dBlk := &decision.Decision{
 		Seq:    1,
@@ -871,8 +877,8 @@ func TestCanonPickListUnlimitedMax(t *testing.T) {
 	}
 	cBlk.blockers(dBlk)
 	_ = cBlk.sink.w.Flush()
-	if cBlk.canon != 0 || cBlk.elided != 2 {
-		t.Fatalf("blockers d.Max==1: got canon=%d elided=%d, want 0 and 2; trace:\n%s", cBlk.canon, cBlk.elided, bufBlk.String())
+	if cBlk.canon != 1 || cBlk.elided != 1 {
+		t.Fatalf("blockers d.Max==1: got canon=%d elided=%d, want 1 and 1; trace:\n%s", cBlk.canon, cBlk.elided, bufBlk.String())
 	}
 }
 
@@ -1172,16 +1178,16 @@ func TestCanonPurpose(t *testing.T) {
 	const (
 		pebbleSrc = "Name:Standin Pebble\nManaCost:9\nTypes:Artifact\n"
 		siftSrc   = "Name:Standin Sift\nManaCost:0\nTypes:Sorcery\nA:SP$ Discard | Defined$ You | NumCards$ 1 | Mode$ TgtChoose | SpellDescription$ Discard a card.\n"
-		watchSrc  = "Name:Standin Watcher\nManaCost:0\nTypes:Creature\nPT:1/1\nT:Mode$ ChangesZone | Origin$ Any | Destination$ Battlefield | ValidCard$ Card.Self | Execute$ TrigPump | TriggerDescription$ When this enters, target creature gets +1/+1 until end of turn.\nSVar:TrigPump:DB$ Pump | ValidTgts$ Creature | NumAtt$ +1 | NumDef$ +1 | TgtPrompt$ Select target creature\n"
-		beaconSrc = "Name:Standin Beacon\nManaCost:0\nTypes:Creature\nPT:1/1\nT:Mode$ SpellCast | ValidCard$ Card | ValidActivatingPlayer$ You | TriggerZones$ Battlefield | Execute$ TrigPump | TriggerDescription$ Whenever you cast a spell, target creature gets +1/+1 until end of turn.\nSVar:TrigPump:DB$ Pump | ValidTgts$ Creature | NumAtt$ +1 | NumDef$ +1 | TgtPrompt$ Select target creature\n"
+		watchSrc  = "Name:Standin Watcher\nManaCost:0\nTypes:Creature\nPT:1/1\nT:Mode$ ChangesZone | Origin$ Any | Destination$ Battlefield | ValidCard$ Card.Self | Execute$ StandinPump | TriggerDescription$ When this enters, target creature gets +1/+1 until end of turn.\nSVar:StandinPump:DB$ Pump | NumAtt$ +1 | NumDef$ +1 | ValidTgts$ Creature | TgtPrompt$ Select target creature\n"
+		beaconSrc = "Name:Standin Beacon\nManaCost:0\nTypes:Creature\nPT:1/1\nT:Mode$ SpellCast | ValidCard$ Card | ValidActivatingPlayer$ You | TriggerZones$ Battlefield | Execute$ StandinPump | TriggerDescription$ Whenever you cast a spell, target creature gets +1/+1 until end of turn.\nSVar:StandinPump:DB$ Pump | NumAtt$ +1 | NumDef$ +1 | ValidTgts$ Creature | TgtPrompt$ Select target creature\n"
 		cubSrc    = "Name:Standin Cub\nManaCost:0\nTypes:Creature\nPT:1/1\n"
 		pingSrc   = "Name:Standin Ping\nManaCost:0\nTypes:Sorcery\nA:SP$ Pump | ValidTgts$ Creature | NumAtt$ +1 | NumDef$ +1 | TgtPrompt$ Select target creature\n"
-		choiceSrc = "Name:Standin Choice\nManaCost:0\nTypes:Creature\nPT:1/1\nT:Mode$ ChangesZone | Origin$ Any | Destination$ Battlefield | ValidCard$ Card.Self | Execute$ TrigCharm | TriggerDescription$ When this enters, choose one.\nSVar:TrigCharm:DB$ Charm | Choices$ DBGain,DBDraw\nSVar:DBGain:DB$ GainLife | LifeAmount$ 1 | SpellDescription$ You gain 1 life.\nSVar:DBDraw:DB$ Draw | NumCards$ 1 | SpellDescription$ Draw a card.\n"
+		choiceSrc = "Name:Standin Choice\nManaCost:0\nTypes:Creature\nPT:1/1\nT:Mode$ ChangesZone | Origin$ Any | Destination$ Battlefield | ValidCard$ Card.Self | Execute$ TrigCharm | TriggerDescription$ When this enters, choose one.\nSVar:TrigCharm:DB$ Charm | Choices$ DBGain,StandinDraw\nSVar:DBGain:DB$ GainLife | LifeAmount$ 1 | SpellDescription$ You gain 1 life.\nSVar:StandinDraw:DB$ Draw | NumCards$ 1 | SpellDescription$ Draw a card.\n"
 		prodSrc   = "Name:Standin Prod\nManaCost:0\nTypes:Artifact\nA:AB$ Pump | Cost$ T | ValidTgts$ Creature | NumAtt$ +1 | NumDef$ +1 | TgtPrompt$ Select target creature\n"
 		chiefSrc  = "Name:Standin Chief\nManaCost:0\nTypes:Legendary Creature\nPT:1/1\nA:AB$ GainLife | Cost$ Sac<1/CARDNAME> | LifeAmount$ 1\n"
-		prismSrc  = "Name:Standin Prism\nManaCost:0\nTypes:Artifact\nT:Mode$ ChangesZone | Origin$ Any | Destination$ Battlefield | ValidCard$ Card.Self | Execute$ TrigGain | TriggerDescription$ When this enters, you gain 1 life.\nSVar:TrigGain:DB$ GainLife | LifeAmount$ 1\nA:AB$ Charm | Cost$ T | Choices$ DBPump,DBDraw\nSVar:DBPump:DB$ Pump | ValidTgts$ Creature | NumAtt$ +1 | NumDef$ +1 | TgtPrompt$ Select target creature | SpellDescription$ Target creature gets +1/+1 until end of turn.\nSVar:DBDraw:DB$ Draw | NumCards$ 1 | SpellDescription$ Draw a card.\n"
+		prismSrc  = "Name:Standin Prism\nManaCost:0\nTypes:Artifact\nT:Mode$ ChangesZone | Origin$ Any | Destination$ Battlefield | ValidCard$ Card.Self | Execute$ TrigGain | TriggerDescription$ When this enters, you gain 1 life.\nSVar:TrigGain:DB$ GainLife | LifeAmount$ 1\nA:AB$ Charm | Cost$ T | Choices$ DBPump,StandinDraw\nSVar:DBPump:DB$ Pump | ValidTgts$ Creature | NumAtt$ +1 | NumDef$ +1 | TgtPrompt$ Select target creature | SpellDescription$ Target creature gets +1/+1 until end of turn.\nSVar:StandinDraw:DB$ Draw | NumCards$ 1 | SpellDescription$ Draw a card.\n"
 		flashSrc  = "Name:Standin Flash\nManaCost:0\nTypes:Instant\nA:SP$ Charm | Choices$ DBPump,DBGain\nSVar:DBPump:DB$ Pump | ValidTgts$ Creature | NumAtt$ +1 | NumDef$ +1 | TgtPrompt$ Select target creature | SpellDescription$ Target creature gets +1/+1 until end of turn.\nSVar:DBGain:DB$ GainLife | LifeAmount$ 1 | SpellDescription$ You gain 1 life.\n"
-		bellSrc   = "Name:Standin Bell\nManaCost:0\nTypes:Creature\nPT:1/1\nT:Mode$ SpellCast | ValidCard$ Card | ValidActivatingPlayer$ You | TriggerZones$ Battlefield | Execute$ TrigCharm | TriggerDescription$ Whenever you cast a spell, choose one.\nSVar:TrigCharm:DB$ Charm | Choices$ DBGain,DBDraw\nSVar:DBGain:DB$ GainLife | LifeAmount$ 1 | SpellDescription$ You gain 1 life.\nSVar:DBDraw:DB$ Draw | NumCards$ 1 | SpellDescription$ Draw a card.\n"
+		bellSrc   = "Name:Standin Bell\nManaCost:0\nTypes:Creature\nPT:1/1\nT:Mode$ SpellCast | ValidCard$ Card | ValidActivatingPlayer$ You | TriggerZones$ Battlefield | Execute$ TrigCharm | TriggerDescription$ Whenever you cast a spell, choose one.\nSVar:TrigCharm:DB$ Charm | Choices$ DBGain,StandinDraw\nSVar:DBGain:DB$ GainLife | LifeAmount$ 1 | SpellDescription$ You gain 1 life.\nSVar:StandinDraw:DB$ Draw | NumCards$ 1 | SpellDescription$ Draw a card.\n"
 	)
 	reg := parseStandinRegistry(t, pebbleSrc, siftSrc, watchSrc, beaconSrc, cubSrc, pingSrc, choiceSrc, prodSrc, chiefSrc, prismSrc, flashSrc, bellSrc)
 	fill := func(head ...string) []string {

@@ -11,6 +11,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/adams-shaun/gorge/engine/cards"
 	"github.com/adams-shaun/gorge/engine/rules"
 	"github.com/adams-shaun/gorge/engine/state"
 	"github.com/adams-shaun/gorge/internal/xcanon"
@@ -75,10 +76,21 @@ func deckStem(name string) string {
 	return strings.TrimSuffix(b, filepath.Ext(b))
 }
 
-// podForCanon is the Commander pod a canonical row seats decks from: the
-// same directory choice as workload.games for fdc, fdc-sub and fdc-common.
+// podForCanon is the deck set a canonical row seats decks from: the same
+// directory choice as workload.games for fdc, fdc-sub and fdc-common, and for
+// pair-common the two non-Commander decks of -decks (or -pod-dir).
 func (w workload) podForCanon(pair string) (*fdc, error) {
 	switch pair {
+	case "pair-common":
+		dir := w.deckDir
+		if w.podDir != "" {
+			dir = w.podDir
+		}
+		decks, names, err := w.twoSeatDir(dir)
+		if err != nil {
+			return nil, err
+		}
+		return &fdc{names: names[:], decks: decks[:], cmds: [][]int{nil, nil}}, nil
 	case "fdc":
 		return w.fdcPod("")
 	case "fdc-sub":
@@ -93,7 +105,7 @@ func (w workload) podForCanon(pair string) (*fdc, error) {
 		}
 		return w.commonPod(dir)
 	}
-	return nil, fmt.Errorf("canonical policies need a Commander pair (fdc, fdc-sub or fdc-common), not %q", pair)
+	return nil, fmt.Errorf("canonical policies need a Commander pair (fdc, fdc-sub or fdc-common) or pair-common, not %q", pair)
 }
 
 // canonDeal is one game's deal resolved against the pod: the engine config
@@ -207,7 +219,14 @@ func resolveDeal(w workload, pod *fdc, sg *xcanon.StartGame) (*canonDeal, error)
 	if int(sg.First) >= n {
 		return nil, fmt.Errorf("start game %d: first seat %d of %d", sg.Game, sg.First, n)
 	}
-	cfg := w.podConfig(pod, sg.Seed, 0)
+	// A Commander pod seats a Commander game; two non-Commander decks
+	// (pair-common) seat a constructed game. The start line sets life.
+	var cfg rules.Config
+	if len(pod.decks) >= podSeats {
+		cfg = w.podConfig(pod, sg.Seed, 0)
+	} else {
+		cfg = w.config([2][]*cards.Card{pod.decks[0], pod.decks[1]}, [2]string{pod.names[0], pod.names[1]}, sg.Seed, 0)
+	}
 	cfg.Names, cfg.Decks, cfg.Commanders = nil, nil, nil
 	cfg.StartingLife = sg.Life
 	cfg.Mulligans = 0
@@ -462,6 +481,11 @@ func (pr *canonProjector) project(d *canonDeal, g *state.Game) xcanon.Projection
 		Priority: uint8(g.Priority),
 		Seats:    pr.seats,
 	}
+	if g.Over {
+		// At game over nobody holds priority (CR 104.2a, 104.3a): the
+		// projection names the active seat (gx-oracle canon, "Projection").
+		p.Priority = p.Active
+	}
 	var base [xcanon.MaxSeats + 1]int
 	for q := 0; q < n && q < xcanon.MaxSeats; q++ {
 		base[q+1] = base[q] + len(g.Players[q].Commanders)
@@ -521,7 +545,7 @@ func (pr *canonProjector) project(d *canonDeal, g *state.Game) xcanon.Projection
 			pr.bf = append(pr.bf, xcanon.BattlefieldEntry{
 				ObjRef:     r,
 				Controller: uint8(o.Controller),
-				Tapped:     boolU8(o.Tapped),
+				Tapped:     boolU8(o.Tapped && !shapeHides(d, g, id)),
 				Damage:     clampU16(o.Damage),
 				PlusOne:    clampU16(o.Counter("P1P1")),
 				MinusOne:   clampU16(o.Counter("M1M1")),

@@ -20,11 +20,13 @@
 //     with B == F. If c = row(options[0].A) has pw(c) > 0 and either lethal
 //     untapped non-defender non-sick-or-haste friendly power >= Life(F) or no
 //     untapped F blocker can block, survive, and kill c, answer ai; else na.
-//   - KindBlock: nb = first ActNoBlock, else 0. Candidates: ActBlock options
-//     whose attacker has a row, is not in Declared's Other, and lacks
-//     KwMenace. (1) candidate where blocker survives and kills attacker,
-//     highest pw; (2) if unblocked incoming attacking seat >= Life(seat),
-//     candidate with highest pw; (3) nb.
+//   - KindBlock (one pick list of ActBlock pairs, then ActDone): done = first
+//     ActDone, else 0. Blockers are taken in ascending ref; for each, candidates
+//     are its ActBlock options whose attacker has a row, is not in Declared's
+//     Other, and lacks KwMenace. (1) candidate where blocker survives and kills
+//     attacker, highest pw; (2) if unblocked incoming attacking seat >=
+//     Life(seat), candidate with highest pw; (3) the next blocker. When no
+//     blocker yields a candidate, done.
 //   - KindChoose: if any ActTarget option: (1) live opponent seat with lowest
 //     Life; (2) opponent creature with highest pw; (3) own creature with
 //     highest pw; else 0.
@@ -361,17 +363,39 @@ func incomingDamage(v *BotView) int64 {
 	return total
 }
 
+// heuristicBlock reads the block pick list (BLOCK pairs sorted by blocker, then
+// DONE): the first blocker in ascending ref whose own pairs yield a block, else
+// DONE.
 func heuristicBlock(v *BotView, options []uint64) uint16 {
-	nb, _ := firstAct(options, ActNoBlock)
-	b, ok := findRow(v, Unpack(options[0]).A)
+	done, _ := firstAct(options, ActDone)
+	for start := 0; start < len(options); {
+		blocker := Unpack(options[start]).A
+		end := start + 1
+		for end < len(options) && Unpack(options[end]).A == blocker {
+			end++
+		}
+		if Unpack(options[start]).Act == ActBlock {
+			if idx, ok := heuristicBlockOf(v, options, start, end); ok {
+				return idx
+			}
+		}
+		start = end
+	}
+	return done
+}
+
+// heuristicBlockOf is the pair of one blocker (options[start:end]) the heuristic
+// takes, if any.
+func heuristicBlockOf(v *BotView, options []uint64, start, end int) (uint16, bool) {
+	b, ok := findRow(v, Unpack(options[start]).A)
 	if !ok {
-		return nb
+		return 0, false
 	}
 	var bestFreePw, bestAnyPw int32
 	var bestFreeIdx, bestAnyIdx uint16
 	haveFree, haveAny := false, false
-	for i, code := range options {
-		u := Unpack(code)
+	for i := start; i < end; i++ {
+		u := Unpack(options[i])
 		if u.Act != ActBlock || isDeclaredAttacker(v, u.B) || i > 0xFFFF {
 			continue
 		}
@@ -392,14 +416,14 @@ func heuristicBlock(v *BotView, options []uint64) uint16 {
 		}
 	}
 	if haveFree {
-		return bestFreeIdx
+		return bestFreeIdx, true
 	}
 	if int(v.Seat) < len(v.Projection.Seats) &&
 		incomingDamage(v) >= int64(v.Projection.Seats[v.Seat].Life) &&
 		haveAny {
-		return bestAnyIdx
+		return bestAnyIdx, true
 	}
-	return nb
+	return 0, false
 }
 
 func heuristicChoose(v *BotView, options []uint64) uint16 {

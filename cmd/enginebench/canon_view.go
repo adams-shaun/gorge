@@ -177,9 +177,15 @@ func (c *canonGame) permFacts(id state.ObjID) xcanon.PermFacts {
 			st |= xcanon.StatusSick
 		}
 	}
+	// A noncreature permanent has no power or toughness (CR 208.3), even a
+	// Vehicle with them printed (CR 301.7b): the view writes 0 for both.
+	var power, toughness int16
+	if types&xcanon.TypeCreature != 0 {
+		power, toughness = clampI16(c.e.Power(id)), clampI16(c.e.Toughness(id))
+	}
 	return xcanon.PermFacts{
-		Power:     clampI16(c.e.Power(id)),
-		Toughness: clampI16(c.e.Toughness(id)),
+		Power:     power,
+		Toughness: toughness,
 		Types:     types,
 		Keywords:  kw,
 		Status:    st,
@@ -267,7 +273,9 @@ func (c *canonGame) botView(seat state.PlayerID, opts []uint64, declared []xcano
 func (c *canonGame) placedStack(stack []uint16) []uint16 {
 	c.stackBuf = c.stackBuf[:0]
 	next := c.deal.created.next
-	for i := c.orderPlaced - 1; i >= 0; i-- {
+	// A trigger with no legal target is removed as it is put (CR 603.3d) and
+	// never shows on the stack, nor takes a created ref.
+	for i := c.placedAlive(c.orderPlaced) - 1; i >= 0; i-- {
 		c.stackBuf = append(c.stackBuf, xcanon.CreatedRef(next+uint16(i)))
 	}
 	return append(c.stackBuf, stack...)

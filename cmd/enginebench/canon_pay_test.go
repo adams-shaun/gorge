@@ -13,6 +13,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -378,7 +379,7 @@ func TestNoMRecordWithoutTheFlag(t *testing.T) {
 // or block tax belongs to no cast, so its purpose is 0, and its cost is the
 // amount the window asked -- a generic one, since every "pay {N} or else" tax
 // is charged in generic mana. The fixture is the first corpus game, whose seat 0
-// pays an attack tax with two lands.
+// pays an attack tax of {2} per attacker with one land per unit.
 func TestTaxWindowRecordsTheAmountItAsked(t *testing.T) {
 	w, pod := canonTestPod(t)
 	startPath := filepath.Join(t.TempDir(), "start.jsonl")
@@ -401,14 +402,17 @@ func TestTaxWindowRecordsTheAmountItAsked(t *testing.T) {
 		if generic == "00" {
 			t.Fatalf("[expect] the tax window's amount asked, got no generic units in %q", rec.Cost)
 		}
-		if generic != "02" {
-			t.Fatalf("[expect] the {2} the window asked, got %q", rec.Cost)
+		// The tax is {2} per attacker, so a window with two attackers asks {4}:
+		// the amount is a multiple of two, and one land pays each unit.
+		amount, err := strconv.ParseUint(generic, 16, 8)
+		if err != nil || amount%2 != 0 {
+			t.Fatalf("[expect] a multiple of the {2} the window asked, got %q", rec.Cost)
 		}
 		if strings.Contains(rec.Steps, "~unknown") {
 			t.Fatalf("[expect] the two lands that paid, got %q", rec.Steps)
 		}
-		if n := len(strings.Split(rec.Steps, ",")); n != 2 {
-			t.Fatalf("[expect] two mana steps for {2}, got %d in %q", n, rec.Steps)
+		if n := len(strings.Split(rec.Steps, ",")); uint64(n) != amount {
+			t.Fatalf("[expect] %d mana steps for {%d}, got %d in %q", amount, amount, n, rec.Steps)
 		}
 	}
 	if taxes == 0 {
