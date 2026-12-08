@@ -113,7 +113,10 @@ func TestEvalSetBases(t *testing.T) {
 	setWant(t, "SetTriggerSource", sc.eval(setOp1(kop.SetTriggerSource, 0)), P)
 	setWant(t, "SetTriggerPlayer", sc.eval(setOp1(kop.SetTriggerPlayer, 0)), op)
 	setWant(t, "SetEachOpponent", sc.eval(setOp1(kop.SetEachOpponent, 0)), op)
-	setWant(t, "SetEachPlayer", sc.eval(setOp1(kop.SetEachPlayer, 0)), me, op)
+	// Defined$ Player lists the seats from the active player (CR 101.4), not
+	// the controller (seat 0 here)
+	sc.s.active = 1
+	setWant(t, "SetEachPlayer", sc.eval(setOp1(kop.SetEachPlayer, 0)), op, me)
 
 	// a spell's trigObj and trigPl are its cast bookkeeping, no trigger referent
 	sc.s.res.e.kind = seSpell
@@ -171,8 +174,9 @@ func TestEvalSetCombinators(t *testing.T) {
 	}
 }
 
-// TestEvalSetOrderFourSeats: at four seats the players walk in turn order from
-// the controller (gorge AliveFrom), from each controller, and a seat that has
+// TestEvalSetOrderFourSeats: at four seats a bare Player set walks in turn
+// order from the active player (gorge AliveFrom(Active), CR 101.4), the
+// opponent sets from each controller (gorge AliveFrom), and a seat that has
 // left the game is no player or opponent.
 func TestEvalSetOrderFourSeats(t *testing.T) {
 	for ctrl := uint8(0); ctrl < 4; ctrl++ {
@@ -180,12 +184,15 @@ func TestEvalSetOrderFourSeats(t *testing.T) {
 		if sc.s.nSeats() != 4 {
 			t.Fatal("precondition: a four-seat game")
 		}
-		var all, opps []TCode
+		sc.s.active = (ctrl + 1) % 4
+		var all, ctrlAll, opps []TCode
 		for i := uint8(0); i < 4; i++ {
-			p := (ctrl + i) % 4
+			p := (sc.s.active + i) % 4
 			all = append(all, PlayerCode(p))
-			if p != ctrl {
-				opps = append(opps, PlayerCode(p))
+			q := (ctrl + i) % 4
+			ctrlAll = append(ctrlAll, PlayerCode(q))
+			if q != ctrl {
+				opps = append(opps, PlayerCode(q))
 			}
 		}
 		name := fmt.Sprintf("ctrl %d ", ctrl)
@@ -194,21 +201,23 @@ func TestEvalSetOrderFourSeats(t *testing.T) {
 		setWant(t, name+"Non You", sc.eval(setOp1(kop.SetController, 0), setOp1(kop.SetPlayersComplement, 0)), opps...)
 		// objects first, then the seats from the controller
 		setWant(t, name+"Self ∪ EachPlayer", sc.eval(setOp1(kop.SetEachPlayer, 0), setOp1(kop.SetSelf, 0), setOp1(kop.SetUnion, 0)),
-			append([]TCode{TCode(sc.self)}, all...)...)
+			append([]TCode{TCode(sc.self)}, ctrlAll...)...)
 
 		gone := (ctrl + 2) % 4
 		sc.s.pl[gone].lost = true
 		if !sc.s.out(gone) {
 			t.Fatal("precondition: the seat is out of the game")
 		}
-		var left []TCode
-		for _, c := range all {
-			if c != PlayerCode(gone) {
-				left = append(left, c)
+		without := func(in []TCode) (out []TCode) {
+			for _, c := range in {
+				if c != PlayerCode(gone) {
+					out = append(out, c)
+				}
 			}
+			return out
 		}
-		setWant(t, name+"EachPlayer with a seat out", sc.eval(setOp1(kop.SetEachPlayer, 0)), left...)
-		setWant(t, name+"Non You with a seat out", sc.eval(setOp1(kop.SetController, 0), setOp1(kop.SetPlayersComplement, 0)), left[1:]...)
+		setWant(t, name+"EachPlayer with a seat out", sc.eval(setOp1(kop.SetEachPlayer, 0)), without(all)...)
+		setWant(t, name+"Non You with a seat out", sc.eval(setOp1(kop.SetController, 0), setOp1(kop.SetPlayersComplement, 0)), without(ctrlAll)[1:]...)
 	}
 }
 
