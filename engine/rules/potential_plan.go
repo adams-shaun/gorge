@@ -796,7 +796,8 @@ func potentialModeCredit(mode string, convoke, improvise, delve bool) (withheld,
 // engine's gate is therefore "unsupported", never a wrong witness.
 func (e *Engine) potentialModeCastPlan(p state.PlayerID, o decision.Option) (out PaymentPlanOutcome) {
 	xCap, xCapOn := e.planXCap, e.planXCapOn
-	e.planXCapOn = false
+	sharedWalk := e.planXSharedWalk && xCapOn
+	e.planXCapOn, e.planXSharedWalk = false, false
 	e.planLastX = 0
 	// A prototyped route's plan prices its RestrictValid$ sources against the
 	// K:Prototype inset characteristics (CR 718.3a/718.3b).
@@ -973,7 +974,7 @@ func (e *Engine) potentialModeCastPlan(p state.PlayerID, o decision.Option) (out
 			return got
 		}
 	}
-	if e.planWitnessOffersNeeded(f, *best.Plan) && !e.potentialWitnessOffers(p, o, *best.Plan) {
+	if !sharedWalk && e.planWitnessOffersNeeded(f, *best.Plan) && !e.potentialWitnessOffers(p, o, *best.Plan) {
 		// An either-or additional cost (AlternateAdditionalCost) rides a
 		// may-play cast too (CR 118.9d: the permission replaces the mana
 		// cost only), so the may-play arm is re-priced beside its parts

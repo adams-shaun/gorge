@@ -183,9 +183,12 @@ func (e *Engine) planCastPaymentChecked(p state.PlayerID, cast decision.PlannedC
 		if !candidates.has(cast.Object) {
 			return PaymentPlanOutcome{Reason: "unsupported"}
 		}
-		e.planXCap, e.planXCapOn = max(raw.XMin, 0), true
+		// A priced candidate set is the builder's one shared walk, which
+		// listed this cast: the smallest-X plan needs no second offer walk
+		// to confirm it (the plain body trusts the same membership).
+		e.planXCap, e.planXCapOn, e.planXSharedWalk = max(raw.XMin, 0), true, candidates.priced && !pricedCandidatesVerify
 		got := e.potentialModeCastPlan(p, decision.Option{Kind: "cast", Obj: cast.Object})
-		e.planXCapOn = false
+		e.planXCapOn, e.planXSharedWalk = false, false
 		return got
 	}
 	return planCastPaymentCheckedBody(&planCastBody{e: e}, p, cast, statics, candidates, originZone, flashback, mayPlay, nil)

@@ -85,7 +85,11 @@ type engineScratch struct {
 	// by the smaller-X witness search after its producing call.
 	planXCap   int32 `clone:"reset"`
 	planXCapOn bool  `clone:"reset"`
-	planLastX  int32 `clone:"reset"`
+	// planXSharedWalk says the capped {X} plan's cast was listed by the
+	// builder's shared candidate walk, so its offer gate
+	// (potentialWitnessOffers, one more walk) is skipped; cleared on entry.
+	planXSharedWalk bool  `clone:"reset"`
+	planLastX       int32 `clone:"reset"`
 	// planIgnoreCredit makes a potential cast's plan price the printed cost
 	// where a convoke-like credit would decline it (targetPaidNeedsPlannedPayment).
 	planIgnoreCredit bool `clone:"reset"`
