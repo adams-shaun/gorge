@@ -1,5 +1,10 @@
 # gorge
 
+> **Deprecated.** gorge is being deprecated in favour of
+> [gaussian](https://github.com/mtg-by-numbers/gaussian), a rules-first Magic engine suite in Rust.
+> New work goes to gaussian. This repository stays readable, but it gets no new features, and its
+> main branch may be red while it winds down.
+
 This repository holds two *Magic: The Gathering* rules engines in pure Go, a server
 and browser client to play on them, and the bots and draft stack around them.
 
