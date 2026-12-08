@@ -75,6 +75,7 @@ func TestGorgeVocabPriorityCands(t *testing.T) {
 	gorgeVocabWalk(t, func(tbl *kop.Table, s *dirac.State, d *dirac.Decision) {
 		if on == nil {
 			on = landSearcher(tbl, func(o *Options) { o.GorgeVocab = true })
+			on.declinePlainX = true // the declined shape (Searcher.declinePlainX)
 			off = landSearcher(tbl, func(*Options) {})
 		}
 		x, pass := gorgeVocabXAt(tbl, s, d), passIndex(d)
@@ -150,6 +151,12 @@ func TestGorgeVocabJudgesTheManaCostOnly(t *testing.T) {
 		}
 		hits++
 		sr := landSearcher(tbl, func(o *Options) { o.GorgeVocab = true })
+		// gorge's planner offers a plain {X} cast from the hand at its
+		// smallest X (CR 107.1b), so GorgeVocab keeps it
+		if sr.gorgeDeclinesX(s, d, dirac.MakeAction(dirac.AkCast, src, 0, 0)) {
+			t.Fatal("plain cast: declined, want kept (gorge offers it at its smallest X)")
+		}
+		sr.declinePlainX = true // the declined shape (Searcher.declinePlainX)
 		for _, c := range []struct {
 			name string
 			a    dirac.Action
@@ -202,6 +209,7 @@ func TestGorgeVocabForcedAndLazyPoints(t *testing.T) {
 			o.GorgeVocab, o.CardSimsForce = vocab, true
 			o.CardSims[0] = CardBudget{Name: gorgeVocabX, Sims: 100}
 			sr := NewSearcher(o, &fakeNet{val: -1}, Heuristic{})
+			sr.declinePlainX = true // the declined shape (Searcher.declinePlainX)
 			sr.netPrior, sr.hint = true, -1
 			for i := range sr.seen {
 				sr.seen[i] = true // key each object apart, as at a root that saw them

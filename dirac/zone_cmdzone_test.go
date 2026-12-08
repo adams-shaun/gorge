@@ -70,6 +70,7 @@ func assertCommanderMode(t *testing.T, sc *scen, o Obj, mode uint8) {
 	from := s.objs[o].zone
 	ver := s.objs[o].ver
 	s.Apply(MakeAction(AkChoose, TCode(o), 0, mode))
+	s.Step() // the state-based pass after the last answer performs the accepted return (CR 704.3)
 	switch mode {
 	case 0:
 		if z := s.objs[o].zone; z != kop.ZoneCommand {
@@ -117,9 +118,11 @@ func TestCommanderExiledAsk(t *testing.T) {
 	}
 }
 
-// TestCommanderZoneArrivalOrder: with both commanders due at once, gorge asks
-// the one that arrived first, not seat 0 first.
-func TestCommanderZoneArrivalOrder(t *testing.T) {
+// TestCommanderZoneAPNAPOrder: with both commanders due at once, gorge asks
+// the owners in APNAP order from the active seat (CR 101.4), not in arrival
+// or seat order: seat 0's commander arrives first, seat 1 is active and is
+// asked first.
+func TestCommanderZoneAPNAPOrder(t *testing.T) {
 	tbl, card := commanderTable(0)
 	sc := newCommanderScen(t, tbl, card, true)
 	s := sc.s
@@ -130,8 +133,9 @@ func TestCommanderZoneArrivalOrder(t *testing.T) {
 		s.perms[sl].flags &^= pfSick
 		s.leave(sc.k, sl, kop.ZoneGraveyard, false)
 	}
-	die(1) // seat 1 arrives first
-	die(0)
+	die(0) // seat 0 arrives first
+	die(1)
+	s.active = 1
 	d := s.Step()
 	if d.Kind != DkChoose || d.Sub != ChCommanderZone || d.Player != 1 {
 		t.Fatalf("decision kind=%d sub=%d player=%d, want seat 1's commander-zone ask", d.Kind, d.Sub, d.Player)

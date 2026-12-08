@@ -444,7 +444,7 @@ func (s *State) execGen(k *prep, in *kop.Instr) (ok, done bool) {
 	case kop.OpSacrifice:
 		if in.C&kop.OptAsk != 0 { // Optional$ (act_optionalask.go)
 			if in.Obj == kop.RefEachPlayer || in.Obj == kop.RefEachOpponent {
-				q := s.eachPlayers(k, in.Obj)
+				q := s.eachPlayersAPNAP(k, in.Obj)
 				s.repRest(q, 1)
 				return s.startOptSac(k, in, q.at(0)), true
 			}
@@ -455,7 +455,7 @@ func (s *State) execGen(k *prep, in *kop.Instr) (ok, done bool) {
 			return s.optSac(k, in, p, s.value(k, in.A)), true
 		}
 		if in.Obj == kop.RefEachPlayer || in.Obj == kop.RefEachOpponent {
-			q := s.eachPlayers(k, in.Obj)
+			q := s.eachPlayersAPNAP(k, in.Obj)
 			s.repRest(q, 1)
 			return s.startSac(k, in, q.at(0)), true
 		}
@@ -1413,6 +1413,16 @@ func (s *State) tgtOfEach(k *prep) Obj {
 		}
 	}
 	return NoObj
+}
+
+// eachPlayersAPNAP is eachPlayers where a Defined$ Player walk lists the seats
+// from the active player, whoever controls the ability (CR 101.4; gorge's
+// definedSpec walks AliveFrom(Active)); the other refs keep eachPlayers' order.
+func (s *State) eachPlayersAPNAP(k *prep, r kop.Ref) seatSeq {
+	if r == kop.RefEachPlayer {
+		return s.aliveFrom(s.active)
+	}
+	return s.eachPlayers(k, r)
 }
 
 // eachPlayers expands an each-player ref into APNAP order (255 = none).

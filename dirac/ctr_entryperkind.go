@@ -248,28 +248,40 @@ func prepBecomeCopy(t *kop.Table, g *genPrep) {
 
 // cloneTokenAsk is akClone when the copiable card c of a token about to be
 // minted by in carries the as-enters copy line, else 0. A token copy of a
-// permanent that is itself a copy is minted on that permanent's printed card
-// while it waits for the answer (copyTokenBasis), so the election is posed
-// only when c is that printed card; a copied face of another card would be
-// minted differently while it waits, and stalls (StallCopyAllAsk). A copy-all
-// sweep poses the same election itself (sweepRun, copy_allpark.go).
+// permanent that is itself a copy of another card is minted on that
+// permanent's printed card while it waits for the answer (copyTokenBasis):
+// the parked token is projected on that card (parkedCopyBase), and the
+// answer enters it re-based as every token copy of a copy is
+// (copyTokenEnterFd). A copy-all sweep poses the same election itself
+// (sweepRun, copy_allpark.go) and still stalls on that shape
+// (StallCopyAllAsk).
 //
 //go:noinline
 func (s *State) cloneTokenAsk(k *prep, in *kop.Instr, c CardID) uint8 {
 	if DebugCloneTokenNoAsk {
 		return 0
 	}
-	kind := s.cloneAskKind(k, c)
-	if kind != 0 && in != nil {
-		if src := s.objRefObj(in.Obj); src != NoObj && s.objs[src].zone == kop.ZoneBattlefield {
-			sl := s.objs[src].slot
-			if s.perms[sl].ovr.flags&ovCopy != 0 && s.cardAt(sl) != s.perms[sl].card {
-				s.capFull(StallCopyAllAsk)
-				return 0
-			}
-		}
+	return s.cloneAskKind(k, c)
+}
+
+// parkedCopyBase is the printed card gorge projects for the token copy t
+// parked on its clone election (raGenTokChoice): the copied permanent's
+// printed card when that permanent is a copy of another card
+// (copyTokenBasis mints the waiting token on it, CR 707.2), else NoCard.
+func (s *State) parkedCopyBase(k *prep, t Obj) CardID {
+	if s.res.ask != raGenTokChoice || s.g.pre.obj != t || s.g.pre.kind != akClone || s.g.sweep.on {
+		return NoCard
 	}
-	return kind
+	in := &s.prog(k)[s.res.pc]
+	src := s.objRefObj(in.Obj)
+	if src == NoObj || s.objs[src].zone != kop.ZoneBattlefield {
+		return NoCard
+	}
+	sl := s.objs[src].slot
+	if s.perms[sl].ovr.flags&ovCopy == 0 || s.cardAt(sl) == s.perms[sl].card {
+		return NoCard
+	}
+	return s.perms[sl].card
 }
 
 // cloneTokenElected is cloneTokenBasis for a token that elected a copy as it

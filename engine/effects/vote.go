@@ -1,6 +1,7 @@
 package effects
 
 import (
+	"sort"
 	"strconv"
 	"strings"
 
@@ -220,7 +221,7 @@ func effPlayerVote(h Host, c *Ctx, sa *cards.SA, vp *VoteParams) {
 			universe = append(universe, p)
 		}
 	}
-	voters := definedPlayers(h, c, sa)
+	voters := votersFromController(h, c, sa)
 	var picks []state.Target
 	for i := 0; i < len(voters); i++ {
 		voter := voters[i]
@@ -379,4 +380,21 @@ func votePlayerLabel(g *state.Game, p state.PlayerID) string {
 		}
 	}
 	return "seat " + strconv.Itoa(int(p))
+}
+
+// votersFromController is the defined voters in turn order starting with the
+// vote's controller (CR 701.38a: each player votes in turn order, starting
+// with the specified player, usually the spell's or ability's controller).
+// Defined$ Player itself lists the players from the active player (CR 101.4),
+// which is the order for every other each-player choice.
+func votersFromController(h Host, c *Ctx, sa *cards.SA) []state.PlayerID {
+	voters := definedPlayers(h, c, sa)
+	n := len(h.Game().Players)
+	if n == 0 || len(voters) < 2 {
+		return voters
+	}
+	rank := func(p state.PlayerID) int { return (int(p) - int(c.Controller) + n) % n }
+	out := append([]state.PlayerID(nil), voters...)
+	sort.SliceStable(out, func(i, j int) bool { return rank(out[i]) < rank(out[j]) })
+	return out
 }

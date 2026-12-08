@@ -297,6 +297,9 @@ func (b *resolveBoard) Restore(cp *resolve.Checkpoint, evEnd int) {
 	// re-executed prefix must replay the recorded rolls (draw rewinds its
 	// cursor by the log, like forcedFlips), so it stays attached too.
 	dieRoll := e.dieRollOverride
+	// Config.CombatDivisionOrder is genesis configuration of the whole
+	// lineage, a hook Clone drops: the restored engine keeps the live one's.
+	divOrder := e.combatDivisionOrder
 	evs, ints := l.Events, l.Intents
 	l.Events, l.Intents = nil, nil
 	// The decision arena stays out of the release: Release clears its
@@ -365,6 +368,7 @@ func (b *resolveBoard) Restore(cp *resolve.Checkpoint, evEnd int) {
 	e.tapeHeldStaticHook = staticHook
 	e.CoinFlipHook = coinHook
 	e.dieRollOverride = dieRoll
+	e.combatDivisionOrder = divOrder
 	tapeRebindOwner(e, sc, arenaOn)
 }
 
