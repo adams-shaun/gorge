@@ -15,7 +15,7 @@ import (
 // CR 701.23a): gorge effSearchLibrary walks every alive player from the
 // controller, and each player confirms (Optional$), picks from and shuffles
 // their own library. dirac lowers it as a one-instruction OpRepeatEachPlayer
-// body (C&1: controller first) over an OpSearchEx of RefEach
+// body (C&1 clear: active player first) over an OpSearchEx of RefEach
 // (dirac/kgen/lower_eachsearch.go). Field of Ruin and Veteran Explorer are the
 // headline carriers, Jungle Wayfinder and Noble Benefactor ride along, and
 // Shock kills the Explorer. Both seats play the same deck over the generated
@@ -113,8 +113,8 @@ func runEachSearch(t *testing.T, seeds uint64, mutate bool) (games, divs int, n 
 				if p[pi].Op != kop.OpSearchEx || p[pi].Obj != kop.RefEach {
 					continue
 				}
-				if pi == 0 || p[pi-1].Op != kop.OpRepeatEachPlayer || p[pi-1].C&1 == 0 {
-					t.Fatalf("an OpSearchEx of RefEach outside a controller-first OpRepeatEachPlayer")
+				if pi == 0 || p[pi-1].Op != kop.OpRepeatEachPlayer || p[pi-1].C&1 != 0 {
+					t.Fatalf("an OpSearchEx of RefEach outside an active-first OpRepeatEachPlayer")
 				}
 				loops++
 				if mutate {
