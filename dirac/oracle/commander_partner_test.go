@@ -100,7 +100,10 @@ func TestCommanderPartnerLockstep(t *testing.T) {
 	rc := RunConfig{Config: Config{PassElision: true}, MaxTurns: 60}
 	mk := RealKernel(tbl, nil, rc.Config)
 	var bothCast, recast, bothHit, lethal bool
-	for _, seed := range []uint64{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 19, 24} {
+	// Seeds 69 and 76 are the games where a partner reaches 21 commander
+	// damage since the CR 903.9a returns are asked in APNAP order (G1 moved
+	// the trajectories; none of the earlier seeds reaches 21 any more).
+	for _, seed := range []uint64{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 19, 24, 69, 76} {
 		lead, err := NewGorgeSide(m, seed, rc.Config, nil)
 		if err != nil {
 			t.Fatal(err)

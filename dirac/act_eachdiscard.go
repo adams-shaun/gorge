@@ -40,12 +40,13 @@ var coldDiscHeld = newCold[uint8]("discHeld", func(g *genPrep) int {
 }).view(func(c *coldArrays) *[]uint8 { return &c.discHeld })
 
 // startEachDiscard poses OpDiscard's "each player discards N" player by
-// player, controller first. A player whose whole hand goes poses no ask and the
+// player, the active player first (APNAP, CR 101.4: gorge's definedSpec walks
+// AliveFrom(Active) for Defined$ Player), whoever controls it. A player whose whole hand goes poses no ask and the
 // chain moves on; a live ask leaves the players still to come in g.repNext for
 // applyResolve's raDiscard resume.
 func (s *State) startEachDiscard(k *prep, in *kop.Instr, p uint8) bool {
-	q := s.eachPlayers(k, in.Obj)
-	if p != q.at(0) {
+	q := s.aliveFrom(s.active)
+	if p != s.res.e.ctrl {
 		q = seatOne(p)
 	}
 	return s.discardSeq(k, in, q)

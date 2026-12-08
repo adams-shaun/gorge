@@ -14,6 +14,10 @@ type cmdPartner struct {
 	// last bit p: seat p's partner entered the command zone after its first
 	// commander, so the command-zone casts offer it second (gorge's zone order)
 	last uint8
+	// acc bit cmdZoneCode(p, j): the CR 903.9a ask of seat p's commander in
+	// slot j was answered YES and the move waits for the last owner's answer
+	// (CR 704.3: the returns of one check are simultaneous; flushCmdZone)
+	acc uint8
 }
 
 // partnerCold is s's partner record, nil for a State never Init'd.

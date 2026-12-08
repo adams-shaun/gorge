@@ -9,8 +9,9 @@ import (
 )
 
 // The plan-diagnostics board: seat 0 holds four instants the offer
-// builder plans in one build -- a plannable {R} Shock, an {X}{R} spell the
-// cost classifier declines (cost:x), a Spree spell the shape gate declines
+// builder plans in one build -- a plannable {R} Shock, an {X}{R} spell planned
+// at its smallest X (CR 107.1b; it was declined as cost:x before dd973189f9
+// offered an {X} cast as a PaymentAction), a Spree spell the shape gate declines
 // (shape:modal_cost), and a {C} spell whose only colourless source is a
 // Discard-costed mana ability the manual window may use but no V1 witness does
 // (insufficient, naming that source's tier).
@@ -76,7 +77,10 @@ func TestPaymentPlanStatsCountsOutcomesNodesAndFallbacks(t *testing.T) {
 		plan           bool
 	}{
 		{"shock", b.shock, "", "", true},
-		{"x", b.x, "unsupported", "cost:x", false},
+		// The contract changed with dd973189f9: an {X} cast is announced as it
+		// is cast and 0 is a legal announcement, so the planner witnesses it
+		// at its smallest X instead of declining it as cost:x.
+		{"x", b.x, "", "", true},
 		{"spree", b.spree, "unsupported", "shape:modal_cost", false},
 		{"colorless", b.cSpl, "insufficient", "source:last_resort", false},
 	} {
@@ -90,8 +94,8 @@ func TestPaymentPlanStatsCountsOutcomesNodesAndFallbacks(t *testing.T) {
 	b.e.SetPaymentPlanStats(stats)
 	actions := runPaymentStatsScenario(t, b)
 
-	if len(actions) != 1 || actions[0].Cast.Object != b.shock {
-		t.Fatalf("offered actions = %+v, want the Shock's alone", actions)
+	if len(actions) != 2 || actions[0].Cast.Object != b.shock || actions[1].Cast.Object != b.x {
+		t.Fatalf("offered actions = %+v, want the Shock's and the {X} spell's", actions)
 	}
 	if stats.DecisionsBuilt != 1 {
 		t.Errorf("builds = %d, want 1: Submit must reuse the cached offer", stats.DecisionsBuilt)
@@ -99,10 +103,10 @@ func TestPaymentPlanStatsCountsOutcomesNodesAndFallbacks(t *testing.T) {
 	if stats.Candidates != 4 {
 		t.Errorf("candidates = %d, want 4", stats.Candidates)
 	}
-	if want := map[string]int{"ready": 1, "unsupported": 2, "insufficient": 1}; !reflect.DeepEqual(stats.ByReason, want) {
+	if want := map[string]int{"ready": 2, "unsupported": 1, "insufficient": 1}; !reflect.DeepEqual(stats.ByReason, want) {
 		t.Errorf("by reason = %v, want %v", stats.ByReason, want)
 	}
-	if want := map[string]int{"cost:x": 1, "shape:modal_cost": 1, "source:last_resort": 1}; !reflect.DeepEqual(stats.ByDetail, want) {
+	if want := map[string]int{"shape:modal_cost": 1, "source:last_resort": 1}; !reflect.DeepEqual(stats.ByDetail, want) {
 		t.Errorf("by detail = %v, want %v", stats.ByDetail, want)
 	}
 	if stats.Nodes <= 0 || stats.Nodes != wantNodes || stats.MaxNodes <= 0 || stats.MaxNodes > stats.Nodes {
@@ -111,8 +115,8 @@ func TestPaymentPlanStatsCountsOutcomesNodesAndFallbacks(t *testing.T) {
 	if stats.SearchLimitHits != 0 {
 		t.Errorf("search_limit hits = %d, want 0", stats.SearchLimitHits)
 	}
-	if stats.ActionsOffered != 1 || stats.PlansOffered != 1 {
-		t.Errorf("offered = %d actions / %d plans, want 1/1", stats.ActionsOffered, stats.PlansOffered)
+	if stats.ActionsOffered != 2 || stats.PlansOffered != 2 {
+		t.Errorf("offered = %d actions / %d plans, want 2/2", stats.ActionsOffered, stats.PlansOffered)
 	}
 	if stats.PlannedSubmissions != 1 {
 		t.Errorf("planned submissions = %d, want 1", stats.PlannedSubmissions)
@@ -158,8 +162,10 @@ func TestPaymentPlanStatsNotCloned(t *testing.T) {
 	if c.PaymentPlanStats() != nil || c.PaymentStats != nil {
 		t.Fatal("Clone carried the payment-plan stats sink")
 	}
-	if got := c.PaymentActionsForPriority(0, c.Pending().Seq); len(got) != 1 {
-		t.Fatalf("clone offer = %+v, want the Shock's action", got)
+	if got := c.PaymentActionsForPriority(0, c.Pending().Seq); len(got) != 2 {
+		// The Shock's action and the {X} spell's (offered at its smallest X
+		// since dd973189f9).
+		t.Fatalf("clone offer = %+v, want the Shock's and the {X} spell's actions", got)
 	}
 	if !reflect.DeepEqual(*stats, before) {
 		t.Fatalf("clone's build counted into the original's sink: %+v, was %+v", *stats, before)

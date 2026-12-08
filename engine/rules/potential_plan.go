@@ -392,7 +392,16 @@ type castPlanShare struct {
 func (e *Engine) potentialPlayVerdictShared(p state.PlayerID, o decision.Option, sh *castPlanShare) (got PaymentPlanOutcome, witness bool) {
 	switch {
 	case o.Kind == "cast" && o.Mode == "" && o.AltCostIndex == 0:
-		got := e.potentialCastVerdict(p, o.Obj, sh)
+		var got PaymentPlanOutcome
+		if raw := pay.RawBaseCost(asPayer(e), p, o.Obj); raw.X != 0 || raw.XMin != 0 {
+			// The cast planner witnesses an {X} cast at its smallest
+			// announcement (planCastPaymentChecked); a potential play's
+			// witness is the largest X its sources fund, so the X
+			// announcement after a lowered witness loses no value.
+			got = PaymentPlanOutcome{Reason: "unsupported", Detail: "cost:x"}
+		} else {
+			got = e.potentialCastVerdict(p, o.Obj, sh)
+		}
 		if got.Reason == "unsupported" {
 			// A shape the cast planner does not witness -- an {X} spell
 			// (the largest X the sources pay), a hybrid one (each pip
@@ -787,7 +796,8 @@ func potentialModeCredit(mode string, convoke, improvise, delve bool) (withheld,
 // engine's gate is therefore "unsupported", never a wrong witness.
 func (e *Engine) potentialModeCastPlan(p state.PlayerID, o decision.Option) (out PaymentPlanOutcome) {
 	xCap, xCapOn := e.planXCap, e.planXCapOn
-	e.planXCapOn = false
+	sharedWalk := e.planXSharedWalk && xCapOn
+	e.planXCapOn, e.planXSharedWalk = false, false
 	e.planLastX = 0
 	// A prototyped route's plan prices its RestrictValid$ sources against the
 	// K:Prototype inset characteristics (CR 718.3a/718.3b).
@@ -964,7 +974,7 @@ func (e *Engine) potentialModeCastPlan(p state.PlayerID, o decision.Option) (out
 			return got
 		}
 	}
-	if e.planWitnessOffersNeeded(f, *best.Plan) && !e.potentialWitnessOffers(p, o, *best.Plan) {
+	if !sharedWalk && e.planWitnessOffersNeeded(f, *best.Plan) && !e.potentialWitnessOffers(p, o, *best.Plan) {
 		// An either-or additional cost (AlternateAdditionalCost) rides a
 		// may-play cast too (CR 118.9d: the permission replaces the mana
 		// cost only), so the may-play arm is re-priced beside its parts

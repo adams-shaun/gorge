@@ -112,6 +112,12 @@ func (sc *scen) passUntil(t *testing.T, st kop.Step) {
 			return
 		}
 		d := sc.s.Step()
+		if d.Kind == DkChoose && d.Sub == ChDivide && sc.s.divRem != 0 && sc.s.perms[sc.s.divA].flags&pfBlocking == 0 && sc.s.kw(sc.k, sc.s.divA)&kop.KwTrample != 0 {
+			// a combat damage division (a trampler's, CR 702.19b): its first
+			// option is the lethal-first default assignment
+			sc.s.Apply(d.Options[0])
+			continue
+		}
 		if d.Kind != DkPriority {
 			return
 		}

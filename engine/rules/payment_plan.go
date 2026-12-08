@@ -171,6 +171,26 @@ func (e *Engine) planCastPaymentChecked(p state.PlayerID, cast decision.PlannedC
 	if int(o.FaceIdx) != cast.Face {
 		return PaymentPlanOutcome{Reason: "unsupported"}
 	}
+	if raw := pay.RawBaseCost(asPayer(e), p, cast.Object); !flashback && !mayPlay && (raw.X != 0 || raw.XMin != 0) {
+		// An {X} in the mana cost is announced as the spell is cast (CR
+		// 107.1b, 601.2b): the plain body prices the printed cost alone and
+		// declines it ("cost:x"). Plan the cast at its smallest legal
+		// announcement through the X-aware planner instead, so the offer
+		// builder, PotentialPaymentPlans and ValidateCastPayment share one
+		// witness and a host reading its plays from PaymentActions is
+		// offered the cast. A larger X is still the announcement's: the
+		// executor falls back to the manual window when it changes the cost.
+		if !candidates.has(cast.Object) {
+			return PaymentPlanOutcome{Reason: "unsupported"}
+		}
+		// A priced candidate set is the builder's one shared walk, which
+		// listed this cast: the smallest-X plan needs no second offer walk
+		// to confirm it (the plain body trusts the same membership).
+		e.planXCap, e.planXCapOn, e.planXSharedWalk = max(raw.XMin, 0), true, candidates.priced && !pricedCandidatesVerify
+		got := e.potentialModeCastPlan(p, decision.Option{Kind: "cast", Obj: cast.Object})
+		e.planXCapOn, e.planXSharedWalk = false, false
+		return got
+	}
 	return planCastPaymentCheckedBody(&planCastBody{e: e}, p, cast, statics, candidates, originZone, flashback, mayPlay, nil)
 }
 

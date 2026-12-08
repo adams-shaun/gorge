@@ -153,8 +153,8 @@ func (s *State) exec(k *prep, in *kop.Instr) bool {
 		}
 	case kop.OpDiscard:
 		if in.Obj == kop.RefEachPlayer && in.F == 0 && in.C == kop.ChooseSelf {
-			// each player discards, controller first (gorge effDiscard's
-			// Defined$ Player loop; act_eachdiscard.go)
+			// each player discards, active player first (gorge effDiscard's
+			// Defined$ Player loop, APNAP; act_eachdiscard.go)
 			return s.startEachDiscard(k, in, s.res.e.ctrl)
 		}
 		if !s.duel() && in.Obj == kop.RefEachOpponent && in.F == 0 && in.C == kop.ChooseSelf {

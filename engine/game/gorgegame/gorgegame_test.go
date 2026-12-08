@@ -209,12 +209,15 @@ func fill(t *testing.T, v reflect.Value) {
 // rulesOnly names the rules.Config fields game.Config does not carry, and why
 // each is safe to leave out.
 var rulesOnly = map[string]string{
-	"PlanarDecks":    "no host table plays Planechase",
-	"NamedCorpus":    "the oracle harness's own corpus",
-	"Spare":          "a batch runner's recycled storage",
-	"LoopGuard":      "derived from GuardDisabled and NoObjectCap",
-	"CommanderCasts": "an oracle scenario's restated commander tax",
-	"Start":          "a scripted scenario start, set on rules.Config by the oracle harness",
+	"PlanarDecks":         "no host table plays Planechase",
+	"NamedCorpus":         "the oracle harness's own corpus",
+	"Spare":               "a batch runner's recycled storage",
+	"LoopGuard":           "derived from GuardDisabled and NoObjectCap",
+	"CommanderCasts":      "an oracle scenario's restated commander tax",
+	"Start":               "a scripted scenario start, set on rules.Config by the oracle harness",
+	"AnnounceActivations": "a cross-engine driver's own payment rule; no host table sets it",
+	"CombatDivisionOrder": "a cross-engine driver's own division order; no host table sets it",
+	"MaxDivisionOptions":  "a cross-engine driver's division option cap; no host table sets it",
 }
 
 // gameOnly names the game.Config fields with no rules.Config counterpart.

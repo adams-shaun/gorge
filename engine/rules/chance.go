@@ -34,9 +34,15 @@ type ChanceContext struct {
 	Bound   int
 }
 
+// ChanceUnplanned is the value a ChancePlanner returns to decline a draw: the
+// engine's own generator value stands and the draw counts as unplanned, as with
+// a nil planner.
+const ChanceUnplanned = -1
+
 // ChancePlanner supplies one non-shuffle draw. The value must be in
-// [0, ctx.Bound); a planner error or an out-of-range value fails the engine's
-// chance boundary like any other chance failure.
+// [0, ctx.Bound), or ChanceUnplanned to leave the draw to the engine's
+// generator; a planner error or any other out-of-range value fails the
+// engine's chance boundary like any other chance failure.
 type ChancePlanner func(ChanceContext) (int, error)
 
 // NewHypothetical constructs an independent engine using checked chance
@@ -238,11 +244,15 @@ func (s *chanceState) record(n, value int) int {
 		if err != nil {
 			s.fail(fmt.Errorf("hypothetical chance planner draw %d: %w", len(s.draws), err))
 		}
-		if v < 0 || v >= n {
+		switch {
+		case v == ChanceUnplanned:
+			s.unplanned++
+		case v < 0 || v >= n:
 			s.fail(fmt.Errorf("hypothetical chance planner draw %d: value %d outside [0,%d)", len(s.draws), v, n))
+		default:
+			s.nonShuffle++
+			value = v
 		}
-		s.nonShuffle++
-		value = v
 	} else {
 		s.unplanned++
 	}
