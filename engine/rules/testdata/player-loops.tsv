@@ -100,6 +100,7 @@ rules/repl_zoneskip.go:Engine.forEachReplacementSourceFor#0	seat-visible	skips	c
 rules/repl_zoneskip.go:Engine.forEachReplacementSourceFor#1	seat-visible	skips	callback over all zones in seat order; feeds replacement candidate collection
 rules/repl_zoneskip.go:Engine.forEachReplacementSourceFor#2	seat-visible	skips	callback over command zones in seat order; feeds replacement candidate collection
 rules/replacement_cmdzone.go:Engine.collectSplitCommanders#0	seat-visible	includes-ok	queues commanders into cmdZoneDue in seat order; commanderZoneSBA drops entries whose owner left
+rules/replacement_cmdzone.go:Engine.commanderZoneSBA#0	apnap	skips	from active player (CR 101.4, 903.9a): poses the first due commander's owner in turn order
 rules/replacement_copyspell.go:copySpellExtra#0	n/a	skips	sums extra copies; order-free
 rules/replacement_etb.go:Engine.protectorOpponents#0	seat-visible	skips	AliveFrom(0) returned list; caller picks next[0] as protector
 rules/replacement_etb.go:Engine.rechooseDepartedBattleProtector#0	seat-visible	skips	AliveFrom(0) walk emits Choose protector events in seat order
