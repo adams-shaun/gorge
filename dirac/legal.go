@@ -1070,7 +1070,55 @@ func (s *State) gorgeOffers(p uint8, o Obj, mode uint8) bool {
 	if k := s.k(); mode == 0 && k.gen != nil && k.gen.anySacX && s.sacXPoolOffer(k, p, o) {
 		return true // the floating pool pays it at some announced Sac<X> count (cost_sacx.go)
 	}
-	return s.cfg&cfgGorgeAutopay == 0 && s.gorgeLowers(p, o, false)
+	if s.cfg&cfgGorgeAutopay != 0 && !s.autopayPlansX(p, o, mode) {
+		return false
+	}
+	return s.gorgeLowers(p, o, false)
+}
+
+// autopayPlansX: under Config.GorgeAutopaySurface, a plain {X} cast from the
+// hand or the command zone is one of gorge's payment actions exactly when its
+// planner pays the smallest announcement (rules planCastPaymentChecked ->
+// potentialModeCastPlan under planXCap, CR 107.1b). gorgeOffers also requires
+// gorgeLowers (the potential planner's verdict); this gate adds what the
+// smallest X changes: a CantBeCast bound at that X, and the plain planner
+// mirror's verdict where it prices the cost (FeatPlannedXCast).
+func (s *State) autopayPlansX(p uint8, o Obj, mode uint8) bool {
+	if mode != 0 || !s.FeatXCastAtSmallest(p, o) {
+		return false
+	}
+	// where the planner mirror prices the smallest X, its verdict decides;
+	// a shape only the potential planner prices falls to gorgeLowers
+	if !s.FeatXCastPriced(p, o) {
+		return s.xShapePlanned(p, o)
+	}
+	return s.FeatPlannedXCast(p, o)
+}
+
+// xShapePlanned: a plain {X} cast whose cost shape the planner mirror declines
+// (plannedCastCostOfX) is still planned by gorge, whose cast planner hands
+// every plain {X} cast to potentialModeCastPlan (planCastPaymentChecked), and
+// that plan pays the smallest X from the planner's census alone: no mana
+// ability an effect grants, none a Taps watcher defers (rules/pay
+// PaymentAbility). So on the autopay surface the cast is a payment action
+// only when that census pays the composed price at the smallest X; a cast
+// only a grant funds is the potential walk's, which the autopay surface
+// drops (Mathemagics beside Resonating Lute, CR 107.1b, 601.2f).
+func (s *State) xShapePlanned(p uint8, o Obj) bool {
+	k := s.k()
+	if k.gen == nil {
+		return true
+	}
+	c := s.objs[o].card
+	cost := atSmallestX(k, c, k.cards[c].cost, true)
+	addCommanderTax(&cost, s.commanderTax(SeatIx(p), o))
+	cost = s.featCost(k, SeatIx(p), c, o, cost)
+	d := payDesc{class: pdSpell, card: c, src: NoSlot, og: s.restrOriginOfObj(o)}
+	if (len(k.gen.grantPC) != 0 && s.liveGrantGap(k, p) || k.gen.anyComboDyn && s.comboDynLive(k, p) || s.eachPickSources(k, p).any() || s.deferLive(k) && !DebugNoDeferCensusCast) &&
+		!s.affordsUngrantedCast(k, p, o, &cost, d) {
+		return false
+	}
+	return true
 }
 
 // flashbackPartsDisjoint: the flashback cast of card c at cost, whose additional cost sacrifices

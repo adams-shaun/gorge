@@ -11,6 +11,7 @@ import (
 	"sort"
 	"strings"
 	"testing"
+	"unsafe"
 
 	"github.com/adams-shaun/gorge/dirac/cardset"
 )
@@ -291,7 +292,12 @@ func BenchmarkCloneEDH4(b *testing.B) {
 		}
 		s.CopyFrom(&mid)
 	}
-	b.Logf("cloning a State at turn %d, permHi %d, nobj %d", s.turn, s.permHi, s.nobj)
+	fixedBytes := unsafe.Sizeof(s)
+	coldBytes := uintptr(len(s.cold.buf)) * unsafe.Sizeof(uint64(0))
+	stateBytes := fixedBytes + coldBytes
+	b.Logf("cloning a State at turn %d, permHi %d, nobj %d, state_bytes %d (fixed %d + cold %d)",
+		s.turn, s.permHi, s.nobj, stateBytes, fixedBytes, coldBytes)
+	b.ReportMetric(float64(stateBytes), "state-B")
 	b.ReportAllocs()
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {

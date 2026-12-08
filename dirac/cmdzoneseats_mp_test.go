@@ -67,8 +67,9 @@ func commanderOut(t *testing.T, sc *scen, p uint8, j int, z kop.Zone) Obj {
 
 // TestNSeatCommanderZoneAsk: at four seats every seat's commander starts in
 // the command zone; commanders of seats 3 (its partner), 2 and 1 arrive in a
-// graveyard or exile in that order and each owner is asked in arrival order
-// (gorge's cmdZoneDue list), the answer moving the commander or leaving it.
+// graveyard or exile in that order and the owners are asked in APNAP order
+// from the active seat 0 -- 1, 2, 3 (CR 101.4; gorge commanderZoneSBA) --
+// the answer moving the commander or leaving it.
 func TestNSeatCommanderZoneAsk(t *testing.T) {
 	sc, _ := newCommanderScenN(t, 4, 1<<3)
 	s := sc.s
@@ -93,22 +94,29 @@ func TestNSeatCommanderZoneAsk(t *testing.T) {
 	for _, w := range want {
 		os = append(os, commanderOut(t, sc, w.p, w.j, w.z))
 	}
-	for i, w := range want {
+	for _, i := range []int{2, 1, 0} { // APNAP from seat 0, not arrival order
+		w := want[i]
 		d := s.Step()
 		if d.Kind != DkChoose || d.Sub != ChCommanderZone || d.Player != w.p || d.N != 2 || d.Options[0].Source() != TCode(os[i]) {
 			t.Fatalf("ask %d: kind %d sub %d player %d n %d src %d, want seat %d's commander %d", i, d.Kind, d.Sub, d.Player, d.N, d.Options[0].Source(), w.p, os[i])
 		}
 		s.Apply(d.Options[w.mode])
+		// CR 101.4, 704.3: every answer comes first, the returns happen together
+		if z := s.objs[os[i]].zone; z != w.z {
+			t.Fatalf("ask %d: the commander moved to zone %v before the last answer", i, z)
+		}
+	}
+	if d := s.Step(); d.Kind == DkChoose && d.Sub == ChCommanderZone {
+		t.Fatalf("a fourth ask, to seat %d", d.Player)
+	}
+	for i, w := range want {
 		wantZ := kop.ZoneCommand
 		if w.mode != 0 {
 			wantZ = w.z
 		}
 		if z := s.objs[os[i]].zone; z != wantZ {
-			t.Fatalf("ask %d: mode %d left the commander in zone %v, want %v", i, w.mode, z, wantZ)
+			t.Fatalf("commander %d: mode %d left it in zone %v, want %v", i, w.mode, z, wantZ)
 		}
-	}
-	if d := s.Step(); d.Kind == DkChoose && d.Sub == ChCommanderZone {
-		t.Fatalf("a fourth ask, to seat %d", d.Player)
 	}
 }
 

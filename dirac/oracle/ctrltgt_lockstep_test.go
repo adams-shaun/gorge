@@ -177,7 +177,7 @@ func TestCtrlTgtLockstep(t *testing.T) {
 		t.Fatalf("random: %d games, %d divergences, %d stalls", games, divs, stalls)
 	}
 	cast, keys := map[string]int{}, map[string]int{}
-	games, divs, stalls := kctrltgtRun(t, kctrltgtUltimatePolicy, 32, cast, keys)
+	games, divs, stalls := kctrltgtRun(t, kctrltgtUltimatePolicy, 64, cast, keys)
 	t.Logf("%d explore games, %d divergences, %d stalls; cast %v; ultimates %v", games, divs, stalls, cast, keys)
 	if divs != 0 || stalls != 0 {
 		t.Errorf("%d divergences, %d stalls", divs, stalls)

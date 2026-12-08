@@ -145,6 +145,7 @@ func TestGorgeVocabPassedFloatedPointSpendsTheMana(t *testing.T) {
 		hits++
 		if on == nil {
 			on = landSearcher(tbl, func(o *Options) { o.GorgeVocab = true })
+			on.declinePlainX = true // the declined shape (Searcher.declinePlainX)
 			off = landSearcher(tbl, func(*Options) {})
 		}
 		var w world

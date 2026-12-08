@@ -1747,9 +1747,10 @@ func (e *Engine) withoutElected(queue []state.ObjID) []state.ObjID {
 }
 
 // divisionNeeding returns the attackers of this pass whose combat damage must
-// be divided by their controller (CR 510.1c): a non-trample attacker with
-// power above zero and more than one live blocker, whose legal divisions are
-// too numerous to enumerate is excluded and falls back to the deterministic
+// be divided by their controller (CR 510.1c): an attacker with power above
+// zero and more than one live blocker, or a trampler with a live blocker and
+// more than one legal split (CR 702.19b). One whose legal divisions are too
+// numerous to enumerate is excluded and falls back to the deterministic
 // assignment. Battlefield order, deterministic.
 func (e *Engine) divisionNeeding(pass bool) []state.ObjID {
 	var out []state.ObjID
@@ -1761,13 +1762,38 @@ func (e *Engine) divisionNeeding(pass bool) []state.ObjID {
 		if !e.actsThisDamageStep(id, pass) {
 			continue
 		}
-		if e.hasKeywordH(id, kwhTrample) || e.combatDamageAmount(id) <= 0 || len(e.liveBlockers(a)) < 2 {
+		if e.combatDamageAmount(id) <= 0 {
 			continue
 		}
-		if e.divisionCount(e.liveBlockers(a), e.combatDamageAmount(id)) > maxDivisionOptions {
+		if e.hasKeywordH(id, kwhTrample) {
+			// CR 702.19b: the excess over lethal is the controller's to
+			// divide (combat_trample_division.go).
+			if e.trampleDivisionOwed(id) {
+				out = append(out, id)
+			}
+			continue
+		}
+		if len(e.liveBlockers(a)) < 2 {
+			continue
+		}
+		if e.divisionCount(e.liveBlockers(a), e.combatDamageAmount(id)) > e.divisionCap() {
 			continue
 		}
 		out = append(out, id)
+	}
+	if e.combatDivisionOrder != nil {
+		// Config.CombatDivisionOrder: the attackers only; band blockers
+		// (appended below) are not attacker ids and keep their own order.
+		less := e.combatDivisionOrder
+		slices.SortStableFunc(out, func(a, b state.ObjID) int {
+			switch {
+			case less(a, b):
+				return -1
+			case less(b, a):
+				return 1
+			}
+			return 0
+		})
 	}
 	return e.appendBandBlockerDivisions(out, pass)
 }
@@ -1776,10 +1802,20 @@ func (e *Engine) divisionNeeding(pass bool) []state.ObjID {
 // one attacker, so a large power across many blockers does not flood the wire
 // with thousands of choice. An attacker whose legal divisions exceed it is
 // not asked; its damage is assigned deterministically (a Note is recorded).
+// Config.MaxDivisionOptions raises it (divisionCap).
 const maxDivisionOptions = 128
 
+// divisionCap is the option cap in force: Config.MaxDivisionOptions when
+// set, else maxDivisionOptions.
+func (e *Engine) divisionCap() int {
+	if e.maxDivisionOpts > 0 {
+		return e.maxDivisionOpts
+	}
+	return maxDivisionOptions
+}
+
 // divisionCount returns the number of nonnegative compositions of power into
-// n bins, i.e. C(power+n-1, n-1), saturating at maxDivisionOptions+1.
+// n bins, i.e. C(power+n-1, n-1), saturating at divisionCap()+1.
 func (e *Engine) divisionCount(blockers []state.ObjID, power int32) int {
 	n := len(blockers)
 	if n <= 1 || power < 0 {
@@ -1791,14 +1827,7 @@ func (e *Engine) divisionCount(blockers []state.ObjID, power int32) int {
 	if k > total-k {
 		k = total - k
 	}
-	res := int64(1)
-	for i := 0; i < k; i++ {
-		res = res * int64(total-i) / int64(i+1)
-		if res > int64(maxDivisionOptions) {
-			return maxDivisionOptions + 1
-		}
-	}
-	return int(res)
+	return compositionsCapped(total, k, e.divisionCap())
 }
 
 // askNextCombatAsk poses the combat damage pass's next pending controller
@@ -1951,6 +1980,9 @@ func (e *Engine) askNextDivision() bool {
 // the declaration-order assignment rule), so the options enumerate them all;
 // the split table lets the answer handler recover the chosen amounts.
 func (e *Engine) divisionOptions(a state.ObjID) ([]decision.Option, [][]int32) {
+	if blockers, lethal, hasDef, ok := e.trampleDivision(a); ok {
+		return e.trampleDivisionOptions(a, blockers, trampleSplits(e.combatDamageAmount(a), lethal, hasDef))
+	}
 	blockers := e.divisionRecipients(a)
 	pw := e.combatDamageAmount(a)
 	n := len(blockers)
@@ -1971,6 +2003,13 @@ func (e *Engine) divisionOptions(a state.ObjID) ([]decision.Option, [][]int32) {
 		}
 	}
 	rec(pw, 0)
+	return e.trampleDivisionOptions(a, blockers, splits)
+}
+
+// trampleDivisionOptions labels the division options of splits over
+// blockers; a split one share longer than blockers gives its last share to
+// the attacked recipient (a trampler's excess, CR 702.19b).
+func (e *Engine) trampleDivisionOptions(a state.ObjID, blockers []state.ObjID, splits [][]int32) ([]decision.Option, [][]int32) {
 	chooser, _ := e.divisionChooser(a)
 	opts := make([]decision.Option, 0, len(splits))
 	for i, sp := range splits {
@@ -1980,6 +2019,9 @@ func (e *Engine) divisionOptions(a state.ObjID) ([]decision.Option, [][]int32) {
 				label = append(label, ',')
 			}
 			label = append(label, fmt.Sprintf("%d to %s", sp[j], e.G.Obj(bid).Face().Name)...)
+		}
+		if len(sp) > len(blockers) {
+			label = append(label, fmt.Sprintf(",%d to %s", sp[len(blockers)], e.trampleRecipientLabel(a))...)
 		}
 		opts = append(opts, decision.Option{Index: i, Kind: "division",
 			Label: string(label), Obj: a, Player: chooser, Amount: int(sp[0])})
@@ -2142,6 +2184,12 @@ func (e *Engine) combatDefenderTarget(a *state.Object) (state.PlayerID, state.Ob
 			b.ZoneGen == a.AttackingBattleGen && attackableFace(b.Face()) {
 			return 0, a.AttackingBattle, true
 		}
+		return 0, 0, false
+	}
+	// CR 800.4e: combat damage that would be assigned to a player who has
+	// left the game isn't assigned; the attacker itself stays in combat
+	// (CR 506.4 does not list a defending player leaving).
+	if int(a.Attacking) < len(e.G.Players) && e.G.Players[a.Attacking].Lost {
 		return 0, 0, false
 	}
 	return a.Attacking, 0, true
@@ -2395,17 +2443,22 @@ func (e *Engine) damageStep(firstStrike bool) {
 					// KChoose, collected in combatRound.done by the combat
 					// damage step machinery before this pass is dealt) -- so
 					// that controller-chosen split is used here instead of the
-					// greedy approximation. Trample's excess-to-player
-					// division is still the deterministic assignment (see
-					// divisionNeeding), and a direct-call fixture that never
-					// asked has no division recorded and keeps the greedy
-					// behaviour.
+					// greedy approximation. A trampler's division (CR
+					// 702.19b) carries the attacked recipient's share as its
+					// last entry. A direct-call fixture that never asked, or
+					// a division too large to list, has no division recorded
+					// and keeps the greedy behaviour.
 					if div := e.chosenDivision(aid); div != nil {
 						for i, bid := range blockers {
 							if i < len(div) && div[i] > 0 {
 								as = append(as, assignment{toObj: bid, amount: div[i],
 									lifelink: a.Controller, hasLink: link, deathtouch: dt, from: aid, infect: inf, wither: wit})
 							}
+						}
+						// CR 702.19b: a trampler's split carries the attacked
+						// recipient's share last (combat_trample_division.go).
+						if trample && len(div) > len(blockers) && div[len(blockers)] > 0 {
+							damageToDefender(div[len(blockers)])
 						}
 						break
 					}

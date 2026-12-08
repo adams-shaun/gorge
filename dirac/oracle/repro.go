@@ -301,12 +301,25 @@ type ScriptPolicy struct {
 func (s *ScriptPolicy) Pick(c *PickCtx) Canon {
 	for s.next < len(s.Actions) {
 		a := s.Actions[s.next]
-		s.next++
 		for _, o := range c.D.Options {
 			if o == a {
+				s.next++
 				return a
 			}
 		}
+		// A recording made before gorge posed a trampler's damage division
+		// (CR 702.19b) has no action for it: the engine then made the
+		// lethal-first default assignment without asking, which is the
+		// division's option 0. Answer that and keep the script's action for
+		// the decision it was recorded at.
+		if c.G != nil && c.G.E.PendingTrampleDivision() {
+			for _, o := range c.D.Options {
+				if o.Mode() == 0 {
+					return o
+				}
+			}
+		}
+		s.next++
 		s.Skipped++
 		if s.Skipped == 1 {
 			s.firstSkipAt = c.Seq

@@ -1424,8 +1424,8 @@ func (s *State) combatAmountLive(k *prep, sl Slot) int {
 // combatDamage assigns and deals one combat damage step. Attacker damage
 // to its blockers goes in block order, lethal to each (1 with deathtouch)
 // and the rest to the last blocker, or with trample to the player (gorge's
-// automatic trample assignment and greedy fallback; gorge poses a division
-// choice for a non-trampler with 2+ blockers, the kernel does not).
+// greedy fallback past 128 splits; an answered division, a trampler's too,
+// goes through divDone).
 func (s *State) combatDamage(k *prep, first bool) bool {
 	var r dmgRec
 	am := s.ctrlM[s.active]
@@ -1866,8 +1866,9 @@ func splits(p, n int) int {
 }
 
 // nextDivision finds the next attacker (slot order) whose damage its
-// controller divides: dealing damage now, power > 0, no trample, two or
-// more blockers, at most 128 splits (gorge combat.go:1483-1505,
+// controller divides: dealing damage now, power > 0, two or more blockers
+// (a trampler: one or more, and two or more legal splits; combat_trample.go),
+// at most 128 splits (gorge combat.go:1483-1505,
 // 1652-1700; above 128 gorge falls back to the automatic assignment).
 func (s *State) nextDivision(k *prep, first bool) bool {
 	// attackers in battlefield (entry) order, as gorge askNextDivision
@@ -1879,7 +1880,24 @@ func (s *State) nextDivision(k *prep, first bool) bool {
 		if ap.flags&pfAttacking == 0 || ap.flags&pfBlocked == 0 || s.combatArm().divDone.has(a) {
 			continue
 		}
-		if ap.nblock < 2 || !s.dealsNow(k, a, first) || s.kw(k, a)&kop.KwTrample != 0 || s.assignsUnblocked(k, a) { // routes whole to the player: no division
+		if !s.dealsNow(k, a, first) || s.assignsUnblocked(k, a) { // routes whole to the player: no division
+			continue
+		}
+		if s.kw(k, a)&kop.KwTrample != 0 {
+			// CR 702.19b: the trampler's split (combat_trample.go)
+			pw := s.combatAmount(k, a)
+			if pw <= 0 {
+				continue
+			}
+			var lethal [MaxPerm]uint8
+			nb, hasDef, ok := s.trampleDiv(k, a, &lethal)
+			if c := TrampleSplits(pw, lethal[:nb], hasDef); !ok || c < 2 || c > 128 {
+				continue
+			}
+			s.divA, s.divI, s.divRem = a, 0, uint8(pw)
+			return true
+		}
+		if ap.nblock < 2 {
 			continue
 		}
 		pw := s.combatAmount(k, a)
@@ -1912,6 +1930,10 @@ func (s *State) divideOptions(k *prep, d *Decision) {
 	nb := s.liveBlockers(s.divA, &bl)
 	d.Kind, d.Sub, d.Player = DkChoose, ChDivide, s.active
 	n := splits(int(s.divRem), nb)
+	var lethal [MaxPerm]uint8
+	if tn, hasDef, ok := s.trampleDiv(k, s.divA, &lethal); ok {
+		n = TrampleSplits(int(s.divRem), lethal[:tn], hasDef) // CR 702.19b (combat_trample.go)
+	}
 	o := s.perms[s.divA].obj
 	for i := 0; i < n; i++ {
 		d.add(MakeAction(AkChoose, TCode(o), 0, uint8(i)))
@@ -1943,8 +1965,13 @@ func (s *State) applyDivide(k *prep, a Action) {
 	}
 	var bl [MaxPerm]Slot
 	nb := s.liveBlockers(s.divA, &bl)
-	var amt [MaxPerm]uint8
-	SplitAt(int(s.divRem), nb, int(a.Mode()), amt[:nb])
+	var amt [MaxPerm + 1]uint8
+	var lethal [MaxPerm]uint8
+	if tn, hasDef, ok := s.trampleDiv(k, s.divA, &lethal); ok {
+		TrampleSplitAt(int(s.divRem), lethal[:tn], hasDef, int(a.Mode()), amt[:]) // CR 702.19b; the recipient's share is pw less the blockers'
+	} else {
+		SplitAt(int(s.divRem), nb, int(a.Mode()), amt[:nb])
+	}
 	for i := 0; i < nb; i++ {
 		*s.divAmtFor(bl[i], s.divA) = amt[i]
 	}

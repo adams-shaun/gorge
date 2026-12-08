@@ -182,6 +182,7 @@ nav:
           - performance/index.md
           - "gorge's speed": performance/engine.md
           - How it is measured: performance/methodology.md
+          - Cross-engine comparison: performance/perf-compare.md
   - Interfaces:
       - interfaces/index.md
       - Support matrix: interfaces/support.md

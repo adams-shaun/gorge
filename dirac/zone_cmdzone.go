@@ -31,28 +31,41 @@ func cmdZoneCode(p uint8, j int) uint8 { return p + MaxSeats*uint8(j) }
 // cmdZoneSeat is ask code c's seat and slot.
 func cmdZoneSeat(c uint8) (uint8, int) { return c % MaxSeats, int(c / MaxSeats) }
 
-// cmdZoneFirstDue returns the due commander (cmdZoneCode) that arrived
-// first, as gorge asks in arrival order. The per-object stamp is the low 8
+// cmdZoneFirstDue returns the due commander (cmdZoneCode) gorge asks first:
+// the owners in APNAP order from the active player (CR 101.4; gorge
+// commanderZoneSBA walks AliveFrom(Active)), and among one owner's due
+// commanders the one that arrived first. The per-object stamp is the low 8
 // bits of the touch count at its last write: among a burst of moves (well
 // under 256 object writes) the larger distance from the current count is the
-// earlier arrival. A tie keeps seat order, then slot order. A seat that has
-// left the game is never asked (gorge commanderZoneSBA drops a departed
-// owner's entry).
-func (s *State) cmdZoneFirstDue() (uint8, bool) {
-	best, bestD, ok := uint8(0), uint8(0), false
-	for j := 0; j < 2; j++ {
-		for p := uint8(0); p < s.nSeats(); p++ {
-			if s.out(p) || !s.cmdZoneDue(p, j) {
+// earlier arrival. A tie keeps slot order. A seat that has left the game is
+// never asked (aliveFrom skips it; gorge drops a departed owner's entry).
+func (s *State) cmdZoneFirstDue() (uint8, bool) { return s.cmdZoneFirst(false) }
+
+// cmdZoneFirst is cmdZoneFirstDue's order over the due commanders
+// (accepted false) or over the accepted ones awaiting their move (true).
+func (s *State) cmdZoneFirst(accepted bool) (uint8, bool) {
+	seats := s.aliveFrom(s.active)
+	for i := uint8(0); i < seats.n; i++ {
+		p := seats.at(i)
+		best, bestD, ok := uint8(0), uint8(0), false
+		for j := 0; j < 2; j++ {
+			if accepted {
+				if s.cmdObj(p, j) == NoObj || s.partnerCold().acc&(1<<cmdZoneCode(p, j)) == 0 {
+					continue
+				}
+			} else if !s.cmdZoneDue(p, j) {
 				continue
 			}
-			c := cmdZoneCode(p, j)
 			d := uint8(s.touchN) - s.stamp[s.cmdObj(p, j)]
-			if bp, _ := cmdZoneSeat(best); !ok || d > bestD || (d == bestD && p < bp) {
-				best, bestD, ok = c, d, true
+			if !ok || d > bestD {
+				best, bestD, ok = cmdZoneCode(p, j), d, true
 			}
 		}
+		if ok {
+			return best, true
+		}
 	}
-	return best, ok
+	return 0, false
 }
 
 // cmdZoneAsk poses the pass-start CR 903.9a ask when it is owed and no other
@@ -62,7 +75,7 @@ func (s *State) cmdZoneFirstDue() (uint8, bool) {
 // commander ask (gorge's guard is legendBatch, parked only later in the
 // pass). It reports whether it posed one; the sba loop then returns and Step
 // builds the decision from the ctlCmdZone* state.
-func (s *State) cmdZoneAsk() bool {
+func (s *State) cmdZoneAsk(k *prep) bool {
 	if s.cfg&cfgCommander == 0 || s.over {
 		return false
 	}
@@ -78,10 +91,31 @@ func (s *State) cmdZoneAsk() bool {
 	}
 	c, ok := s.cmdZoneFirstDue()
 	if !ok {
+		s.flushCmdZone(k)
 		return false
 	}
 	s.ctl = ctlCmdZone0 + c
 	return true
+}
+
+// flushCmdZone moves every commander whose owner answered YES, once no owner
+// is left to ask: CR 101.4 has every owner choose first, in APNAP order, and
+// CR 704.3 performs the returns together (gorge's flushCmdZoneAccepted). The
+// moves run in the order the asks came.
+func (s *State) flushCmdZone(k *prep) {
+	pc := s.partnerCold()
+	if pc == nil || pc.acc == 0 {
+		return
+	}
+	for pc.acc != 0 {
+		c, ok := s.cmdZoneFirst(true)
+		if !ok {
+			pc.acc = 0
+			return
+		}
+		pc.acc &^= 1 << c
+		s.moveCmdZone(k, c)
+	}
 }
 
 // askCmdZone builds the owner's two-option decision about the commander c
@@ -104,6 +138,13 @@ func (s *State) applyCmdZone(k *prep, c, mode uint8) {
 	if mode != 0 {
 		return
 	}
+	// held until every owner has answered (flushCmdZone)
+	s.partnerCold().acc |= 1 << c
+}
+
+// moveCmdZone moves the accepted commander c names from its graveyard or exile
+// to the command zone (a zone change, so ver bumps).
+func (s *State) moveCmdZone(k *prep, c uint8) {
 	p, j := cmdZoneSeat(c)
 	o := s.cmdObj(p, j)
 	if o == NoObj {

@@ -142,8 +142,11 @@ func atomSynth(t *testing.T) *atomSeed {
 // plays a game that reads fw:Card.counters_GE2_P1P1 false throughout, so
 // the pool's first pairs never put two +1/+1 counters on a permanent while
 // the atom is read: pair 2 does (a permanent with two counters and one
-// with fewer both stand in its game).
-var atomSynthExtra = map[string][]int{"std-blb": {2}}
+// with fewer both stand in its game). std-otj's pair 10 reads
+// fw:Card.sharesNameWith Valid Permanent.Legendary true (a card sharing a
+// legendary permanent's name); no first pair of any pool does since the
+// {X} payment action moved their games.
+var atomSynthExtra = map[string][]int{"std-blb": {2}, "std-otj": {10}}
 
 func atomPod(t *testing.T) *atomSeed {
 	a := atomSeeds["pod"]
