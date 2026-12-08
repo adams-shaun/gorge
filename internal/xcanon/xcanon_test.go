@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/hex"
 	"encoding/json"
-	"flag"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -13,15 +12,12 @@ import (
 )
 
 // goldenDir returns GX_GOLDEN_DIR (tools/xengine/parity/golden of the
-// gaussian repository). Unset, a run that selects the golden tests by name
-// (-run Golden) fails; any other run skips them with an ENV message.
+// gaussian repository). Unset, the golden tests skip with an ENV message:
+// gorge's own runs have no gaussian checkout to read them from.
 func goldenDir(t *testing.T) string {
 	t.Helper()
 	if d := os.Getenv("GX_GOLDEN_DIR"); d != "" {
 		return d
-	}
-	if f := flag.Lookup("test.run"); f != nil && strings.Contains(f.Value.String(), "Golden") {
-		t.Fatal("GX_GOLDEN_DIR is unset: export it as tools/xengine/parity/golden of the gaussian repository")
 	}
 	t.Skip("ENV: GX_GOLDEN_DIR is unset; the golden vectors are not available")
 	return ""
