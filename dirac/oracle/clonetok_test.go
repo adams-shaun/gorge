@@ -19,9 +19,10 @@ import (
 // among them), Cackling Counterpart copies a Clone that declined; a cast
 // Clone, Stunt Double and Mockingbird copy what is on the battlefield.
 //
-// The deck is tuned: a shape outside this follow is kept out of the 192
-// seeds, not modelled: a token copy of a copy of a clone card (Cackling
-// Counterpart on a Clone that elected Mockingbird) stalls StallCopyAllAsk.
+// A token copy of a copy of a clone card (Cackling Counterpart on a Clone
+// that elected Mockingbird) is asked the election too; gorge mints it on the
+// copy's printed card while it waits (copyTokenBasis), and the kernel
+// projects it so (parkedCopyBase). Seed 180 plays it.
 // (An elected clone that became a Nightmare Shepherd and dies together with
 // another creature of its controller loses its look-back trigger in gorge;
 // the kernel follows, TestClonetokShepherd.)
