@@ -161,7 +161,12 @@ func (e *Engine) beginActivationPaid(p state.PlayerID, opt decision.Option, auto
 	e.cast.abilityMerged, e.cast.cost, e.cast.mods, e.cast.ownReduce = pa.Merged, cost, mods, own
 	e.cast.deferredX, e.cast.deferredXFolded = deferredX, deferredFolded
 	e.cast.censusWindow = opt.CensusOffer
-	if autoPay && opt.AltCostIndex == 0 {
+	switch {
+	case e.announceActivations:
+		// Config.AnnounceActivations: the payer pays in the announced CR
+		// 601.2g window (CR 602.2b), choosing every mana ability itself.
+		e.cast.Announced = true
+	case autoPay && opt.AltCostIndex == 0:
 		e.armAbilityAutoPay(e.cast, opt.Ability)
 	}
 	e.continueCast()

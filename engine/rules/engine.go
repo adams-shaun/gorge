@@ -105,6 +105,16 @@ type Config struct {
 	// narrow census (the A/B control). Genesis configuration like
 	// WindowDiagnostics; replay must pass the same value.
 	DisablePaidManaCensus bool
+	// AnnounceActivations makes an activated ability whose mana cost the
+	// floating pool cannot pay announced, as Intent.Announce makes a cast
+	// (announce_pay.go): the engine arms no payment witness of its own and
+	// poses the announced CR 601.2g mana window (CR 602.2b), one "mana"
+	// option per (source, ability, colour), so the payer chooses exactly
+	// which mana abilities pay. A host that pays every cost by a fixed rule
+	// of its own (a cross-engine driver's canonical payment) sets it. The
+	// zero value (false) keeps the planner's witness, byte for byte.
+	// Genesis configuration; replay must pass the same value.
+	AnnounceActivations bool
 	// Start, when non-nil, is a scripted start (start.go): genesis deals and
 	// shuffles as usual, then rearranges each seat into the described position
 	// before turn 1, as events in the hash chain. nil (every Config before
