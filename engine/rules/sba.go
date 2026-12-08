@@ -415,13 +415,11 @@ func (e *Engine) checkStateBased() {
 		if e.sweepDepartedPlayers(tried) {
 			changed = true
 		}
-		if e.G.AliveCount() <= 1 && !e.G.Over {
-			// CR 104.2a: the game ends at once when the last opponent leaves,
-			// so no further pass runs on the board the departure left: not
-			// the survivor's own loss, which only the departed player's
-			// permanents were preventing (a stolen Georgiou, Terran Emperor,
-			// CR 800.4a), and not the survivor's Aura or Equipment that was
-			// attached to a departed player's permanent (CR 704.5m, 704.5n).
+		if e.G.AliveCount() == 1 && !e.G.Over && e.lastPlayerBelowZero() {
+			// CR 104.2a: the last player left wins at once, so the survivor's
+			// own loss, which only the departed player's permanents were
+			// preventing (a stolen Georgiou, Terran Emperor), is never reached
+			// by a further pass (CR 800.4a).
 			stable = true
 			break
 		}
@@ -448,6 +446,15 @@ func (e *Engine) checkStateBased() {
 	}
 	e.checkGameOver()
 	e.releasePendingDecisionOfDepartedPlayer()
+}
+
+// lastPlayerBelowZero reports whether the one player left has 0 or less life:
+// a loss only an effect of a departed player's permanents was preventing.
+func (e *Engine) lastPlayerBelowZero() bool {
+	for _, p := range e.G.AliveFrom(0) {
+		return e.G.Players[p].Life <= 0
+	}
+	return false
 }
 
 // unpairNoncreatures ends the Soulbond pairing of a permanent that has stopped
@@ -1006,10 +1013,11 @@ func (e *Engine) sweepDepartedPlayers(tried *sbaAttempts) bool {
 // CR 800.4a's last step, exiled. ZCeased retains the replay-stable arena
 // tombstone without adding it to a zone.
 //
-// An attacker of the departed player that the player does not own stays in
-// combat (CR 506.4's list of removals does not include a defending player
-// leaving; CR 511.3 ends combat); combat damage to the departed player simply
-// is not assigned (CR 800.4e).
+// Moving an owned attacker clears its combat state, so that case continues
+// before the 800.4e check rather than emitting a redundant EndCombatReset. The
+// owner check also prevents that duplicate when multiple departed players are
+// swept in seat order and an attacker owned by a later seat attacks an earlier
+// one.
 func (e *Engine) ceaseDepartedObjects(p state.PlayerID) {
 	// CR 800.4a: the departed player's objects leave simultaneously, so every
 	// battlefield departure in this sweep observes ONE pre-sweep board -- the
@@ -1044,6 +1052,13 @@ func (e *Engine) ceaseDepartedObjects(p state.PlayerID) {
 				From: o.Zone, To: state.ZCeased, Text: "player left the game"})
 			continue
 		}
+		if !o.IsAttacking || int(o.Attacking) >= len(e.G.Players) || !e.G.Players[o.Attacking].Lost {
+			continue
+		}
+		if o.Card != nil && int(o.Owner) < len(e.G.Players) && e.G.Players[o.Owner].Lost {
+			continue
+		}
+		e.emit(events.Event{Kind: events.EndCombatReset, Obj: o.ID})
 	}
 	// CR 800.4a's last step: "if there are any objects still controlled by
 	// that player, those objects are exiled." Every owned object and every

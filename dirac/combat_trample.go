@@ -53,7 +53,7 @@ func (s *State) trampleDiv(k *prep, a Slot, lethal *[MaxPerm]uint8) (nb int, has
 		}
 		lethal[i] = uint8(l)
 	}
-	hasDef = (isPlayerOrNone(s.perms[a].atk) && !s.defLeft(s.perms[a].atk)) || s.attackedPerm(k, a) != NoSlot
+	hasDef = isPlayerOrNone(s.perms[a].atk) || s.attackedPerm(k, a) != NoSlot
 	return nb, hasDef, true
 }
 

@@ -15,7 +15,7 @@ import "github.com/adams-shaun/gorge/dirac/kop"
 // ctrl, animated or not (Forge checks only isPlaneswalker). gorge reads the attacked object by id
 // (Object.AttackingBattle) through any later zone move, so a planeswalker
 // that left still answers by its card and its controller off the battlefield
-// (its owner here).
+// (its owner here, as atkSeatLeft reads it).
 func (s *State) attackingYou(k *prep, sl Slot, ctrl uint8, pw int16) bool {
 	if s.perms[sl].flags&pfAttacking == 0 {
 		return false
