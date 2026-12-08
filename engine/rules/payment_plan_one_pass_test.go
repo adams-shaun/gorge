@@ -429,3 +429,37 @@ func TestPaymentPlanOnePassWalkCount(t *testing.T) {
 		t.Fatalf("building offers opened %d legal-action walks, want at most 1", got)
 	}
 }
+
+// TestPaymentPlanOnePassWalkCountXCast pins that an {X} cast on the board
+// (CR 107.1b: offered at its smallest X) costs the build no walk of its own:
+// the bench board's X spell is among the offers, and the build still opens
+// exactly one legal-action walk, the shared PotentialMana one.
+func TestPaymentPlanOnePassWalkCountXCast(t *testing.T) {
+	prevPriced, prevCasts := pricedCandidatesVerify, castsOnlyWalkVerify
+	pricedCandidatesVerify, castsOnlyWalkVerify = false, false
+	defer func() { pricedCandidatesVerify, castsOnlyWalkVerify = prevPriced, prevCasts }()
+	e := onePassBenchBoard(t)
+	var blaze state.ObjID
+	for _, id := range e.G.Zone(state.ZHand, 0) {
+		if o := e.G.Obj(id); o != nil && o.Face() != nil && o.Face().Name == "OP Blaze" {
+			blaze = id
+		}
+	}
+	if blaze == 0 {
+		t.Fatal("precondition: no OP Blaze ({X}{R}) in hand")
+	}
+	walks := e.legalActionWalks
+	offers := e.EnsurePaymentActions()
+	if got := e.legalActionWalks - walks; got != 1 {
+		t.Fatalf("build with an {X} cast opened %d walks, want 1", got)
+	}
+	found := false
+	for _, a := range offers {
+		if a.Label == "Cast OP Blaze" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("the {X} cast is not offered as a PaymentAction: %+v", offers)
+	}
+}

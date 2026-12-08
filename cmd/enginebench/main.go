@@ -67,6 +67,12 @@ type result struct {
 	Err         string  `json:"err,omitempty"`
 	Detail      any     `json:"detail,omitempty"`
 
+	// Policy and TraceHash are set by the canon row: the canonical policy
+	// played and the FNV-1a 64 over every game's rolling trace digest (see
+	// runCanon), equal to a parity run's only when the games were.
+	Policy    string `json:"policy,omitempty"`
+	TraceHash string `json:"trace_hash,omitempty"`
+
 	Games     int     `json:"games,omitempty"`
 	Turns     int     `json:"turns,omitempty"`
 	Decisions int     `json:"decisions,omitempty"`
@@ -96,13 +102,27 @@ type result struct {
 }
 
 func main() {
-	row := flag.String("row", "", "random | bot | clone | step | az | sampler")
-	pair := flag.String("pair", "A", "A | B | burn | fdc | fdc-sub (random, bot; fdc is 4-seat Commander pods of the FDC precons, fdc-sub the same pods read from -pod-dir); search rows use A+B")
-	podDir := flag.String("pod-dir", "", "pair fdc-sub: directory of the five foundations-* deck files (dirac/cmd/dpod -write)")
-	deckDir := flag.String("decks", "cmd/enginebench/testdata/decks", "directory of FDN .dck files (the committed workload decks; see its README)")
+	row := flag.String("row", "", "random | bot | fixed | canon | clone | step | az | sampler")
+	pair := flag.String("pair", "A", "A | B | burn | pair-common | fdc | fdc-sub | fdc-common (random, bot, fixed; pair-common reads 2 decks from -decks; fdc/fdc-sub/fdc-common are 4-seat Commander pods); search rows use A+B")
+	seats := flag.Int("seats", 0, "seat count override: 2 (two-seat pair) or 4 (four-seat Commander pod); 0 keeps the pair's default")
+	podDir := flag.String("pod-dir", "", "pair fdc-sub/fdc-common: directory of Commander deck files")
+	deckDir := flag.String("decks", "cmd/enginebench/testdata/decks", "directory of 2-seat deck files, or Commander deck lists for pair fdc-common")
 	burn := flag.String("burn", "cmd/enginebench/testdata/decks/burn.json", "Burn mirror deck (SpellBench pauper-kernel JSON)")
-	cardsDir := flag.String("cards", ".cards", "corpus directory")
+	cardsDir := flag.String("cards", ".cards", "corpus directory (or GORGE_CARDS env)")
 	secs := flag.Float64("secs", 20, "minimum timed wall seconds for game-playing and search rows")
+	games := flag.Int("games", -1, "exact number of games to play for fixed policy (0: load corpus/decks and exit for RSS floor)")
+	policy := flag.String("policy", "", "policy override: fixed (deterministic cross-engine policy, auto-pay always) | canon-fixed | canon-random | canon-heuristic (the canonical policies over refs, with a canonical trace; need canonical start lines; canon-heuristic also needs -facts)")
+	startPath := flag.String("start", "", "scripted start file (canonical start lines, or JSON/JSONL: libraries, opening hands, first_player)")
+	factsPath := flag.String("facts", "", "canon-heuristic: card facts TSV file (deck, index, mana_value, types)")
+	tracePath := flag.String("trace", "", "canon row: write the canonical trace (header, D, S, B, E and X records) here")
+	traceVerbose := flag.Bool("trace-verbose", false, "canon row: also write each decision's sorted options (O), sync-point projection bytes (P) and bot view bytes (U)")
+	payTrace := flag.Bool("pay-trace", false, "canon row: also record every payment this run made as an M record (the run leads), read back out of gorge's event log; the header carries pay=lead")
+	payFollow := flag.String("pay-follow", "", "canon row: pay every mana window from the M records of this leader trace (the run follows), through gorge's announce-then-pay window; the header carries pay=follow")
+	scriptPath := flag.String("script", "", "canon row: leader trace (or D-record file) whose answers this engine submits, decision by decision (answer-script lockstep)")
+	lslogPath := flag.String("lslog", "", "canon row: write the per-decision lockstep comparison log here")
+	payMin := flag.Bool("pay-min", false, "canon row: force the canonical-minimum payment through the announce-then-pay window (measurement only; see paymin.go)")
+	digestPath := flag.String("digest", "", "write one per-game digest line here (seed, turns, lands, casts, attackers, life, winner)")
+	seedListPath := flag.String("seed-list", "", "file with one uint64 seed per line")
 	seed := flag.Uint64("seed", 1, "base seed; game g uses seed+g")
 	autopay := flag.Bool("autopay", false, "bot row: the auto-pay bot (EnableAutoPayMana) instead of manual taps; random row: draw over the auto-pay candidates (plans, no mana taps), recorded as row random-autopay")
 	paidManaCensus := flag.Bool("paid-mana-census", true, "the paid-cost mana census (default on); =false sets rules.Config.DisablePaidManaCensus for every game")
@@ -116,6 +136,80 @@ func main() {
 	walkstats := flag.Bool("walkstats", false, "random/bot rows: also print the priority legal-walk reuse table to stderr")
 	quietstats := flag.Bool("quietstats", false, "print the quiet-seat proof counters at exit (needs -ldflags \"-X github.com/adams-shaun/gorge/engine/rules.quietStatsFlag=1\")")
 	flag.Parse()
+	setFlags := map[string]bool{}
+	flag.Visit(func(f *flag.Flag) { setFlags[f.Name] = true })
+	if !setFlags["cards"] {
+		if env := os.Getenv("GORGE_CARDS"); env != "" {
+			*cardsDir = env
+		}
+	}
+	if *seats != 0 && *seats != 2 && *seats != 4 {
+		fmt.Fprintf(os.Stderr, "enginebench: -seats %d: want 0, 2, or 4\n", *seats)
+		os.Exit(2)
+	}
+	// Shared cross-engine runner contract: invoking enginebench with
+	// --decks DIR --games G --seed-list FILE --digest FILE (and --seats 2|4)
+	// selects the fixed policy over pair-common (2 seats) or fdc-common (4 seats).
+	if *policy == "fixed" && *row == "" {
+		*row = "fixed"
+	}
+	canonPolicy := *policy == "canon-fixed" || *policy == "canon-random" || *policy == "canon-heuristic"
+	if canonPolicy && (*row == "" || *row == "fixed") {
+		*row = "canon"
+	}
+	if *row == "" && (*games >= 0 || *seedListPath != "" || *digestPath != "" || *startPath != "") {
+		*row = "fixed"
+		if *policy == "" {
+			*policy = "fixed"
+		}
+		if !setFlags["pair"] {
+			if *seats == 2 {
+				*pair = "pair-common"
+			} else {
+				*pair = "fdc-common"
+			}
+		}
+	}
+	if *row == "canon" && !setFlags["pair"] {
+		*pair = "fdc-common"
+	}
+	if *seats == 2 && !setFlags["pair"] && *row == "fixed" {
+		*pair = "pair-common"
+	}
+	if *seats == 4 && !setFlags["pair"] && *row == "fixed" {
+		*pair = "fdc-common"
+	}
+	if *seats == 2 && (*pair == "fdc" || *pair == "fdc-sub" || *pair == "fdc-common") {
+		fmt.Fprintf(os.Stderr, "enginebench: -seats 2 is incompatible with 4-seat pair %q\n", *pair)
+		os.Exit(2)
+	}
+	if *seats == 4 && (*pair == "A" || *pair == "B" || *pair == "burn" || *pair == "pair-common") {
+		fmt.Fprintf(os.Stderr, "enginebench: -seats 4 is incompatible with 2-seat pair %q\n", *pair)
+		os.Exit(2)
+	}
+	if *policy != "" && *policy != "fixed" && !canonPolicy {
+		fmt.Fprintf(os.Stderr, "enginebench: unknown -policy %q (want fixed, canon-fixed, canon-random or canon-heuristic)\n", *policy)
+		os.Exit(2)
+	}
+	if *policy == "fixed" {
+		*row = "fixed"
+	}
+	if *row == "canon" && !canonPolicy {
+		fmt.Fprintln(os.Stderr, "enginebench: -row canon needs -policy canon-fixed, canon-random or canon-heuristic")
+		os.Exit(2)
+	}
+	if *policy == "canon-heuristic" && *factsPath == "" {
+		fmt.Fprintln(os.Stderr, "enginebench: -policy canon-heuristic needs -facts FILE")
+		os.Exit(2)
+	}
+	if *payFollow != "" && !canonPolicy {
+		fmt.Fprintln(os.Stderr, "enginebench: -pay-follow needs -policy canon-fixed, canon-random or canon-heuristic")
+		os.Exit(2)
+	}
+	if (*scriptPath != "" || *lslogPath != "" || *payMin) && !canonPolicy {
+		fmt.Fprintln(os.Stderr, "enginebench: -script, -lslog and -pay-min need -policy canon-fixed, canon-random or canon-heuristic")
+		os.Exit(2)
+	}
 	walkStatsFlag = *walkstats
 	quietStatsFlag = *quietstats
 	setupQuietStats()
@@ -154,15 +248,19 @@ func main() {
 
 	r := result{Label: *label, Row: *row, Pair: *pair, Rep: *rep, Unix: time.Now().Unix(), Load1: load1(), Procs: runtime.GOMAXPROCS(0), provenance: readProvenance()}
 	err := func() error {
-		names, err := allNames(*deckDir, *burn)
-		if err != nil {
-			return err
+		var names []string
+		if *pair != "fdc" && *pair != "fdc-sub" && *pair != "fdc-common" && *pair != "pair-common" {
+			var err error
+			names, err = allNames(*deckDir, *burn)
+			if err != nil {
+				return err
+			}
 		}
 		reg, err := openCorpus(*cardsDir, names)
 		if err != nil {
 			return err
 		}
-		w := workload{reg: reg, deckDir: *deckDir, burn: *burn, paidManaCensus: *paidManaCensus, podDir: *podDir}
+		w := workload{reg: reg, deckDir: *deckDir, burn: *burn, paidManaCensus: *paidManaCensus, podDir: *podDir, announceActivations: *payMin}
 		runtime.GC()
 		var ms runtime.MemStats
 		runtime.ReadMemStats(&ms)
@@ -173,12 +271,64 @@ func main() {
 		r.HeapObjects = int64(ms.HeapObjects)
 		r.Corpus = corpusMode
 		startProfiles()
+		var sf *startFile
+		if *startPath != "" {
+			var err error
+			sf, err = loadStartFile(*startPath)
+			if err != nil {
+				return err
+			}
+		}
 		switch *row {
 		case "random":
 			w.expectedEvents = randomExpectedEvents
 			return runRandom(&r, w, *pair, *seed, *secs, *autopay)
 		case "bot":
 			return runBot(&r, w, *pair, *seed, *secs, *autopay)
+		case "fixed":
+			var seeds []uint64
+			if *seedListPath != "" {
+				var err error
+				seeds, err = loadSeedList(*seedListPath)
+				if err != nil {
+					return err
+				}
+			}
+			return runFixed(&r, w, fixedRunOpts{
+				pair:       *pair,
+				baseSeed:   *seed,
+				seeds:      seeds,
+				secs:       *secs,
+				games:      *games,
+				start:      sf,
+				digestPath: *digestPath,
+			})
+		case "canon":
+			if sf == nil || sf.canon == nil {
+				return fmt.Errorf("-policy %s needs -start with canonical start lines", *policy)
+			}
+			var facts *canonFacts
+			if *policy == "canon-heuristic" {
+				var err error
+				facts, err = loadCanonFacts(*factsPath)
+				if err != nil {
+					return err
+				}
+			}
+			return runCanon(&r, w, canonRunOpts{
+				pair:      *pair,
+				policy:    *policy,
+				start:     sf.canon,
+				facts:     facts,
+				games:     *games,
+				trace:     *tracePath,
+				verbose:   *traceVerbose,
+				pay:       *payTrace,
+				payFollow: *payFollow,
+				script:    *scriptPath,
+				lslog:     *lslogPath,
+				payMin:    *payMin,
+			})
 		case "clone":
 			return runClone(&r, w, *seed, *copies, false)
 		case "step":

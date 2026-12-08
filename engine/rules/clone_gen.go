@@ -147,6 +147,8 @@ func cloneFieldsEngine(c, e *Engine, sp *Spare, remap *cloneRemap) {
 	c.mulligans = e.mulligans
 	c.windowDiagnostics = e.windowDiagnostics
 	c.paidManaCensus = e.paidManaCensus
+	c.announceActivations = e.announceActivations
+	c.maxDivisionOpts = e.maxDivisionOpts
 	c.scriptSearching = e.scriptSearching
 	c.startingLife = e.startingLife
 	c.setNameInPool = e.setNameInPool
@@ -1134,6 +1136,7 @@ func cloneFieldsEngineParked(c, e *Engine, sp *Spare, remap *cloneRemap) {
 	}
 	c.cmdZone = append([]cmdZoneMove(nil), e.cmdZone...)
 	c.cmdZoneDue = append([]state.ObjID(nil), e.cmdZoneDue...)
+	c.cmdZoneAccepted = append([]cmdZoneMove(nil), e.cmdZoneAccepted...)
 	c.cmdZoneScan = e.cmdZoneScan
 	c.cmdZoneDep = e.cmdZoneDep
 	if e.legendBatch != nil {

@@ -124,9 +124,10 @@ func TestLifelinkTrampleOverIsOneLifeGainEvent(t *testing.T) {
 	e.askAttackers()
 	submitAttackers(t, e, dancer)
 	start := len(e.L.Events)
-	// One blocker: the lethal 2 goes to the Bears and the rest tramples over
-	// without a division ask; the damage pass runs inside this submission.
+	// One blocker: the lethal-first default division (the Bears 2, the rest
+	// trampling over, CR 702.19b) is answered; the damage pass runs in it.
 	submitBlockers(t, e, bears)
+	answerTrampleDivision(t, e)
 	if got := lifelinkGains(e, 0, start); len(got) != 1 || got[0] != 4 {
 		t.Fatalf("life-gain events for seat 0 = %v, want [4] (CR 702.15e: one source, one event)", got)
 	}
@@ -234,6 +235,9 @@ func TestLifelinkTrampleOverAsksOneReplacementOrder(t *testing.T) {
 	submitBlockersOnly(t, e, bears)
 	asks := 0
 	for i := 0; i < 64; i++ {
+		if answerTrampleDivision(t, e) {
+			continue
+		}
 		d := e.Pending()
 		if d == nil {
 			break

@@ -40,6 +40,10 @@ type setVal struct {
 	gone objBits
 	pl   uint8
 	ord  setOrd
+	// plActive: the players are a bare Defined$ Player (SetEachPlayer), which
+	// an op walks from the active player (CR 101.4); any other set walks them
+	// from the controller.
+	plActive bool
 }
 
 // setCtx is the context a set is evaluated in: the reading source, its
@@ -122,12 +126,14 @@ func (s *State) evalSetExpr(k *prep, e kop.SetExpr, ctx setCtx) setVal {
 			if n < 2 {
 				panic("kernel: SetUnion over fewer than two sets")
 			}
+			st[n-2].plActive, st[n-1].plActive = false, false
 			setUnion(&st[n-2], &st[n-1])
 			n--
 		default:
 			if n < 1 {
 				panic("kernel: " + op.Kind.String() + " over an empty set stack")
 			}
+			st[n-1].plActive = false
 			s.setApply(k, op, ctx, &st[n-1])
 		}
 	}
@@ -170,10 +176,13 @@ func (s *State) setBase(k *prep, op kop.SetOp, ctx setCtx, v *setVal) {
 			v.addPl(q.s[i], false)
 		}
 	case kop.SetEachPlayer:
-		q := s.aliveFrom(ctx.ev.ctrl)
+		// Defined$ Player lists the seats from the active player (CR 101.4;
+		// gorge's definedSpec walks AliveFrom(Active)), whoever controls it
+		q := s.aliveFrom(s.active)
 		for i := uint8(0); i < q.n; i++ {
 			v.addPl(q.s[i], false)
 		}
+		v.plActive = true
 	case kop.SetRefBase:
 		s.setRefBase(k, op.Arg, v)
 	case kop.SetBattlefield:
@@ -349,6 +358,9 @@ func (s *State) setMembers(v *setVal, ctrl uint8, out *[MaxObj + MaxSeats]TCode,
 		}
 	}
 	ns := s.nSeats()
+	if v.plActive {
+		ctrl = s.active
+	}
 	for i := uint8(0); i < ns; i++ {
 		p := ctrl + i
 		if p >= ns {

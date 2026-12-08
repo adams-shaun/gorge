@@ -128,11 +128,23 @@ func (g *Game) addPending(i int) {
 		if g.triggerOptional(card, gi) {
 			pt.Optional, pt.Decider = true, state.PlayerID(ctrl)
 		}
-		// a delayed trigger has no line of its own: gorge labels it with the card's first
+		// a delayed or granted trigger (no face index): gorge labels it with
+		// the TriggerDescription$ of the line its queue entry carries -- a
+		// DelayedTrigger line, or a trigger line the card grants another (an
+		// Animate's Triggers$); the kernel does not say which, so one the
+		// card's scripts name alone is read, else the card's first trigger
+		d := ""
 		if gi == 255 {
+			d = g.delayedText(card)
+			if d == "" {
+				d = g.grantedText(card) // a line the card grants another (an Animate's Triggers$)
+			}
 			gi = 0x80
 		}
-		if d := g.triggerText(card, gi); d != "" {
+		if d == "" {
+			d = g.triggerText(card, gi)
+		}
+		if d != "" {
 			pt.Label += ": " + d
 		}
 	}
@@ -147,6 +159,62 @@ func (g *Game) triggerOptional(c dirac.CardID, gi uint8) bool {
 		return false
 	}
 	return scriptfacts.TriggerOptionalSpec(f.Triggers[gi&^0x80]) != ""
+}
+
+// delayedText is the TriggerDescription$ of card c's DelayedTrigger lines when they
+// all carry the same one, else "".
+func (g *Game) delayedText(c dirac.CardID) string {
+	f := g.face(c)
+	if f == nil {
+		return ""
+	}
+	desc := ""
+	for _, v := range f.SVars {
+		if !strings.Contains(v, "DelayedTrigger") {
+			continue
+		}
+		parts := strings.Split(v, "|")
+		if len(parts) == 0 || strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(parts[0]), "DB$")) != "DelayedTrigger" {
+			continue
+		}
+		d := ""
+		for _, part := range parts[1:] {
+			if k, val, ok := strings.Cut(strings.TrimSpace(part), "$"); ok && k == "TriggerDescription" {
+				d = strings.TrimSpace(val)
+			}
+		}
+		if d == "" || desc != "" && d != desc {
+			return ""
+		}
+		desc = d
+	}
+	return desc
+}
+
+// grantedText is the TriggerDescription$ of card c's trigger SVars (the lines an
+// Animate's Triggers$ grants) when they all carry the same one, else "".
+func (g *Game) grantedText(c dirac.CardID) string {
+	f := g.face(c)
+	if f == nil {
+		return ""
+	}
+	desc := ""
+	for _, v := range f.SVars {
+		if !strings.HasPrefix(strings.TrimSpace(v), "Mode$") {
+			continue
+		}
+		d := ""
+		for _, part := range strings.Split(v, "|") {
+			if k, val, ok := strings.Cut(strings.TrimSpace(part), "$"); ok && k == "TriggerDescription" {
+				d = strings.TrimSpace(val)
+			}
+		}
+		if d == "" || desc != "" && d != desc {
+			return ""
+		}
+		desc = d
+	}
+	return desc
 }
 
 // triggerText is a card's trigger's own description.

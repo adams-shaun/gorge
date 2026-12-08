@@ -272,7 +272,7 @@ func (e *Engine) checkStateBased() {
 	if e.format == FormatCommander {
 		e.collectCommanderArrivals()
 	}
-	quiet := len(e.cmdZoneDue) == 0 && e.sbaQuietNow()
+	quiet := len(e.cmdZoneDue) == 0 && len(e.cmdZoneAccepted) == 0 && e.sbaQuietNow()
 	if quiet && !sbaQuietVerify {
 		e.checkGameOver()
 		e.releasePendingDecisionOfDepartedPlayer()
@@ -287,7 +287,7 @@ func (e *Engine) checkStateBased() {
 		tried.skips = 0
 		if e.format == FormatCommander {
 			e.collectCommanderArrivals()
-			if len(e.cmdZoneDue) > 0 {
+			if len(e.cmdZoneDue) > 0 || len(e.cmdZoneAccepted) > 0 {
 				e.commanderZoneSBA()
 			}
 			if e.cmdZoneSBAHolds() {

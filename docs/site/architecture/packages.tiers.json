@@ -400,6 +400,11 @@
       "status": "TOOL",
       "purpose": "Heap-footprint ratchet (tests only)."
     },
+    "internal/xcanon": {
+      "tier": "tooling",
+      "status": "TOOL",
+      "purpose": "Cross-engine canonical decision encoding and portable bot policies, ported from gaussian's canon contract (enginebench lockstep follower)."
+    },
     "internal/irmeter": {
       "tier": "tooling",
       "status": "TOOL"

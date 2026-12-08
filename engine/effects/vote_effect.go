@@ -55,7 +55,7 @@ func effVote(h Host, c *Ctx, sa *cards.SA) {
 		return
 	}
 	choices := vp.Choices
-	voters := definedPlayers(h, c, sa)
+	voters := votersFromController(h, c, sa)
 
 	picks := askFixedVote(h, c, sa, vp, choices, voters)
 	for i, t := range voters {
@@ -262,7 +262,7 @@ func effCardVote(h Host, c *Ctx, sa *cards.SA, vp *VoteParams, ballot string) {
 	}
 	counts := map[state.ObjID]int{}
 	max := 0
-	voters := definedPlayers(h, c, sa)
+	voters := votersFromController(h, c, sa)
 	var picks []int
 
 	answered := askCardVote(h, c, sa, vp, options, voters)

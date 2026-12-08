@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -66,6 +67,10 @@ type workload struct {
 	// census. A pre-flip binary reads the same flag as opt-in, so pairing
 	// across the flip with -paid-mana-census runs the census on both sides.
 	paidManaCensus bool
+	// announceActivations sets rules.Config.AnnounceActivations (-pay-min): an
+	// activation is paid in the announced CR 601.2g window, so the canonical
+	// minimum covers activations as it covers casts.
+	announceActivations bool
 	// podDir, when set, holds the five FDC deck files pair fdc-sub seats
 	// (dirac/cmd/dpod -write: the precons with the cards dirac does not play
 	// replaced by basics), so gorge and dirac play the same pods.
@@ -106,17 +111,22 @@ func (w workload) decks(pair string) ([2][]*cards.Card, [2]string, error) {
 	return out, names, nil
 }
 
-// fdc holds the resolved FDC decks and their commander indices
-// (rules.Config.Commanders), in fdcDecks order.
+// fdc holds resolved Commander pod decks and their commander indices
+// (rules.Config.Commanders), in deck order (4 or more decks).
 type fdc struct {
-	decks [len(fdcDecks)][]*cards.Card
-	cmds  [len(fdcDecks)][]int
+	names []string
+	decks [][]*cards.Card
+	cmds  [][]int
 }
 
 // fdcPod resolves the five FDC precons the way mtgsim's -format commander
 // does: each deck's commander field validated and turned into indices.
 func (w workload) fdcPod(dir string) (*fdc, error) {
-	var p fdc
+	p := &fdc{
+		names: make([]string, len(fdcDecks)),
+		decks: make([][]*cards.Card, len(fdcDecks)),
+		cmds:  make([][]int, len(fdcDecks)),
+	}
 	for i, name := range fdcDecks {
 		var f deck.File
 		var err error
@@ -141,20 +151,168 @@ func (w workload) fdcPod(dir string) (*fdc, error) {
 		if err != nil {
 			return nil, fmt.Errorf("deck %q: %w", name, err)
 		}
-		p.decks[i], p.cmds[i] = d, f.CommanderIndices()
+		p.names[i], p.decks[i], p.cmds[i] = name, d, f.CommanderIndices()
 	}
-	return &p, nil
+	return p, nil
 }
 
-// podConfig is game g of the FDC pod row: a 4-seat Commander game at 40
-// life, the deck (g/4)%5 left out and the other four seated rotated by g%4,
-// engine seed base+g.
+// parseTextCommanderDeck parses a plain-text Commander decklist (.txt):
+// optional "Commander" / "Deck" section headers or "COMMANDER: <name>" lines,
+// plus "<count> <card name>" entries. If no commander is explicitly marked,
+// the first card listed is treated as the commander.
+func parseTextCommanderDeck(path string) (deck.File, error) {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return deck.File{}, err
+	}
+	var f deck.File
+	f.Name = strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))
+	f.Format = "commander"
+	inCmd := false
+	sc := bufio.NewScanner(bytes.NewReader(raw))
+	for sc.Scan() {
+		line := strings.TrimSpace(sc.Text())
+		if line == "" || strings.HasPrefix(line, "#") || strings.HasPrefix(line, "//") {
+			continue
+		}
+		low := strings.ToLower(line)
+		if strings.HasPrefix(low, "commander:") {
+			f.Commander = strings.TrimSpace(line[len("commander:"):])
+			continue
+		}
+		if low == "commander" || low == "[commander]" {
+			inCmd = true
+			continue
+		}
+		if low == "deck" || low == "[deck]" || low == "[main]" || low == "main" {
+			inCmd = false
+			continue
+		}
+		if low == "sideboard" || low == "[sideboard]" {
+			break
+		}
+		cnt := 1
+		name := line
+		if sp := strings.IndexByte(line, ' '); sp > 0 {
+			if n, err := strconv.Atoi(strings.TrimSuffix(line[:sp], "x")); err == nil && n > 0 {
+				cnt = n
+				name = strings.TrimSpace(line[sp+1:])
+			}
+		}
+		if strings.HasPrefix(name, "[") {
+			if j := strings.IndexByte(name, ']'); j >= 0 {
+				name = strings.TrimSpace(name[j+1:])
+			}
+		}
+		if j := strings.IndexByte(name, '|'); j >= 0 {
+			name = strings.TrimSpace(name[:j])
+		}
+		if inCmd && f.Commander == "" {
+			f.Commander = name
+			inCmd = false
+		}
+		f.Cards = append(f.Cards, deck.Entry{Name: name, Count: cnt})
+	}
+	if err := sc.Err(); err != nil {
+		return deck.File{}, err
+	}
+	if f.Commander == "" && len(f.Cards) > 0 {
+		f.Commander = f.Cards[0].Name
+	}
+	return f, nil
+}
+
+// commonPod loads 4 or more Commander deck lists from dir for pair fdc-common.
+// If all five canonical FDC deck JSON files exist in dir, they are loaded in
+// fdcDecks order; otherwise all sorted *.json (or *.txt) Commander deck files
+// in dir are loaded.
+func (w workload) commonPod(dir string) (*fdc, error) {
+	if dir == "" {
+		return nil, fmt.Errorf("pair fdc-common needs -pod-dir or -decks")
+	}
+	allCanonical := true
+	for _, name := range fdcDecks {
+		if _, err := os.Stat(filepath.Join(dir, name+".json")); err != nil {
+			allCanonical = false
+			break
+		}
+	}
+	if allCanonical {
+		return w.fdcPod(dir)
+	}
+	jsonPaths, err := filepath.Glob(filepath.Join(dir, "*.json"))
+	if err != nil {
+		return nil, err
+	}
+	sort.Strings(jsonPaths)
+	p := &fdc{}
+	for _, path := range jsonPaths {
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			return nil, err
+		}
+		f, err := deck.Parse(raw)
+		if err != nil || len(f.CommanderNames()) == 0 {
+			continue
+		}
+		if err := f.ValidateCommander(w.reg); err != nil {
+			return nil, fmt.Errorf("deck %q: %w", filepath.Base(path), err)
+		}
+		d, err := f.Resolve(w.reg)
+		if err != nil {
+			return nil, fmt.Errorf("deck %q: %w", filepath.Base(path), err)
+		}
+		p.names = append(p.names, deck.Stem(path))
+		p.decks = append(p.decks, d)
+		p.cmds = append(p.cmds, f.CommanderIndices())
+	}
+	if len(p.decks) == 0 {
+		txtPaths, err := filepath.Glob(filepath.Join(dir, "*.txt"))
+		if err != nil {
+			return nil, err
+		}
+		sort.Strings(txtPaths)
+		for _, path := range txtPaths {
+			f, err := parseTextCommanderDeck(path)
+			if err != nil {
+				return nil, fmt.Errorf("deck %q: %w", filepath.Base(path), err)
+			}
+			if len(f.CommanderNames()) == 0 {
+				continue
+			}
+			if err := f.ValidateCommander(w.reg); err != nil {
+				return nil, fmt.Errorf("deck %q: %w", filepath.Base(path), err)
+			}
+			d, err := f.Resolve(w.reg)
+			if err != nil {
+				return nil, fmt.Errorf("deck %q: %w", filepath.Base(path), err)
+			}
+			p.names = append(p.names, deck.Stem(path))
+			p.decks = append(p.decks, d)
+			p.cmds = append(p.cmds, f.CommanderIndices())
+		}
+	}
+	if len(p.decks) < podSeats {
+		return nil, fmt.Errorf("dir %q: found %d commander decks, need at least %d", dir, len(p.decks), podSeats)
+	}
+	return p, nil
+}
+
+// podConfig is game g of a Commander pod row: a 4-seat Commander game at 40
+// life. With 5+ decks, deck (g/4)%N is left out and four of the remaining are
+// seated rotated by g%4; with 4 decks, all four are seated rotated by g%4.
 func (w workload) podConfig(p *fdc, base uint64, g int) rules.Config {
-	skip, rot := (g/podSeats)%len(fdcDecks), g%podSeats
+	n := len(p.decks)
+	rot := g % podSeats
 	var order []int
-	for i := range fdcDecks {
-		if i != skip {
-			order = append(order, i)
+	if n == podSeats {
+		order = []int{0, 1, 2, 3}
+	} else {
+		skip := (g / podSeats) % n
+		for i := 0; i < n && len(order) < podSeats; i++ {
+			if i != skip {
+				order = append(order, i)
+			}
 		}
 	}
 	cfg := rules.Config{
@@ -165,18 +323,73 @@ func (w workload) podConfig(p *fdc, base uint64, g int) rules.Config {
 		NameUniverse:          w.reg.Universe(),
 		ExpectedEvents:        w.expectedEvents,
 		DisablePaidManaCensus: !w.paidManaCensus,
+		AnnounceActivations:   w.announceActivations,
 	}
 	for s := range podSeats {
 		i := order[(s+rot)%podSeats]
-		cfg.Names = append(cfg.Names, fdcDecks[i])
+		cfg.Names = append(cfg.Names, p.names[i])
 		cfg.Decks = append(cfg.Decks, p.decks[i])
 		cfg.Commanders = append(cfg.Commanders, p.cmds[i])
 	}
 	return cfg
 }
 
-// games is the row's game source: game g's config for pair (A, B, burn, the
-// fdc pod, or fdc-sub: the fdc pod read from -pod-dir).
+// twoSeatDir loads two non-Commander decks from dir for pair "pair-common"
+// (--seats 2). It tries *.dck, then *.json (cards JSON), then *.txt in sorted
+// filename order. If dir holds the repo's default FDN deck directory (both
+// Pair A files exist alongside other FDN decks), it selects Pair A.
+func (w workload) twoSeatDir(dir string) ([2][]*cards.Card, [2]string, error) {
+	var out [2][]*cards.Card
+	var names [2]string
+	if dir == "" {
+		return out, names, fmt.Errorf("pair pair-common needs -decks")
+	}
+	// Default repo deck dir contains both pairs A and B; select pair A cleanly.
+	pairA := pairs["A"]
+	_, errA0 := os.Stat(filepath.Join(dir, pairA[0]+".dck"))
+	_, errA1 := os.Stat(filepath.Join(dir, pairA[1]+".dck"))
+	pairB := pairs["B"]
+	_, errB0 := os.Stat(filepath.Join(dir, pairB[0]+".dck"))
+	if errA0 == nil && errA1 == nil && errB0 == nil {
+		return w.decks("A")
+	}
+	loadEntries := func(path string) ([]deckEntry, error) {
+		switch strings.ToLower(filepath.Ext(path)) {
+		case ".json":
+			return jsonEntries(path)
+		default:
+			return dckEntries(path)
+		}
+	}
+	for _, pat := range []string{"*.dck", "*.json", "*.txt"} {
+		paths, err := filepath.Glob(filepath.Join(dir, pat))
+		if err != nil {
+			return out, names, err
+		}
+		sort.Strings(paths)
+		if len(paths) < 2 {
+			continue
+		}
+		for i := 0; i < 2; i++ {
+			es, err := loadEntries(paths[i])
+			if err != nil {
+				return out, names, err
+			}
+			d, err := w.resolve(paths[i], es)
+			if err != nil {
+				return out, names, err
+			}
+			out[i] = d
+			names[i] = deck.Stem(paths[i])
+		}
+		return out, names, nil
+	}
+	return out, names, fmt.Errorf("dir %q: need at least 2 deck files (.dck, .json, or .txt)", dir)
+}
+
+// games is the row's game source: game g's config for pair (A, B, burn,
+// pair-common for 2-seat directories, the fdc pod, fdc-sub: the fdc pod read
+// from -pod-dir, or fdc-common: 4+ decks read from -pod-dir or -decks).
 func (w workload) games(pair string, base uint64) (func(g int) rules.Config, error) {
 	if pair == "fdc" || pair == "fdc-sub" {
 		dir := ""
@@ -191,6 +404,28 @@ func (w workload) games(pair string, base uint64) (func(g int) rules.Config, err
 			return nil, err
 		}
 		return func(g int) rules.Config { return w.podConfig(p, base, g) }, nil
+	}
+	if pair == "fdc-common" {
+		dir := w.podDir
+		if dir == "" {
+			dir = w.deckDir
+		}
+		p, err := w.commonPod(dir)
+		if err != nil {
+			return nil, err
+		}
+		return func(g int) rules.Config { return w.podConfig(p, base, g) }, nil
+	}
+	if pair == "pair-common" {
+		dir := w.deckDir
+		if w.podDir != "" {
+			dir = w.podDir
+		}
+		decks, names, err := w.twoSeatDir(dir)
+		if err != nil {
+			return nil, err
+		}
+		return func(g int) rules.Config { return w.config(decks, names, base, g) }, nil
 	}
 	decks, names, err := w.decks(pair)
 	if err != nil {
@@ -344,5 +579,6 @@ func (w workload) config(decks [2][]*cards.Card, names [2]string, base uint64, g
 		Tokens:                w.reg.Tokens,
 		ExpectedEvents:        w.expectedEvents,
 		DisablePaidManaCensus: !w.paidManaCensus,
+		AnnounceActivations:   w.announceActivations,
 	}
 }

@@ -11,7 +11,8 @@ import (
 )
 
 // TestPlanetaryAnnihilationEachPlayerChoosesOwnLandKernel: Defined$ Player
-// walks every chooser in turn and ControlledByPlayer$ Chooser filters each
+// walks every chooser in APNAP order from the active player and
+// ControlledByPlayer$ Chooser filters each
 // player's options down to their own land.
 func TestPlanetaryAnnihilationEachPlayerChoosesOwnLandKernel(t *testing.T) {
 	t.Parallel()
@@ -34,7 +35,9 @@ func TestPlanetaryAnnihilationEachPlayerChoosesOwnLandKernel(t *testing.T) {
 		effects.SetSVars(ctx, face.SVars)
 		return ctx
 	}, face.SpellAbility())
-	for p := range lands {
+	// The choosers are asked in APNAP order from the active player (CR 101.4).
+	for i := range lands {
+		p := (int(e.G.Active) + i) % len(lands)
 		d := e.Pending()
 		if d == nil || d.Kind != decision.KChoose || d.Player != state.PlayerID(p) || len(d.Options) != 1 || d.Options[0].Obj != lands[p] {
 			t.Fatalf("chooser %d saw %+v, want only land %d", p, d, lands[p])

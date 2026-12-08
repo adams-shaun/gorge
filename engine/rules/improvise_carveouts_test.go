@@ -4,15 +4,18 @@ import "testing"
 
 // TestImproviseShapesStayWithTheManualWindow: a plain Improvise cast is
 // planned (TestImproviseCastPaysColouredPipFromLand); an Improvise cast with
-// an {X} cost or a sacrifice additional cost is not priced by planImprovise
-// and still answers shape:contribution (payment_plan.go).
+// a sacrifice additional cost is not priced by planImprovise and still
+// answers shape:contribution (payment_plan.go). An {X} cost no longer takes
+// that route: since dd973189f9 an {X} cast goes to the X-aware planner at its
+// smallest X (CR 107.1b), which withholds a credit-bearing cast from the
+// automatic offer and answers cost:credit; the manual window still prices it.
 func TestImproviseShapesStayWithTheManualWindow(t *testing.T) {
 	t.Parallel()
 	for i, tc := range []struct {
 		name, face, mana, detail string
 	}{
 		{"plain", "A:SP$ Draw | NumCards$ 1", "1 U", ""},
-		{"x", "A:SP$ Draw | NumCards$ 1", "X U", "shape:contribution"},
+		{"x", "A:SP$ Draw | NumCards$ 1", "X U", "cost:credit"},
 		{"sacrifice", "A:SP$ Draw | Cost$ 1 U Sac<1/Creature> | NumCards$ 1", "1 U", "shape:contribution"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
