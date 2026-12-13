@@ -1,0 +1,7696 @@
+{
+  "seed": 12175557823459430138,
+  "events": [
+    {
+      "seq": 0,
+      "kind": 0,
+      "amount": 2
+    },
+    {
+      "seq": 1,
+      "kind": 22,
+      "text": "rakdos-muscle-scam-exe won the toss"
+    },
+    {
+      "seq": 2,
+      "kind": 2,
+      "obj": 100,
+      "to": 6
+    },
+    {
+      "seq": 3,
+      "kind": 1,
+      "ids": [
+        91,
+        56,
+        32,
+        5,
+        30,
+        97,
+        16,
+        75,
+        12,
+        8,
+        53,
+        6,
+        89,
+        13,
+        47,
+        54,
+        90,
+        64,
+        23,
+        40,
+        81,
+        33,
+        3,
+        37,
+        71,
+        27,
+        50,
+        65,
+        46,
+        35,
+        78,
+        69,
+        26,
+        57,
+        19,
+        66,
+        1,
+        42,
+        83,
+        58,
+        87,
+        79,
+        85,
+        21,
+        17,
+        25,
+        62,
+        20,
+        55,
+        80,
+        22,
+        63,
+        4,
+        92,
+        36,
+        86,
+        31,
+        74,
+        24,
+        18,
+        60,
+        39,
+        77,
+        61,
+        84,
+        2,
+        52,
+        15,
+        82,
+        51,
+        44,
+        88,
+        67,
+        70,
+        48,
+        41,
+        43,
+        93,
+        59,
+        34,
+        72,
+        73,
+        76,
+        14,
+        99,
+        45,
+        11,
+        95,
+        38,
+        94,
+        28,
+        9,
+        10,
+        68,
+        96,
+        7,
+        98,
+        29,
+        49
+      ],
+      "secret": true
+    },
+    {
+      "seq": 4,
+      "kind": 3,
+      "obj": 91,
+      "to": 1,
+      "secret": true
+    },
+    {
+      "seq": 5,
+      "kind": 3,
+      "obj": 56,
+      "to": 1,
+      "secret": true
+    },
+    {
+      "seq": 6,
+      "kind": 3,
+      "obj": 32,
+      "to": 1,
+      "secret": true
+    },
+    {
+      "seq": 7,
+      "kind": 3,
+      "obj": 5,
+      "to": 1,
+      "secret": true
+    },
+    {
+      "seq": 8,
+      "kind": 3,
+      "obj": 30,
+      "to": 1,
+      "secret": true
+    },
+    {
+      "seq": 9,
+      "kind": 3,
+      "obj": 97,
+      "to": 1,
+      "secret": true
+    },
+    {
+      "seq": 10,
+      "kind": 3,
+      "obj": 16,
+      "to": 1,
+      "secret": true
+    },
+    {
+      "seq": 11,
+      "kind": 2,
+      "obj": 101,
+      "to": 6
+    },
+    {
+      "seq": 12,
+      "kind": 1,
+      "player": 1,
+      "ids": [
+        109,
+        176,
+        179,
+        140,
+        167,
+        181,
+        190,
+        191,
+        132,
+        159,
+        111,
+        102,
+        162,
+        106,
+        126,
+        158,
+        172,
+        108,
+        123,
+        153,
+        196,
+        177,
+        195,
+        151,
+        116,
+        117,
+        184,
+        200,
+        128,
+        182,
+        175,
+        127,
+        145,
+        135,
+        186,
+        131,
+        118,
+        142,
+        197,
+        194,
+        119,
+        120,
+        103,
+        169,
+        137,
+        124,
+        188,
+        154,
+        164,
+        146,
+        122,
+        113,
+        114,
+        187,
+        192,
+        105,
+        166,
+        170,
+        161,
+        107,
+        189,
+        193,
+        138,
+        160,
+        143,
+        130,
+        183,
+        199,
+        152,
+        125,
+        174,
+        134,
+        173,
+        147,
+        115,
+        165,
+        180,
+        168,
+        129,
+        163,
+        185,
+        178,
+        171,
+        110,
+        139,
+        198,
+        104,
+        133,
+        141,
+        150,
+        149,
+        136,
+        121,
+        156,
+        112,
+        144,
+        157,
+        148,
+        155
+      ],
+      "secret": true
+    },
+    {
+      "seq": 13,
+      "kind": 3,
+      "player": 1,
+      "obj": 109,
+      "to": 1,
+      "secret": true
+    },
+    {
+      "seq": 14,
+      "kind": 3,
+      "player": 1,
+      "obj": 176,
+      "to": 1,
+      "secret": true
+    },
+    {
+      "seq": 15,
+      "kind": 3,
+      "player": 1,
+      "obj": 179,
+      "to": 1,
+      "secret": true
+    },
+    {
+      "seq": 16,
+      "kind": 3,
+      "player": 1,
+      "obj": 140,
+      "to": 1,
+      "secret": true
+    },
+    {
+      "seq": 17,
+      "kind": 3,
+      "player": 1,
+      "obj": 167,
+      "to": 1,
+      "secret": true
+    },
+    {
+      "seq": 18,
+      "kind": 3,
+      "player": 1,
+      "obj": 181,
+      "to": 1,
+      "secret": true
+    },
+    {
+      "seq": 19,
+      "kind": 3,
+      "player": 1,
+      "obj": 190,
+      "to": 1,
+      "secret": true
+    },
+    {
+      "seq": 20,
+      "kind": 20,
+      "text": "starting_player"
+    },
+    {
+      "seq": 21,
+      "kind": 21,
+      "text": "starting_player:[0]"
+    },
+    {
+      "seq": 22,
+      "kind": 20,
+      "text": "mulligan"
+    },
+    {
+      "seq": 23,
+      "kind": 21,
+      "text": "mulligan:[1]"
+    },
+    {
+      "seq": 24,
+      "kind": 20,
+      "player": 1,
+      "text": "mulligan"
+    },
+    {
+      "seq": 25,
+      "kind": 21,
+      "player": 1,
+      "text": "mulligan:[0]"
+    },
+    {
+      "seq": 26,
+      "kind": 2,
+      "obj": 91,
+      "from": 1,
+      "text": "mulligan"
+    },
+    {
+      "seq": 27,
+      "kind": 2,
+      "obj": 56,
+      "from": 1,
+      "text": "mulligan"
+    },
+    {
+      "seq": 28,
+      "kind": 2,
+      "obj": 32,
+      "from": 1,
+      "text": "mulligan"
+    },
+    {
+      "seq": 29,
+      "kind": 2,
+      "obj": 5,
+      "from": 1,
+      "text": "mulligan"
+    },
+    {
+      "seq": 30,
+      "kind": 2,
+      "obj": 30,
+      "from": 1,
+      "text": "mulligan"
+    },
+    {
+      "seq": 31,
+      "kind": 2,
+      "obj": 97,
+      "from": 1,
+      "text": "mulligan"
+    },
+    {
+      "seq": 32,
+      "kind": 2,
+      "obj": 16,
+      "from": 1,
+      "text": "mulligan"
+    },
+    {
+      "seq": 33,
+      "kind": 1,
+      "ids": [
+        7,
+        80,
+        4,
+        16,
+        31,
+        24,
+        82,
+        47,
+        23,
+        50,
+        92,
+        48,
+        59,
+        55,
+        86,
+        10,
+        74,
+        99,
+        85,
+        61,
+        2,
+        64,
+        69,
+        79,
+        44,
+        87,
+        88,
+        3,
+        43,
+        40,
+        58,
+        89,
+        90,
+        45,
+        54,
+        97,
+        36,
+        17,
+        28,
+        67,
+        71,
+        75,
+        65,
+        8,
+        27,
+        32,
+        19,
+        26,
+        42,
+        84,
+        94,
+        12,
+        49,
+        66,
+        98,
+        93,
+        91,
+        73,
+        20,
+        52,
+        29,
+        22,
+        11,
+        15,
+        33,
+        68,
+        37,
+        35,
+        13,
+        5,
+        6,
+        18,
+        38,
+        83,
+        77,
+        63,
+        46,
+        1,
+        96,
+        81,
+        60,
+        78,
+        21,
+        9,
+        56,
+        62,
+        57,
+        14,
+        39,
+        34,
+        72,
+        41,
+        95,
+        70,
+        51,
+        30,
+        53,
+        25,
+        76
+      ],
+      "secret": true
+    },
+    {
+      "seq": 34,
+      "kind": 3,
+      "obj": 7,
+      "to": 1,
+      "secret": true
+    },
+    {
+      "seq": 35,
+      "kind": 3,
+      "obj": 80,
+      "to": 1,
+      "secret": true
+    },
+    {
+      "seq": 36,
+      "kind": 3,
+      "obj": 4,
+      "to": 1,
+      "secret": true
+    },
+    {
+      "seq": 37,
+      "kind": 3,
+      "obj": 16,
+      "to": 1,
+      "secret": true
+    },
+    {
+      "seq": 38,
+      "kind": 3,
+      "obj": 31,
+      "to": 1,
+      "secret": true
+    },
+    {
+      "seq": 39,
+      "kind": 3,
+      "obj": 24,
+      "to": 1,
+      "secret": true
+    },
+    {
+      "seq": 40,
+      "kind": 3,
+      "obj": 82,
+      "to": 1,
+      "secret": true
+    },
+    {
+      "seq": 41,
+      "kind": 20,
+      "text": "mulligan"
+    },
+    {
+      "seq": 42,
+      "kind": 21,
+      "text": "mulligan:[0]"
+    },
+    {
+      "seq": 43,
+      "kind": 20,
+      "text": "mulligan"
+    },
+    {
+      "seq": 44,
+      "kind": 21,
+      "text": "mulligan:[3]"
+    },
+    {
+      "seq": 45,
+      "kind": 2,
+      "obj": 16,
+      "from": 1,
+      "text": "bottomed"
+    },
+    {
+      "seq": 46,
+      "kind": 9,
+      "amount": 1
+    },
+    {
+      "seq": 47,
+      "kind": 8
+    },
+    {
+      "seq": 48,
+      "kind": 8,
+      "step": 1
+    },
+    {
+      "seq": 49,
+      "kind": 10
+    },
+    {
+      "seq": 50,
+      "kind": 10
+    },
+    {
+      "seq": 51,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 52,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 53,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 54,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 55,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 56,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 57,
+      "kind": 8,
+      "step": 3
+    },
+    {
+      "seq": 58,
+      "kind": 10
+    },
+    {
+      "seq": 59,
+      "kind": 10
+    },
+    {
+      "seq": 60,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 61,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 62,
+      "kind": 10
+    },
+    {
+      "seq": 63,
+      "kind": 2,
+      "obj": 80,
+      "from": 1,
+      "to": 2
+    },
+    {
+      "seq": 64,
+      "kind": 23
+    },
+    {
+      "seq": 65,
+      "kind": 10
+    },
+    {
+      "seq": 66,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 67,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 68,
+      "kind": 10
+    },
+    {
+      "seq": 69,
+      "kind": 34,
+      "obj": 80
+    },
+    {
+      "seq": 70,
+      "kind": 4,
+      "amount": -1
+    },
+    {
+      "seq": 71,
+      "kind": 6,
+      "obj": 80
+    },
+    {
+      "seq": 72,
+      "kind": 2,
+      "obj": 80,
+      "from": 2,
+      "to": 3,
+      "text": "sacrificed"
+    },
+    {
+      "seq": 73,
+      "kind": 10
+    },
+    {
+      "seq": 74,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 75,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 76,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 77,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 78,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 79,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 80,
+      "kind": 12,
+      "obj": 201
+    },
+    {
+      "seq": 81,
+      "kind": 20,
+      "text": "choose"
+    },
+    {
+      "seq": 82,
+      "kind": 21,
+      "text": "choose:[0]"
+    },
+    {
+      "seq": 83,
+      "kind": 2,
+      "obj": 54,
+      "to": 2
+    },
+    {
+      "seq": 84,
+      "kind": 87,
+      "obj": 80
+    },
+    {
+      "seq": 85,
+      "kind": 1,
+      "ids": [
+        37,
+        59,
+        41,
+        98,
+        73,
+        6,
+        63,
+        53,
+        56,
+        97,
+        88,
+        52,
+        57,
+        86,
+        61,
+        91,
+        79,
+        49,
+        77,
+        92,
+        8,
+        67,
+        68,
+        95,
+        35,
+        16,
+        99,
+        10,
+        84,
+        12,
+        75,
+        1,
+        60,
+        64,
+        94,
+        30,
+        39,
+        20,
+        26,
+        85,
+        62,
+        19,
+        13,
+        81,
+        83,
+        51,
+        87,
+        65,
+        2,
+        25,
+        5,
+        78,
+        50,
+        42,
+        45,
+        28,
+        18,
+        90,
+        71,
+        23,
+        58,
+        69,
+        55,
+        14,
+        11,
+        72,
+        15,
+        36,
+        48,
+        96,
+        74,
+        17,
+        89,
+        76,
+        43,
+        66,
+        33,
+        47,
+        3,
+        9,
+        93,
+        29,
+        27,
+        46,
+        40,
+        70,
+        38,
+        21,
+        22,
+        34,
+        32,
+        44
+      ],
+      "secret": true
+    },
+    {
+      "seq": 86,
+      "kind": 2,
+      "obj": 201,
+      "from": 5,
+      "to": 4
+    },
+    {
+      "seq": 87,
+      "kind": 10
+    },
+    {
+      "seq": 88,
+      "kind": 10
+    },
+    {
+      "seq": 89,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 90,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 91,
+      "kind": 10
+    },
+    {
+      "seq": 92,
+      "kind": 20,
+      "text": "choose"
+    },
+    {
+      "seq": 93,
+      "kind": 21,
+      "text": "choose:[0]"
+    },
+    {
+      "seq": 94,
+      "kind": 6,
+      "obj": 54
+    },
+    {
+      "seq": 95,
+      "kind": 13,
+      "amount": 1,
+      "counter": "B"
+    },
+    {
+      "seq": 96,
+      "kind": 10
+    },
+    {
+      "seq": 97,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 98,
+      "kind": 21,
+      "text": "priority:[1]"
+    },
+    {
+      "seq": 99,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 100,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 101,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 102,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 103,
+      "kind": 8,
+      "step": 4
+    },
+    {
+      "seq": 104,
+      "kind": 14
+    },
+    {
+      "seq": 105,
+      "kind": 10
+    },
+    {
+      "seq": 106,
+      "kind": 10
+    },
+    {
+      "seq": 107,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 108,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 109,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 110,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 111,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 112,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 113,
+      "kind": 8,
+      "step": 5
+    },
+    {
+      "seq": 114,
+      "kind": 10
+    },
+    {
+      "seq": 115,
+      "kind": 16,
+      "player": 1
+    },
+    {
+      "seq": 116,
+      "kind": 10
+    },
+    {
+      "seq": 117,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 118,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 119,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 120,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 121,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 122,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 123,
+      "kind": 8,
+      "step": 8
+    },
+    {
+      "seq": 124,
+      "kind": 10
+    },
+    {
+      "seq": 125,
+      "kind": 10
+    },
+    {
+      "seq": 126,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 127,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 128,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 129,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 130,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 131,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 132,
+      "kind": 8,
+      "step": 9
+    },
+    {
+      "seq": 133,
+      "kind": 28
+    },
+    {
+      "seq": 134,
+      "kind": 10
+    },
+    {
+      "seq": 135,
+      "kind": 10
+    },
+    {
+      "seq": 136,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 137,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 138,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 139,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 140,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 141,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 142,
+      "kind": 8,
+      "step": 10
+    },
+    {
+      "seq": 143,
+      "kind": 10
+    },
+    {
+      "seq": 144,
+      "kind": 10
+    },
+    {
+      "seq": 145,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 146,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 147,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 148,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 149,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 150,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 151,
+      "kind": 8,
+      "step": 11
+    },
+    {
+      "seq": 152,
+      "kind": 10
+    },
+    {
+      "seq": 153,
+      "kind": 9,
+      "player": 1,
+      "amount": 2
+    },
+    {
+      "seq": 154,
+      "kind": 8
+    },
+    {
+      "seq": 155,
+      "kind": 8,
+      "step": 1
+    },
+    {
+      "seq": 156,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 157,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 158,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 159,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 160,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 161,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 162,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 163,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 164,
+      "kind": 8,
+      "step": 2
+    },
+    {
+      "seq": 165,
+      "kind": 3,
+      "player": 1,
+      "obj": 191,
+      "to": 1,
+      "secret": true
+    },
+    {
+      "seq": 166,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 167,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 168,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 169,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 170,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 171,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 172,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 173,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 174,
+      "kind": 8,
+      "step": 3
+    },
+    {
+      "seq": 175,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 176,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 177,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 178,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 179,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 180,
+      "kind": 2,
+      "obj": 176,
+      "from": 1,
+      "to": 2
+    },
+    {
+      "seq": 181,
+      "kind": 23,
+      "player": 1
+    },
+    {
+      "seq": 182,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 183,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 184,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[1]"
+    },
+    {
+      "seq": 185,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 186,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 187,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 188,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 189,
+      "kind": 8,
+      "step": 4
+    },
+    {
+      "seq": 190,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 191,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 192,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 193,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[1]"
+    },
+    {
+      "seq": 194,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 195,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 196,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 197,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 198,
+      "kind": 8,
+      "step": 5
+    },
+    {
+      "seq": 199,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 200,
+      "kind": 16
+    },
+    {
+      "seq": 201,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 202,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 203,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[1]"
+    },
+    {
+      "seq": 204,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 205,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 206,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 207,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 208,
+      "kind": 8,
+      "step": 8
+    },
+    {
+      "seq": 209,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 210,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 211,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 212,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[1]"
+    },
+    {
+      "seq": 213,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 214,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 215,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 216,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 217,
+      "kind": 8,
+      "step": 9
+    },
+    {
+      "seq": 218,
+      "kind": 28
+    },
+    {
+      "seq": 219,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 220,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 221,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 222,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[1]"
+    },
+    {
+      "seq": 223,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 224,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 225,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 226,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 227,
+      "kind": 8,
+      "step": 10
+    },
+    {
+      "seq": 228,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 229,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 230,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 231,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[1]"
+    },
+    {
+      "seq": 232,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 233,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 234,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 235,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 236,
+      "kind": 8,
+      "step": 11
+    },
+    {
+      "seq": 237,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 238,
+      "kind": 9,
+      "amount": 3
+    },
+    {
+      "seq": 239,
+      "kind": 8
+    },
+    {
+      "seq": 240,
+      "kind": 7,
+      "obj": 54
+    },
+    {
+      "seq": 241,
+      "kind": 8,
+      "step": 1
+    },
+    {
+      "seq": 242,
+      "kind": 10
+    },
+    {
+      "seq": 243,
+      "kind": 10
+    },
+    {
+      "seq": 244,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 245,
+      "kind": 21,
+      "text": "priority:[1]"
+    },
+    {
+      "seq": 246,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 247,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 248,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 249,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[1]"
+    },
+    {
+      "seq": 250,
+      "kind": 8,
+      "step": 2
+    },
+    {
+      "seq": 251,
+      "kind": 3,
+      "obj": 37,
+      "to": 1,
+      "secret": true
+    },
+    {
+      "seq": 252,
+      "kind": 10
+    },
+    {
+      "seq": 253,
+      "kind": 10
+    },
+    {
+      "seq": 254,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 255,
+      "kind": 21,
+      "text": "priority:[1]"
+    },
+    {
+      "seq": 256,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 257,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 258,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 259,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[1]"
+    },
+    {
+      "seq": 260,
+      "kind": 8,
+      "step": 3
+    },
+    {
+      "seq": 261,
+      "kind": 10
+    },
+    {
+      "seq": 262,
+      "kind": 10
+    },
+    {
+      "seq": 263,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 264,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 265,
+      "kind": 10
+    },
+    {
+      "seq": 266,
+      "kind": 2,
+      "obj": 24,
+      "from": 1,
+      "to": 2
+    },
+    {
+      "seq": 267,
+      "kind": 23
+    },
+    {
+      "seq": 268,
+      "kind": 10
+    },
+    {
+      "seq": 269,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 270,
+      "kind": 21,
+      "text": "priority:[];announce:0bc9a9e620920a9c3a7405c053e973a88b4fd09632f79a99ba25fbf2904461bd"
+    },
+    {
+      "seq": 271,
+      "kind": 10
+    },
+    {
+      "seq": 272,
+      "kind": 11,
+      "obj": 31,
+      "from": 1,
+      "to": 5,
+      "text": "Jet Medallion"
+    },
+    {
+      "seq": 273,
+      "kind": 20,
+      "text": "choose"
+    },
+    {
+      "seq": 274,
+      "kind": 21,
+      "text": "choose:[4]"
+    },
+    {
+      "seq": 275,
+      "kind": 6,
+      "obj": 54
+    },
+    {
+      "seq": 276,
+      "kind": 13,
+      "amount": 1,
+      "counter": "R"
+    },
+    {
+      "seq": 277,
+      "kind": 6,
+      "obj": 24
+    },
+    {
+      "seq": 278,
+      "kind": 13,
+      "amount": 1,
+      "counter": "R"
+    },
+    {
+      "seq": 279,
+      "kind": 13,
+      "amount": -2,
+      "counter": "R"
+    },
+    {
+      "seq": 280,
+      "kind": 10
+    },
+    {
+      "seq": 281,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 282,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 283,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 284,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 285,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 286,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[1]"
+    },
+    {
+      "seq": 287,
+      "kind": 12,
+      "obj": 31,
+      "text": "Jet Medallion"
+    },
+    {
+      "seq": 288,
+      "kind": 2,
+      "obj": 31,
+      "from": 5,
+      "to": 2
+    },
+    {
+      "seq": 289,
+      "kind": 10
+    },
+    {
+      "seq": 290,
+      "kind": 10
+    },
+    {
+      "seq": 291,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 292,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 293,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 294,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 295,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 296,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[1]"
+    },
+    {
+      "seq": 297,
+      "kind": 8,
+      "step": 4
+    },
+    {
+      "seq": 298,
+      "kind": 10
+    },
+    {
+      "seq": 299,
+      "kind": 10
+    },
+    {
+      "seq": 300,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 301,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 302,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 303,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 304,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 305,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[1]"
+    },
+    {
+      "seq": 306,
+      "kind": 8,
+      "step": 5
+    },
+    {
+      "seq": 307,
+      "kind": 10
+    },
+    {
+      "seq": 308,
+      "kind": 16,
+      "player": 1
+    },
+    {
+      "seq": 309,
+      "kind": 10
+    },
+    {
+      "seq": 310,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 311,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 312,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 313,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 314,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 315,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[1]"
+    },
+    {
+      "seq": 316,
+      "kind": 8,
+      "step": 8
+    },
+    {
+      "seq": 317,
+      "kind": 10
+    },
+    {
+      "seq": 318,
+      "kind": 10
+    },
+    {
+      "seq": 319,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 320,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 321,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 322,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 323,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 324,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[1]"
+    },
+    {
+      "seq": 325,
+      "kind": 8,
+      "step": 9
+    },
+    {
+      "seq": 326,
+      "kind": 28
+    },
+    {
+      "seq": 327,
+      "kind": 10
+    },
+    {
+      "seq": 328,
+      "kind": 10
+    },
+    {
+      "seq": 329,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 330,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 331,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 332,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 333,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 334,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[1]"
+    },
+    {
+      "seq": 335,
+      "kind": 8,
+      "step": 10
+    },
+    {
+      "seq": 336,
+      "kind": 10
+    },
+    {
+      "seq": 337,
+      "kind": 10
+    },
+    {
+      "seq": 338,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 339,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 340,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 341,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 342,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 343,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[1]"
+    },
+    {
+      "seq": 344,
+      "kind": 8,
+      "step": 11
+    },
+    {
+      "seq": 345,
+      "kind": 10
+    },
+    {
+      "seq": 346,
+      "kind": 9,
+      "player": 1,
+      "amount": 4
+    },
+    {
+      "seq": 347,
+      "kind": 8
+    },
+    {
+      "seq": 348,
+      "kind": 8,
+      "step": 1
+    },
+    {
+      "seq": 349,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 350,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 351,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 352,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[1]"
+    },
+    {
+      "seq": 353,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 354,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 355,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 356,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 357,
+      "kind": 8,
+      "step": 2
+    },
+    {
+      "seq": 358,
+      "kind": 3,
+      "player": 1,
+      "obj": 132,
+      "to": 1,
+      "secret": true
+    },
+    {
+      "seq": 359,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 360,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 361,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 362,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[1]"
+    },
+    {
+      "seq": 363,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 364,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 365,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 366,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 367,
+      "kind": 8,
+      "step": 3
+    },
+    {
+      "seq": 368,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 369,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 370,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 371,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 372,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 373,
+      "kind": 2,
+      "obj": 179,
+      "from": 1,
+      "to": 2
+    },
+    {
+      "seq": 374,
+      "kind": 23,
+      "player": 1
+    },
+    {
+      "seq": 375,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 376,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 377,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[];payment:05f3130029c3d4c646b7897c76d61a3dc435ef893f3a851f8f976c448e6b6d03:658b86f1f16c66a93fe5181ed52cda082d956dccf9c60658dd15bfb1694aad96"
+    },
+    {
+      "seq": 378,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 379,
+      "kind": 11,
+      "player": 1,
+      "obj": 140,
+      "from": 1,
+      "to": 5,
+      "text": "Winged Boots"
+    },
+    {
+      "seq": 380,
+      "kind": 6,
+      "obj": 176
+    },
+    {
+      "seq": 381,
+      "kind": 13,
+      "player": 1,
+      "amount": 1,
+      "counter": "U"
+    },
+    {
+      "seq": 382,
+      "kind": 6,
+      "obj": 179
+    },
+    {
+      "seq": 383,
+      "kind": 13,
+      "player": 1,
+      "amount": 1,
+      "counter": "U"
+    },
+    {
+      "seq": 384,
+      "kind": 13,
+      "player": 1,
+      "amount": -2,
+      "counter": "U"
+    },
+    {
+      "seq": 385,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 386,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 387,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 388,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 389,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 390,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 391,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 392,
+      "kind": 12,
+      "obj": 140,
+      "text": "Winged Boots"
+    },
+    {
+      "seq": 393,
+      "kind": 2,
+      "obj": 140,
+      "from": 5,
+      "to": 2
+    },
+    {
+      "seq": 394,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 395,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 396,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 397,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 398,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 399,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 400,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 401,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 402,
+      "kind": 8,
+      "step": 4
+    },
+    {
+      "seq": 403,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 404,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 405,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 406,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 407,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 408,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 409,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 410,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 411,
+      "kind": 8,
+      "step": 5
+    },
+    {
+      "seq": 412,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 413,
+      "kind": 16
+    },
+    {
+      "seq": 414,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 415,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 416,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 417,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 418,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 419,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 420,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 421,
+      "kind": 8,
+      "step": 8
+    },
+    {
+      "seq": 422,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 423,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 424,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 425,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 426,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 427,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 428,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 429,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 430,
+      "kind": 8,
+      "step": 9
+    },
+    {
+      "seq": 431,
+      "kind": 28
+    },
+    {
+      "seq": 432,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 433,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 434,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 435,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 436,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 437,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 438,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 439,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 440,
+      "kind": 8,
+      "step": 10
+    },
+    {
+      "seq": 441,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 442,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 443,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 444,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 445,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 446,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 447,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 448,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 449,
+      "kind": 8,
+      "step": 11
+    },
+    {
+      "seq": 450,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 451,
+      "kind": 9,
+      "amount": 5
+    },
+    {
+      "seq": 452,
+      "kind": 8
+    },
+    {
+      "seq": 453,
+      "kind": 7,
+      "obj": 54
+    },
+    {
+      "seq": 454,
+      "kind": 7,
+      "obj": 24
+    },
+    {
+      "seq": 455,
+      "kind": 8,
+      "step": 1
+    },
+    {
+      "seq": 456,
+      "kind": 10
+    },
+    {
+      "seq": 457,
+      "kind": 10
+    },
+    {
+      "seq": 458,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 459,
+      "kind": 21,
+      "text": "priority:[2]"
+    },
+    {
+      "seq": 460,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 461,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 462,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 463,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 464,
+      "kind": 8,
+      "step": 2
+    },
+    {
+      "seq": 465,
+      "kind": 3,
+      "obj": 59,
+      "to": 1,
+      "secret": true
+    },
+    {
+      "seq": 466,
+      "kind": 10
+    },
+    {
+      "seq": 467,
+      "kind": 10
+    },
+    {
+      "seq": 468,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 469,
+      "kind": 21,
+      "text": "priority:[2]"
+    },
+    {
+      "seq": 470,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 471,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 472,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 473,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 474,
+      "kind": 8,
+      "step": 3
+    },
+    {
+      "seq": 475,
+      "kind": 10
+    },
+    {
+      "seq": 476,
+      "kind": 10
+    },
+    {
+      "seq": 477,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 478,
+      "kind": 21,
+      "text": "priority:[];announce:2eeebb1e10d7213d569fe8f18bb7a659284fe8dd1f03793e28d51cdacbd74f90"
+    },
+    {
+      "seq": 479,
+      "kind": 10
+    },
+    {
+      "seq": 480,
+      "kind": 11,
+      "obj": 37,
+      "from": 1,
+      "to": 5,
+      "text": "Party Thrasher"
+    },
+    {
+      "seq": 481,
+      "kind": 20,
+      "text": "choose"
+    },
+    {
+      "seq": 482,
+      "kind": 21,
+      "text": "choose:[4]"
+    },
+    {
+      "seq": 483,
+      "kind": 6,
+      "obj": 54
+    },
+    {
+      "seq": 484,
+      "kind": 13,
+      "amount": 1,
+      "counter": "R"
+    },
+    {
+      "seq": 485,
+      "kind": 6,
+      "obj": 24
+    },
+    {
+      "seq": 486,
+      "kind": 13,
+      "amount": 1,
+      "counter": "R"
+    },
+    {
+      "seq": 487,
+      "kind": 13,
+      "amount": -2,
+      "counter": "R"
+    },
+    {
+      "seq": 488,
+      "kind": 10
+    },
+    {
+      "seq": 489,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 490,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 491,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 492,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 493,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 494,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 495,
+      "kind": 12,
+      "obj": 37,
+      "text": "Party Thrasher"
+    },
+    {
+      "seq": 496,
+      "kind": 2,
+      "obj": 37,
+      "from": 5,
+      "to": 2
+    },
+    {
+      "seq": 497,
+      "kind": 10
+    },
+    {
+      "seq": 498,
+      "kind": 10
+    },
+    {
+      "seq": 499,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 500,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 501,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 502,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 503,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 504,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 505,
+      "kind": 8,
+      "step": 4
+    },
+    {
+      "seq": 506,
+      "kind": 10
+    },
+    {
+      "seq": 507,
+      "kind": 10
+    },
+    {
+      "seq": 508,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 509,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 510,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 511,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 512,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 513,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 514,
+      "kind": 8,
+      "step": 5
+    },
+    {
+      "seq": 515,
+      "kind": 10
+    },
+    {
+      "seq": 516,
+      "kind": 16,
+      "player": 1
+    },
+    {
+      "seq": 517,
+      "kind": 10
+    },
+    {
+      "seq": 518,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 519,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 520,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 521,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 522,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 523,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 524,
+      "kind": 8,
+      "step": 8
+    },
+    {
+      "seq": 525,
+      "kind": 10
+    },
+    {
+      "seq": 526,
+      "kind": 10
+    },
+    {
+      "seq": 527,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 528,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 529,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 530,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 531,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 532,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 533,
+      "kind": 8,
+      "step": 9
+    },
+    {
+      "seq": 534,
+      "kind": 28
+    },
+    {
+      "seq": 535,
+      "kind": 10
+    },
+    {
+      "seq": 536,
+      "kind": 10
+    },
+    {
+      "seq": 537,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 538,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 539,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 540,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 541,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 542,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 543,
+      "kind": 8,
+      "step": 10
+    },
+    {
+      "seq": 544,
+      "kind": 10
+    },
+    {
+      "seq": 545,
+      "kind": 10
+    },
+    {
+      "seq": 546,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 547,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 548,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 549,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 550,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 551,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 552,
+      "kind": 8,
+      "step": 11
+    },
+    {
+      "seq": 553,
+      "kind": 10
+    },
+    {
+      "seq": 554,
+      "kind": 9,
+      "player": 1,
+      "amount": 6
+    },
+    {
+      "seq": 555,
+      "kind": 8
+    },
+    {
+      "seq": 556,
+      "kind": 7,
+      "obj": 176
+    },
+    {
+      "seq": 557,
+      "kind": 7,
+      "obj": 179
+    },
+    {
+      "seq": 558,
+      "kind": 8,
+      "step": 1
+    },
+    {
+      "seq": 559,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 560,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 561,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 562,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[2]"
+    },
+    {
+      "seq": 563,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 564,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 565,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 566,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 567,
+      "kind": 8,
+      "step": 2
+    },
+    {
+      "seq": 568,
+      "kind": 3,
+      "player": 1,
+      "obj": 159,
+      "to": 1,
+      "secret": true
+    },
+    {
+      "seq": 569,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 570,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 571,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 572,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[2]"
+    },
+    {
+      "seq": 573,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 574,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 575,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 576,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 577,
+      "kind": 8,
+      "step": 3
+    },
+    {
+      "seq": 578,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 579,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 580,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 581,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 582,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 583,
+      "kind": 2,
+      "obj": 167,
+      "from": 1,
+      "to": 2
+    },
+    {
+      "seq": 584,
+      "kind": 23,
+      "player": 1
+    },
+    {
+      "seq": 585,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 586,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 587,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[];payment:f02e335b6dd6b599c19f84b128909213d7bf06a9518d08c22c4912875fce01da:65d6c47ceb8bb37946097d92f0c616e6cc21f389c6a0f2297d2dd77508ebbf20"
+    },
+    {
+      "seq": 588,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 589,
+      "kind": 11,
+      "player": 1,
+      "obj": 109,
+      "from": 1,
+      "to": 5,
+      "text": "Trinket Mage"
+    },
+    {
+      "seq": 590,
+      "kind": 6,
+      "obj": 176
+    },
+    {
+      "seq": 591,
+      "kind": 13,
+      "player": 1,
+      "amount": 1,
+      "counter": "U"
+    },
+    {
+      "seq": 592,
+      "kind": 6,
+      "obj": 179
+    },
+    {
+      "seq": 593,
+      "kind": 13,
+      "player": 1,
+      "amount": 1,
+      "counter": "U"
+    },
+    {
+      "seq": 594,
+      "kind": 6,
+      "obj": 167
+    },
+    {
+      "seq": 595,
+      "kind": 13,
+      "player": 1,
+      "amount": 1,
+      "counter": "U"
+    },
+    {
+      "seq": 596,
+      "kind": 13,
+      "player": 1,
+      "amount": -3,
+      "counter": "U"
+    },
+    {
+      "seq": 597,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 598,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 599,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 600,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 601,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 602,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 603,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 604,
+      "kind": 12,
+      "obj": 109,
+      "text": "Trinket Mage"
+    },
+    {
+      "seq": 605,
+      "kind": 2,
+      "obj": 109,
+      "from": 5,
+      "to": 2
+    },
+    {
+      "seq": 606,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 607,
+      "kind": 27,
+      "player": 1,
+      "obj": 109,
+      "text": "triggered ability",
+      "ids": [
+        109
+      ]
+    },
+    {
+      "seq": 608,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 609,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 610,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 611,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 612,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 613,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 614,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 615,
+      "kind": 12,
+      "obj": 202
+    },
+    {
+      "seq": 616,
+      "kind": 20,
+      "player": 1,
+      "text": "trigger_optional"
+    },
+    {
+      "seq": 617,
+      "kind": 21,
+      "player": 1,
+      "text": "trigger_optional:[0]"
+    },
+    {
+      "seq": 618,
+      "kind": 20,
+      "player": 1,
+      "text": "choose"
+    },
+    {
+      "seq": 619,
+      "kind": 21,
+      "player": 1,
+      "text": "choose:[0]"
+    },
+    {
+      "seq": 620,
+      "kind": 2,
+      "player": 1,
+      "obj": 108,
+      "to": 1
+    },
+    {
+      "seq": 621,
+      "kind": 87,
+      "player": 1,
+      "obj": 109
+    },
+    {
+      "seq": 622,
+      "kind": 22,
+      "player": 1,
+      "ids": [
+        108
+      ]
+    },
+    {
+      "seq": 623,
+      "kind": 1,
+      "player": 1,
+      "ids": [
+        194,
+        193,
+        141,
+        118,
+        186,
+        144,
+        169,
+        124,
+        160,
+        146,
+        189,
+        197,
+        142,
+        119,
+        130,
+        116,
+        106,
+        155,
+        152,
+        170,
+        136,
+        131,
+        192,
+        111,
+        122,
+        115,
+        112,
+        110,
+        135,
+        195,
+        196,
+        133,
+        143,
+        154,
+        123,
+        125,
+        182,
+        129,
+        128,
+        127,
+        120,
+        121,
+        177,
+        187,
+        147,
+        188,
+        117,
+        107,
+        157,
+        164,
+        138,
+        166,
+        148,
+        165,
+        150,
+        139,
+        173,
+        168,
+        149,
+        105,
+        162,
+        200,
+        145,
+        151,
+        113,
+        103,
+        172,
+        199,
+        134,
+        183,
+        163,
+        180,
+        184,
+        158,
+        126,
+        102,
+        156,
+        174,
+        114,
+        178,
+        137,
+        198,
+        153,
+        175,
+        104,
+        171,
+        185,
+        161
+      ],
+      "secret": true
+    },
+    {
+      "seq": 624,
+      "kind": 2,
+      "obj": 202,
+      "from": 5,
+      "to": 4
+    },
+    {
+      "seq": 625,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 626,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 627,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 628,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 629,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 630,
+      "kind": 11,
+      "player": 1,
+      "obj": 108,
+      "from": 1,
+      "to": 5,
+      "text": "Hangarback Walker"
+    },
+    {
+      "seq": 631,
+      "kind": 20,
+      "player": 1,
+      "text": "choose"
+    },
+    {
+      "seq": 632,
+      "kind": 21,
+      "player": 1,
+      "text": "choose:[0]"
+    },
+    {
+      "seq": 633,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 634,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 635,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 636,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 637,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 638,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 639,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 640,
+      "kind": 12,
+      "obj": 108,
+      "text": "Hangarback Walker"
+    },
+    {
+      "seq": 641,
+      "kind": 2,
+      "obj": 108,
+      "from": 5,
+      "to": 2
+    },
+    {
+      "seq": 642,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 643,
+      "kind": 2,
+      "obj": 108,
+      "from": 2,
+      "to": 3,
+      "text": "toughness \u003c= 0"
+    },
+    {
+      "seq": 644,
+      "kind": 27,
+      "player": 1,
+      "obj": 108,
+      "text": "triggered ability",
+      "ids": [
+        108
+      ]
+    },
+    {
+      "seq": 645,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 646,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 647,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 648,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 649,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 650,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 651,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 652,
+      "kind": 12,
+      "obj": 203
+    },
+    {
+      "seq": 653,
+      "kind": 2,
+      "obj": 203,
+      "from": 5,
+      "to": 4
+    },
+    {
+      "seq": 654,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 655,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 656,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 657,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 658,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 659,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 660,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 661,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 662,
+      "kind": 8,
+      "step": 4
+    },
+    {
+      "seq": 663,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 664,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 665,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 666,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 667,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 668,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 669,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 670,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 671,
+      "kind": 8,
+      "step": 5
+    },
+    {
+      "seq": 672,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 673,
+      "kind": 16
+    },
+    {
+      "seq": 674,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 675,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 676,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 677,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 678,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 679,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 680,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 681,
+      "kind": 8,
+      "step": 8
+    },
+    {
+      "seq": 682,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 683,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 684,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 685,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 686,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 687,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 688,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 689,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 690,
+      "kind": 8,
+      "step": 9
+    },
+    {
+      "seq": 691,
+      "kind": 28
+    },
+    {
+      "seq": 692,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 693,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 694,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 695,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 696,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 697,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 698,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 699,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 700,
+      "kind": 8,
+      "step": 10
+    },
+    {
+      "seq": 701,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 702,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 703,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 704,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 705,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 706,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 707,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 708,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 709,
+      "kind": 8,
+      "step": 11
+    },
+    {
+      "seq": 710,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 711,
+      "kind": 9,
+      "amount": 7
+    },
+    {
+      "seq": 712,
+      "kind": 8
+    },
+    {
+      "seq": 713,
+      "kind": 7,
+      "obj": 54
+    },
+    {
+      "seq": 714,
+      "kind": 7,
+      "obj": 24
+    },
+    {
+      "seq": 715,
+      "kind": 8,
+      "step": 1
+    },
+    {
+      "seq": 716,
+      "kind": 10
+    },
+    {
+      "seq": 717,
+      "kind": 10
+    },
+    {
+      "seq": 718,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 719,
+      "kind": 21,
+      "text": "priority:[2]"
+    },
+    {
+      "seq": 720,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 721,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 722,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 723,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 724,
+      "kind": 8,
+      "step": 2
+    },
+    {
+      "seq": 725,
+      "kind": 3,
+      "obj": 41,
+      "to": 1,
+      "secret": true
+    },
+    {
+      "seq": 726,
+      "kind": 10
+    },
+    {
+      "seq": 727,
+      "kind": 10
+    },
+    {
+      "seq": 728,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 729,
+      "kind": 21,
+      "text": "priority:[2]"
+    },
+    {
+      "seq": 730,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 731,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 732,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 733,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 734,
+      "kind": 8,
+      "step": 3
+    },
+    {
+      "seq": 735,
+      "kind": 10
+    },
+    {
+      "seq": 736,
+      "kind": 27,
+      "obj": 37,
+      "text": "triggered ability",
+      "ids": [
+        37
+      ]
+    },
+    {
+      "seq": 737,
+      "kind": 10
+    },
+    {
+      "seq": 738,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 739,
+      "kind": 21,
+      "text": "priority:[2]"
+    },
+    {
+      "seq": 740,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 741,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 742,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 743,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 744,
+      "kind": 12,
+      "obj": 204
+    },
+    {
+      "seq": 745,
+      "kind": 20,
+      "text": "choose"
+    },
+    {
+      "seq": 746,
+      "kind": 21,
+      "text": "choose:[0]"
+    },
+    {
+      "seq": 747,
+      "kind": 20,
+      "text": "choose"
+    },
+    {
+      "seq": 748,
+      "kind": 21,
+      "text": "choose:[1]"
+    },
+    {
+      "seq": 749,
+      "kind": 2,
+      "obj": 4,
+      "from": 1,
+      "to": 3,
+      "text": "discarded as a cost"
+    },
+    {
+      "seq": 750,
+      "kind": 2,
+      "obj": 98,
+      "to": 4,
+      "counter": "exiled_by",
+      "secret": true
+    },
+    {
+      "seq": 751,
+      "kind": 30,
+      "obj": 37,
+      "counter": "remembered",
+      "ids": [
+        98
+      ]
+    },
+    {
+      "seq": 752,
+      "kind": 2,
+      "obj": 73,
+      "to": 4,
+      "counter": "exiled_by",
+      "secret": true
+    },
+    {
+      "seq": 753,
+      "kind": 30,
+      "obj": 37,
+      "counter": "remembered",
+      "ids": [
+        73
+      ]
+    },
+    {
+      "seq": 754,
+      "kind": 20,
+      "text": "choose"
+    },
+    {
+      "seq": 755,
+      "kind": 21,
+      "text": "choose:[1]"
+    },
+    {
+      "seq": 756,
+      "kind": 30,
+      "obj": 37,
+      "counter": "chosen",
+      "ids": [
+        98
+      ]
+    },
+    {
+      "seq": 757,
+      "kind": 26
+    },
+    {
+      "seq": 758,
+      "kind": 30,
+      "obj": 37,
+      "counter": "clear-remembered"
+    },
+    {
+      "seq": 759,
+      "kind": 30,
+      "obj": 37,
+      "counter": "clear-chosen-card"
+    },
+    {
+      "seq": 760,
+      "kind": 2,
+      "obj": 204,
+      "from": 5,
+      "to": 4
+    },
+    {
+      "seq": 761,
+      "kind": 10
+    },
+    {
+      "seq": 762,
+      "kind": 10
+    },
+    {
+      "seq": 763,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 764,
+      "kind": 21,
+      "text": "priority:[];announce:a409be96dacb4d070f1c92827adde4a74d75940d94126d125c3fcb5dc0475213"
+    },
+    {
+      "seq": 765,
+      "kind": 10
+    },
+    {
+      "seq": 766,
+      "kind": 11,
+      "obj": 41,
+      "from": 1,
+      "to": 5,
+      "text": "Goblin Recruiter"
+    },
+    {
+      "seq": 767,
+      "kind": 20,
+      "text": "choose"
+    },
+    {
+      "seq": 768,
+      "kind": 21,
+      "text": "choose:[4]"
+    },
+    {
+      "seq": 769,
+      "kind": 6,
+      "obj": 54
+    },
+    {
+      "seq": 770,
+      "kind": 13,
+      "amount": 1,
+      "counter": "R"
+    },
+    {
+      "seq": 771,
+      "kind": 6,
+      "obj": 24
+    },
+    {
+      "seq": 772,
+      "kind": 13,
+      "amount": 1,
+      "counter": "R"
+    },
+    {
+      "seq": 773,
+      "kind": 13,
+      "amount": -2,
+      "counter": "R"
+    },
+    {
+      "seq": 774,
+      "kind": 10
+    },
+    {
+      "seq": 775,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 776,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 777,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 778,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 779,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 780,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 781,
+      "kind": 12,
+      "obj": 41,
+      "text": "Goblin Recruiter"
+    },
+    {
+      "seq": 782,
+      "kind": 2,
+      "obj": 41,
+      "from": 5,
+      "to": 2
+    },
+    {
+      "seq": 783,
+      "kind": 10
+    },
+    {
+      "seq": 784,
+      "kind": 27,
+      "obj": 41,
+      "text": "triggered ability",
+      "ids": [
+        41
+      ]
+    },
+    {
+      "seq": 785,
+      "kind": 10
+    },
+    {
+      "seq": 786,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 787,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 788,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 789,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 790,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 791,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 792,
+      "kind": 12,
+      "obj": 205
+    },
+    {
+      "seq": 793,
+      "kind": 20,
+      "text": "choose"
+    },
+    {
+      "seq": 794,
+      "kind": 21,
+      "text": "choose:[5]"
+    },
+    {
+      "seq": 795,
+      "kind": 2,
+      "obj": 76
+    },
+    {
+      "seq": 796,
+      "kind": 87,
+      "obj": 41
+    },
+    {
+      "seq": 797,
+      "kind": 22,
+      "ids": [
+        76
+      ]
+    },
+    {
+      "seq": 798,
+      "kind": 1,
+      "ids": [
+        42,
+        78,
+        57,
+        6,
+        67,
+        10,
+        87,
+        50,
+        28,
+        18,
+        58,
+        96,
+        62,
+        99,
+        94,
+        1,
+        92,
+        86,
+        14,
+        53,
+        45,
+        52,
+        90,
+        64,
+        35,
+        20,
+        81,
+        21,
+        48,
+        34,
+        11,
+        22,
+        55,
+        38,
+        69,
+        40,
+        33,
+        66,
+        70,
+        36,
+        16,
+        63,
+        26,
+        88,
+        44,
+        8,
+        51,
+        19,
+        75,
+        97,
+        74,
+        3,
+        47,
+        85,
+        23,
+        71,
+        17,
+        29,
+        30,
+        89,
+        65,
+        72,
+        32,
+        12,
+        76,
+        46,
+        79,
+        9,
+        84,
+        60,
+        95,
+        39,
+        2,
+        5,
+        27,
+        13,
+        25,
+        68,
+        83,
+        77,
+        43,
+        61,
+        93,
+        15,
+        91,
+        56,
+        49
+      ],
+      "secret": true
+    },
+    {
+      "seq": 799,
+      "kind": 39,
+      "ids": [
+        76,
+        42,
+        78,
+        57,
+        6,
+        67,
+        10,
+        87,
+        50,
+        28,
+        18,
+        58,
+        96,
+        62,
+        99,
+        94,
+        1,
+        92,
+        86,
+        14,
+        53,
+        45,
+        52,
+        90,
+        64,
+        35,
+        20,
+        81,
+        21,
+        48,
+        34,
+        11,
+        22,
+        55,
+        38,
+        69,
+        40,
+        33,
+        66,
+        70,
+        36,
+        16,
+        63,
+        26,
+        88,
+        44,
+        8,
+        51,
+        19,
+        75,
+        97,
+        74,
+        3,
+        47,
+        85,
+        23,
+        71,
+        17,
+        29,
+        30,
+        89,
+        65,
+        72,
+        32,
+        12,
+        46,
+        79,
+        9,
+        84,
+        60,
+        95,
+        39,
+        2,
+        5,
+        27,
+        13,
+        25,
+        68,
+        83,
+        77,
+        43,
+        61,
+        93,
+        15,
+        91,
+        56,
+        49
+      ],
+      "secret": true
+    },
+    {
+      "seq": 800,
+      "kind": 2,
+      "obj": 205,
+      "from": 5,
+      "to": 4
+    },
+    {
+      "seq": 801,
+      "kind": 10
+    },
+    {
+      "seq": 802,
+      "kind": 10
+    },
+    {
+      "seq": 803,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 804,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 805,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 806,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 807,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 808,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 809,
+      "kind": 8,
+      "step": 4
+    },
+    {
+      "seq": 810,
+      "kind": 10
+    },
+    {
+      "seq": 811,
+      "kind": 10
+    },
+    {
+      "seq": 812,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 813,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 814,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 815,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 816,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 817,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 818,
+      "kind": 8,
+      "step": 5
+    },
+    {
+      "seq": 819,
+      "kind": 10
+    },
+    {
+      "seq": 820,
+      "kind": 20,
+      "text": "attackers"
+    },
+    {
+      "seq": 821,
+      "kind": 21,
+      "text": "attackers:[]"
+    },
+    {
+      "seq": 822,
+      "kind": 16,
+      "player": 1
+    },
+    {
+      "seq": 823,
+      "kind": 10
+    },
+    {
+      "seq": 824,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 825,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 826,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 827,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 828,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 829,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 830,
+      "kind": 8,
+      "step": 8
+    },
+    {
+      "seq": 831,
+      "kind": 10
+    },
+    {
+      "seq": 832,
+      "kind": 10
+    },
+    {
+      "seq": 833,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 834,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 835,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 836,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 837,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 838,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 839,
+      "kind": 8,
+      "step": 9
+    },
+    {
+      "seq": 840,
+      "kind": 28
+    },
+    {
+      "seq": 841,
+      "kind": 10
+    },
+    {
+      "seq": 842,
+      "kind": 10
+    },
+    {
+      "seq": 843,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 844,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 845,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 846,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 847,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 848,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 849,
+      "kind": 8,
+      "step": 10
+    },
+    {
+      "seq": 850,
+      "kind": 10
+    },
+    {
+      "seq": 851,
+      "kind": 10
+    },
+    {
+      "seq": 852,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 853,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 854,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 855,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 856,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 857,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 858,
+      "kind": 8,
+      "step": 11
+    },
+    {
+      "seq": 859,
+      "kind": 10
+    },
+    {
+      "seq": 860,
+      "kind": 9,
+      "player": 1,
+      "amount": 8
+    },
+    {
+      "seq": 861,
+      "kind": 8
+    },
+    {
+      "seq": 862,
+      "kind": 7,
+      "obj": 176
+    },
+    {
+      "seq": 863,
+      "kind": 7,
+      "obj": 179
+    },
+    {
+      "seq": 864,
+      "kind": 7,
+      "obj": 167
+    },
+    {
+      "seq": 865,
+      "kind": 8,
+      "step": 1
+    },
+    {
+      "seq": 866,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 867,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 868,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 869,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[3]"
+    },
+    {
+      "seq": 870,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 871,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 872,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 873,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 874,
+      "kind": 8,
+      "step": 2
+    },
+    {
+      "seq": 875,
+      "kind": 3,
+      "player": 1,
+      "obj": 194,
+      "to": 1,
+      "secret": true
+    },
+    {
+      "seq": 876,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 877,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 878,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 879,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[3]"
+    },
+    {
+      "seq": 880,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 881,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 882,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 883,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 884,
+      "kind": 8,
+      "step": 3
+    },
+    {
+      "seq": 885,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 886,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 887,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 888,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 889,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 890,
+      "kind": 2,
+      "obj": 181,
+      "from": 1,
+      "to": 2
+    },
+    {
+      "seq": 891,
+      "kind": 23,
+      "player": 1
+    },
+    {
+      "seq": 892,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 893,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 894,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[];payment:fd279db4e98eac22997f493c5396efc569ddc92eac799e5e7eeabc5a3b7cd5b6:a168103c1a91e94d2259fcd729b9d690704d28077bf8fb81870344b52bf356a7"
+    },
+    {
+      "seq": 895,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 896,
+      "kind": 11,
+      "player": 1,
+      "obj": 101,
+      "from": 6,
+      "to": 5,
+      "text": "Sai, Master Thopterist"
+    },
+    {
+      "seq": 897,
+      "kind": 6,
+      "obj": 176
+    },
+    {
+      "seq": 898,
+      "kind": 13,
+      "player": 1,
+      "amount": 1,
+      "counter": "U"
+    },
+    {
+      "seq": 899,
+      "kind": 6,
+      "obj": 167
+    },
+    {
+      "seq": 900,
+      "kind": 13,
+      "player": 1,
+      "amount": 1,
+      "counter": "U"
+    },
+    {
+      "seq": 901,
+      "kind": 6,
+      "obj": 181
+    },
+    {
+      "seq": 902,
+      "kind": 13,
+      "player": 1,
+      "amount": 1,
+      "counter": "U"
+    },
+    {
+      "seq": 903,
+      "kind": 13,
+      "player": 1,
+      "amount": -3,
+      "counter": "U"
+    },
+    {
+      "seq": 904,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 905,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 906,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[1]"
+    },
+    {
+      "seq": 907,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 908,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 909,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 910,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 911,
+      "kind": 12,
+      "obj": 101,
+      "text": "Sai, Master Thopterist"
+    },
+    {
+      "seq": 912,
+      "kind": 2,
+      "obj": 101,
+      "from": 5,
+      "to": 2
+    },
+    {
+      "seq": 913,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 914,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 915,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 916,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[1]"
+    },
+    {
+      "seq": 917,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 918,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 919,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 920,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 921,
+      "kind": 8,
+      "step": 4
+    },
+    {
+      "seq": 922,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 923,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 924,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 925,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[1]"
+    },
+    {
+      "seq": 926,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 927,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 928,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 929,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 930,
+      "kind": 8,
+      "step": 5
+    },
+    {
+      "seq": 931,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 932,
+      "kind": 20,
+      "player": 1,
+      "text": "attackers"
+    },
+    {
+      "seq": 933,
+      "kind": 21,
+      "player": 1,
+      "text": "attackers:[]"
+    },
+    {
+      "seq": 934,
+      "kind": 16
+    },
+    {
+      "seq": 935,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 936,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 937,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[1]"
+    },
+    {
+      "seq": 938,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 939,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 940,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 941,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 942,
+      "kind": 8,
+      "step": 8
+    },
+    {
+      "seq": 943,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 944,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 945,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 946,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[1]"
+    },
+    {
+      "seq": 947,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 948,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 949,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 950,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 951,
+      "kind": 8,
+      "step": 9
+    },
+    {
+      "seq": 952,
+      "kind": 28
+    },
+    {
+      "seq": 953,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 954,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 955,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 956,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[1]"
+    },
+    {
+      "seq": 957,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 958,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 959,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 960,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 961,
+      "kind": 8,
+      "step": 10
+    },
+    {
+      "seq": 962,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 963,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 964,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 965,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[1]"
+    },
+    {
+      "seq": 966,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 967,
+      "kind": 10,
+      "amount": 1
+    },
+    {
+      "seq": 968,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 969,
+      "kind": 21,
+      "text": "priority:[0]"
+    },
+    {
+      "seq": 970,
+      "kind": 8,
+      "step": 11
+    },
+    {
+      "seq": 971,
+      "kind": 10,
+      "player": 1
+    },
+    {
+      "seq": 972,
+      "kind": 9,
+      "amount": 9
+    },
+    {
+      "seq": 973,
+      "kind": 8
+    },
+    {
+      "seq": 974,
+      "kind": 7,
+      "obj": 54
+    },
+    {
+      "seq": 975,
+      "kind": 7,
+      "obj": 24
+    },
+    {
+      "seq": 976,
+      "kind": 8,
+      "step": 1
+    },
+    {
+      "seq": 977,
+      "kind": 10
+    },
+    {
+      "seq": 978,
+      "kind": 10
+    },
+    {
+      "seq": 979,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 980,
+      "kind": 21,
+      "text": "priority:[2]"
+    },
+    {
+      "seq": 981,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 982,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 983,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 984,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[1]"
+    },
+    {
+      "seq": 985,
+      "kind": 8,
+      "step": 2
+    },
+    {
+      "seq": 986,
+      "kind": 3,
+      "obj": 76,
+      "to": 1,
+      "secret": true
+    },
+    {
+      "seq": 987,
+      "kind": 10
+    },
+    {
+      "seq": 988,
+      "kind": 10
+    },
+    {
+      "seq": 989,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 990,
+      "kind": 21,
+      "text": "priority:[2]"
+    },
+    {
+      "seq": 991,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 992,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 993,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 994,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[1]"
+    },
+    {
+      "seq": 995,
+      "kind": 8,
+      "step": 3
+    },
+    {
+      "seq": 996,
+      "kind": 10
+    },
+    {
+      "seq": 997,
+      "kind": 27,
+      "obj": 37,
+      "text": "triggered ability",
+      "ids": [
+        37
+      ]
+    },
+    {
+      "seq": 998,
+      "kind": 10
+    },
+    {
+      "seq": 999,
+      "kind": 20,
+      "text": "priority"
+    },
+    {
+      "seq": 1000,
+      "kind": 21,
+      "text": "priority:[2]"
+    },
+    {
+      "seq": 1001,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 1002,
+      "kind": 10,
+      "player": 1,
+      "amount": 1
+    },
+    {
+      "seq": 1003,
+      "kind": 20,
+      "player": 1,
+      "text": "priority"
+    },
+    {
+      "seq": 1004,
+      "kind": 21,
+      "player": 1,
+      "text": "priority:[1]"
+    },
+    {
+      "seq": 1005,
+      "kind": 12,
+      "obj": 206
+    },
+    {
+      "seq": 1006,
+      "kind": 20,
+      "text": "choose"
+    },
+    {
+      "seq": 1007,
+      "kind": 21,
+      "text": "choose:[1]"
+    },
+    {
+      "seq": 1008,
+      "kind": 2,
+      "obj": 206,
+      "from": 5,
+      "to": 4
+    },
+    {
+      "seq": 1009,
+      "kind": 10
+    },
+    {
+      "seq": 1010,
+      "kind": 10
+    },
+    {
+      "seq": 1011,
+      "kind": 20,
+      "text": "priority"
+    }
+  ],
+  "intents": [
+    {
+      "seq": 20,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 22,
+      "player": 0,
+      "choices": [
+        1
+      ]
+    },
+    {
+      "seq": 24,
+      "player": 1,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 41,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 43,
+      "player": 0,
+      "choices": [
+        3
+      ]
+    },
+    {
+      "seq": 51,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 55,
+      "player": 1,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 60,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 66,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 74,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 78,
+      "player": 1,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 81,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 89,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 92,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 97,
+      "player": 0,
+      "choices": [
+        1
+      ]
+    },
+    {
+      "seq": 101,
+      "player": 1,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 107,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 111,
+      "player": 1,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 117,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 121,
+      "player": 1,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 126,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 130,
+      "player": 1,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 136,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 140,
+      "player": 1,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 145,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 149,
+      "player": 1,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 158,
+      "player": 1,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 162,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 168,
+      "player": 1,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 172,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 177,
+      "player": 1,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 183,
+      "player": 1,
+      "choices": [
+        1
+      ]
+    },
+    {
+      "seq": 187,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 192,
+      "player": 1,
+      "choices": [
+        1
+      ]
+    },
+    {
+      "seq": 196,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 202,
+      "player": 1,
+      "choices": [
+        1
+      ]
+    },
+    {
+      "seq": 206,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 211,
+      "player": 1,
+      "choices": [
+        1
+      ]
+    },
+    {
+      "seq": 215,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 221,
+      "player": 1,
+      "choices": [
+        1
+      ]
+    },
+    {
+      "seq": 225,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 230,
+      "player": 1,
+      "choices": [
+        1
+      ]
+    },
+    {
+      "seq": 234,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 244,
+      "player": 0,
+      "choices": [
+        1
+      ]
+    },
+    {
+      "seq": 248,
+      "player": 1,
+      "choices": [
+        1
+      ]
+    },
+    {
+      "seq": 254,
+      "player": 0,
+      "choices": [
+        1
+      ]
+    },
+    {
+      "seq": 258,
+      "player": 1,
+      "choices": [
+        1
+      ]
+    },
+    {
+      "seq": 263,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 269,
+      "player": 0,
+      "choices": null,
+      "announce": {
+        "action_id": "0bc9a9e620920a9c3a7405c053e973a88b4fd09632f79a99ba25fbf2904461bd"
+      }
+    },
+    {
+      "seq": 273,
+      "player": 0,
+      "choices": [
+        4
+      ]
+    },
+    {
+      "seq": 281,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 285,
+      "player": 1,
+      "choices": [
+        1
+      ]
+    },
+    {
+      "seq": 291,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 295,
+      "player": 1,
+      "choices": [
+        1
+      ]
+    },
+    {
+      "seq": 300,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 304,
+      "player": 1,
+      "choices": [
+        1
+      ]
+    },
+    {
+      "seq": 310,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 314,
+      "player": 1,
+      "choices": [
+        1
+      ]
+    },
+    {
+      "seq": 319,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 323,
+      "player": 1,
+      "choices": [
+        1
+      ]
+    },
+    {
+      "seq": 329,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 333,
+      "player": 1,
+      "choices": [
+        1
+      ]
+    },
+    {
+      "seq": 338,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 342,
+      "player": 1,
+      "choices": [
+        1
+      ]
+    },
+    {
+      "seq": 351,
+      "player": 1,
+      "choices": [
+        1
+      ]
+    },
+    {
+      "seq": 355,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 361,
+      "player": 1,
+      "choices": [
+        1
+      ]
+    },
+    {
+      "seq": 365,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 370,
+      "player": 1,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 376,
+      "player": 1,
+      "choices": null,
+      "payment": {
+        "action_id": "05f3130029c3d4c646b7897c76d61a3dc435ef893f3a851f8f976c448e6b6d03",
+        "plan": {
+          "version": 1,
+          "id": "658b86f1f16c66a93fe5181ed52cda082d956dccf9c60658dd15bfb1694aad96",
+          "cost": {
+            "generic": 1,
+            "mana": [
+              0,
+              1,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "activations": [
+            {
+              "source": 176,
+              "source_zone_seq": 180,
+              "ability": {
+                "kind": "intrinsic",
+                "intrinsic": "basic_land"
+              },
+              "produces": [
+                0,
+                1,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "source": 179,
+              "source_zone_seq": 373,
+              "ability": {
+                "kind": "intrinsic",
+                "intrinsic": "basic_land"
+              },
+              "produces": [
+                0,
+                1,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          ],
+          "pool_spend": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "pool_after": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "seq": 386,
+      "player": 1,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 390,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 396,
+      "player": 1,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 400,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 405,
+      "player": 1,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 409,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 415,
+      "player": 1,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 419,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 424,
+      "player": 1,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 428,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 434,
+      "player": 1,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 438,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 443,
+      "player": 1,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 447,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 458,
+      "player": 0,
+      "choices": [
+        2
+      ]
+    },
+    {
+      "seq": 462,
+      "player": 1,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 468,
+      "player": 0,
+      "choices": [
+        2
+      ]
+    },
+    {
+      "seq": 472,
+      "player": 1,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 477,
+      "player": 0,
+      "choices": null,
+      "announce": {
+        "action_id": "2eeebb1e10d7213d569fe8f18bb7a659284fe8dd1f03793e28d51cdacbd74f90"
+      }
+    },
+    {
+      "seq": 481,
+      "player": 0,
+      "choices": [
+        4
+      ]
+    },
+    {
+      "seq": 489,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 493,
+      "player": 1,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 499,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 503,
+      "player": 1,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 508,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 512,
+      "player": 1,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 518,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 522,
+      "player": 1,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 527,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 531,
+      "player": 1,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 537,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 541,
+      "player": 1,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 546,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 550,
+      "player": 1,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 561,
+      "player": 1,
+      "choices": [
+        2
+      ]
+    },
+    {
+      "seq": 565,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 571,
+      "player": 1,
+      "choices": [
+        2
+      ]
+    },
+    {
+      "seq": 575,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 580,
+      "player": 1,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 586,
+      "player": 1,
+      "choices": null,
+      "payment": {
+        "action_id": "f02e335b6dd6b599c19f84b128909213d7bf06a9518d08c22c4912875fce01da",
+        "plan": {
+          "version": 1,
+          "id": "65d6c47ceb8bb37946097d92f0c616e6cc21f389c6a0f2297d2dd77508ebbf20",
+          "cost": {
+            "generic": 2,
+            "mana": [
+              0,
+              1,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "activations": [
+            {
+              "source": 176,
+              "source_zone_seq": 180,
+              "ability": {
+                "kind": "intrinsic",
+                "intrinsic": "basic_land"
+              },
+              "produces": [
+                0,
+                1,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "source": 179,
+              "source_zone_seq": 373,
+              "ability": {
+                "kind": "intrinsic",
+                "intrinsic": "basic_land"
+              },
+              "produces": [
+                0,
+                1,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "source": 167,
+              "source_zone_seq": 583,
+              "ability": {
+                "kind": "intrinsic",
+                "intrinsic": "basic_land"
+              },
+              "produces": [
+                0,
+                1,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          ],
+          "pool_spend": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "pool_after": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "seq": 598,
+      "player": 1,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 602,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 609,
+      "player": 1,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 613,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 616,
+      "player": 1,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 618,
+      "player": 1,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 627,
+      "player": 1,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 631,
+      "player": 1,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 634,
+      "player": 1,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 638,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 646,
+      "player": 1,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 650,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 656,
+      "player": 1,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 660,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 665,
+      "player": 1,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 669,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 675,
+      "player": 1,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 679,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 684,
+      "player": 1,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 688,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 694,
+      "player": 1,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 698,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 703,
+      "player": 1,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 707,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 718,
+      "player": 0,
+      "choices": [
+        2
+      ]
+    },
+    {
+      "seq": 722,
+      "player": 1,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 728,
+      "player": 0,
+      "choices": [
+        2
+      ]
+    },
+    {
+      "seq": 732,
+      "player": 1,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 738,
+      "player": 0,
+      "choices": [
+        2
+      ]
+    },
+    {
+      "seq": 742,
+      "player": 1,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 745,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 747,
+      "player": 0,
+      "choices": [
+        1
+      ]
+    },
+    {
+      "seq": 754,
+      "player": 0,
+      "choices": [
+        1
+      ]
+    },
+    {
+      "seq": 763,
+      "player": 0,
+      "choices": null,
+      "announce": {
+        "action_id": "a409be96dacb4d070f1c92827adde4a74d75940d94126d125c3fcb5dc0475213"
+      }
+    },
+    {
+      "seq": 767,
+      "player": 0,
+      "choices": [
+        4
+      ]
+    },
+    {
+      "seq": 775,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 779,
+      "player": 1,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 786,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 790,
+      "player": 1,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 793,
+      "player": 0,
+      "choices": [
+        5
+      ]
+    },
+    {
+      "seq": 803,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 807,
+      "player": 1,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 812,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 816,
+      "player": 1,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 820,
+      "player": 0,
+      "choices": null
+    },
+    {
+      "seq": 824,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 828,
+      "player": 1,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 833,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 837,
+      "player": 1,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 843,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 847,
+      "player": 1,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 852,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 856,
+      "player": 1,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 868,
+      "player": 1,
+      "choices": [
+        3
+      ]
+    },
+    {
+      "seq": 872,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 878,
+      "player": 1,
+      "choices": [
+        3
+      ]
+    },
+    {
+      "seq": 882,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 887,
+      "player": 1,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 893,
+      "player": 1,
+      "choices": null,
+      "payment": {
+        "action_id": "fd279db4e98eac22997f493c5396efc569ddc92eac799e5e7eeabc5a3b7cd5b6",
+        "plan": {
+          "version": 1,
+          "id": "a168103c1a91e94d2259fcd729b9d690704d28077bf8fb81870344b52bf356a7",
+          "cost": {
+            "generic": 2,
+            "mana": [
+              0,
+              1,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "activations": [
+            {
+              "source": 176,
+              "source_zone_seq": 180,
+              "ability": {
+                "kind": "intrinsic",
+                "intrinsic": "basic_land"
+              },
+              "produces": [
+                0,
+                1,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "source": 167,
+              "source_zone_seq": 583,
+              "ability": {
+                "kind": "intrinsic",
+                "intrinsic": "basic_land"
+              },
+              "produces": [
+                0,
+                1,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "source": 181,
+              "source_zone_seq": 890,
+              "ability": {
+                "kind": "intrinsic",
+                "intrinsic": "basic_land"
+              },
+              "produces": [
+                0,
+                1,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          ],
+          "pool_spend": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "pool_after": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "seq": 905,
+      "player": 1,
+      "choices": [
+        1
+      ]
+    },
+    {
+      "seq": 909,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 915,
+      "player": 1,
+      "choices": [
+        1
+      ]
+    },
+    {
+      "seq": 919,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 924,
+      "player": 1,
+      "choices": [
+        1
+      ]
+    },
+    {
+      "seq": 928,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 932,
+      "player": 1,
+      "choices": null
+    },
+    {
+      "seq": 936,
+      "player": 1,
+      "choices": [
+        1
+      ]
+    },
+    {
+      "seq": 940,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 945,
+      "player": 1,
+      "choices": [
+        1
+      ]
+    },
+    {
+      "seq": 949,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 955,
+      "player": 1,
+      "choices": [
+        1
+      ]
+    },
+    {
+      "seq": 959,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 964,
+      "player": 1,
+      "choices": [
+        1
+      ]
+    },
+    {
+      "seq": 968,
+      "player": 0,
+      "choices": [
+        0
+      ]
+    },
+    {
+      "seq": 979,
+      "player": 0,
+      "choices": [
+        2
+      ]
+    },
+    {
+      "seq": 983,
+      "player": 1,
+      "choices": [
+        1
+      ]
+    },
+    {
+      "seq": 989,
+      "player": 0,
+      "choices": [
+        2
+      ]
+    },
+    {
+      "seq": 993,
+      "player": 1,
+      "choices": [
+        1
+      ]
+    },
+    {
+      "seq": 999,
+      "player": 0,
+      "choices": [
+        2
+      ]
+    },
+    {
+      "seq": 1003,
+      "player": 1,
+      "choices": [
+        1
+      ]
+    },
+    {
+      "seq": 1006,
+      "player": 0,
+      "choices": [
+        1
+      ]
+    }
+  ],
+  "head": "028ae2d3af35af77",
+  "intent_count": 191,
+  "turn": 9,
+  "step": "main1",
+  "priority": 0,
+  "active": 0
+}

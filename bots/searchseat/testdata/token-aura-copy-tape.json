@@ -1,0 +1,3569 @@
+{
+ "seed": 5993994771396169689,
+ "names": [
+  "FDN06-RG",
+  "e203-s1"
+ ],
+ "mulligans": 2,
+ "max_objs": 2000,
+ "decks": [
+  [
+   "Abrade",
+   "Affectionate Indrik",
+   "Ashroot Animist",
+   "Battlesong Berserker",
+   "Bite Down",
+   "Bushwhack",
+   "Bushwhack",
+   "Dragon Trainer",
+   "Eager Trufflesnout",
+   "Eager Trufflesnout",
+   "Felling Blow",
+   "Forest",
+   "Forest",
+   "Forest",
+   "Forest",
+   "Forest",
+   "Forest",
+   "Forest",
+   "Forest",
+   "Gnarlid Colony",
+   "Gnarlid Colony",
+   "Gorehorn Raider",
+   "Heartfire Immolator",
+   "Llanowar Elves",
+   "Loot, Exuberant Explorer",
+   "Mountain",
+   "Mountain",
+   "Mountain",
+   "Mountain",
+   "Mountain",
+   "Mountain",
+   "Mountain",
+   "Nessian Hornbeetle",
+   "Ruby, Daring Tracker",
+   "Rugged Highlands",
+   "Shivan Dragon",
+   "Slagstorm",
+   "Slumbering Cerberus",
+   "Solemn Simulacrum",
+   "Wary Thespian"
+  ],
+  [
+   "Dazzling Angel",
+   "Dazzling Angel",
+   "Faebloom Trick",
+   "Vanguard Seraph",
+   "Inspiring Paladin",
+   "Banishing Light",
+   "Healer's Hawk",
+   "Clinquant Skymage",
+   "Essence Scatter",
+   "Giada, Font of Hope",
+   "Giada, Font of Hope",
+   "Squad Rallier",
+   "Squad Rallier",
+   "Uncharted Voyage",
+   "Imprisoned in the Moon",
+   "Imprisoned in the Moon",
+   "Dauntless Veteran",
+   "Witness Protection",
+   "Extravagant Replication",
+   "Self-Reflection",
+   "Make Your Move",
+   "Cathar Commando",
+   "Rune-Sealed Wall",
+   "Plains",
+   "Plains",
+   "Plains",
+   "Plains",
+   "Plains",
+   "Plains",
+   "Plains",
+   "Plains",
+   "Plains",
+   "Island",
+   "Island",
+   "Island",
+   "Island",
+   "Island",
+   "Island",
+   "Island",
+   "Island"
+  ]
+ ],
+ "intents": [
+  {
+   "seq": 18,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 20,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 22,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 29,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 33,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 38,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 44,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 48,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 53,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 57,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 63,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 67,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 72,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 76,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 82,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 86,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 91,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 95,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 104,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 108,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 114,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 118,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 123,
+   "player": 0,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 131,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 135,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 142,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 146,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 151,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 155,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 161,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 165,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 170,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 174,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 180,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 184,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 189,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 193,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 202,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 206,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 212,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 216,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 221,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 227,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 233,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 239,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 245,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 249,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 255,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 259,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 264,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 268,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 274,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 278,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 283,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 287,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 293,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 297,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 302,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 306,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 316,
+   "player": 0,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 320,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 326,
+   "player": 0,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 330,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 335,
+   "player": 0,
+   "choices": [
+    3
+   ]
+  },
+  {
+   "seq": 339,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 343,
+   "player": 0,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 349,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 355,
+   "player": 0,
+   "choices": null,
+   "payment": {
+    "action_id": "dde9a956ae57484cd7466bbfcf3fef7465ff2983c066f8a0bfe011b9b3530118",
+    "plan": {
+     "version": 1,
+     "id": "9ad2254ef963b24b6ece2994d63ba761470e1d6db573e4ffbb722463dddf69cc",
+     "cost": {
+      "generic": 1,
+      "mana": [
+       0,
+       0,
+       0,
+       1,
+       0,
+       0
+      ]
+     },
+     "activations": [],
+     "pool_spend": [
+      0,
+      0,
+      0,
+      1,
+      1,
+      0
+     ],
+     "pool_after": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   }
+  },
+  {
+   "seq": 362,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 366,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 372,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 376,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 381,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 385,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 391,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 395,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 400,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 404,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 410,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 414,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 419,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 423,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 434,
+   "player": 1,
+   "choices": [
+    3
+   ]
+  },
+  {
+   "seq": 438,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 444,
+   "player": 1,
+   "choices": [
+    3
+   ]
+  },
+  {
+   "seq": 448,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 453,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 459,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 465,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 471,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 478,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 482,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 489,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 493,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 498,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 502,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 508,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 512,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 517,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 521,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 527,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 531,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 536,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 540,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 551,
+   "player": 0,
+   "choices": [
+    3
+   ]
+  },
+  {
+   "seq": 555,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 561,
+   "player": 0,
+   "choices": [
+    3
+   ]
+  },
+  {
+   "seq": 565,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 570,
+   "player": 0,
+   "choices": [
+    3
+   ]
+  },
+  {
+   "seq": 574,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 578,
+   "player": 0,
+   "choices": [
+    3
+   ]
+  },
+  {
+   "seq": 584,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 590,
+   "player": 0,
+   "choices": [
+    2
+   ]
+  },
+  {
+   "seq": 596,
+   "player": 0,
+   "choices": null,
+   "payment": {
+    "action_id": "4e3d453b66ed274169596ab2c3d9928a9ab0e18273671a17e9f5e17968d65c4a",
+    "plan": {
+     "version": 1,
+     "id": "2dcfdd356778025ceca4fa9a2f00b9afb92a57f9cec330773cdba1f7d7d0d89f",
+     "cost": {
+      "generic": 2,
+      "mana": [
+       0,
+       0,
+       0,
+       0,
+       1,
+       0
+      ]
+     },
+     "activations": [],
+     "pool_spend": [
+      0,
+      0,
+      0,
+      2,
+      1,
+      0
+     ],
+     "pool_after": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   }
+  },
+  {
+   "seq": 600,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 603,
+   "player": 0,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 611,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 615,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 622,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 626,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 636,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 640,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 645,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 649,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 653,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 658,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 662,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 668,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 672,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 679,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 683,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 688,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 692,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 698,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 702,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 707,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 711,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 723,
+   "player": 1,
+   "choices": [
+    3
+   ]
+  },
+  {
+   "seq": 727,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 733,
+   "player": 1,
+   "choices": [
+    3
+   ]
+  },
+  {
+   "seq": 737,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 742,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 748,
+   "player": 1,
+   "choices": [
+    2
+   ]
+  },
+  {
+   "seq": 754,
+   "player": 1,
+   "choices": [
+    2
+   ]
+  },
+  {
+   "seq": 760,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 766,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 772,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 776,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 782,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 788,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 792,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 798,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 802,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 808,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 812,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 817,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 821,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 827,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 831,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 836,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 840,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 853,
+   "player": 0,
+   "choices": [
+    4
+   ]
+  },
+  {
+   "seq": 857,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 863,
+   "player": 0,
+   "choices": [
+    4
+   ]
+  },
+  {
+   "seq": 867,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 872,
+   "player": 0,
+   "choices": [
+    3
+   ]
+  },
+  {
+   "seq": 878,
+   "player": 0,
+   "choices": [
+    4
+   ]
+  },
+  {
+   "seq": 884,
+   "player": 0,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 890,
+   "player": 0,
+   "choices": [
+    3
+   ]
+  },
+  {
+   "seq": 896,
+   "player": 0,
+   "choices": [
+    2
+   ]
+  },
+  {
+   "seq": 900,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 904,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 911,
+   "player": 0,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 915,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 922,
+   "player": 0,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 926,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 931,
+   "player": 0,
+   "choices": null
+  },
+  {
+   "seq": 938,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 942,
+   "player": 0,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 945,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 948,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 955,
+   "player": 0,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 959,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 966,
+   "player": 0,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 970,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 982,
+   "player": 0,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 986,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 992,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 996,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1000,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1005,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1009,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1013,
+   "player": 1,
+   "choices": null
+  },
+  {
+   "seq": 1017,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1021,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1028,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1032,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1037,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1041,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1047,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1051,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1056,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1060,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1073,
+   "player": 1,
+   "choices": [
+    3
+   ]
+  },
+  {
+   "seq": 1077,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1083,
+   "player": 1,
+   "choices": [
+    3
+   ]
+  },
+  {
+   "seq": 1087,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1092,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 1098,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 1104,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 1110,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 1116,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 1122,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 1128,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1132,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1138,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1142,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1148,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1152,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1156,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1161,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1165,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1171,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1175,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1183,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1187,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1192,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1196,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1202,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1206,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1211,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1215,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1229,
+   "player": 0,
+   "choices": [
+    5
+   ]
+  },
+  {
+   "seq": 1233,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1239,
+   "player": 0,
+   "choices": [
+    5
+   ]
+  },
+  {
+   "seq": 1243,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1248,
+   "player": 0,
+   "choices": [
+    3
+   ]
+  },
+  {
+   "seq": 1254,
+   "player": 0,
+   "choices": [
+    3
+   ]
+  },
+  {
+   "seq": 1260,
+   "player": 0,
+   "choices": [
+    3
+   ]
+  },
+  {
+   "seq": 1266,
+   "player": 0,
+   "choices": [
+    2
+   ]
+  },
+  {
+   "seq": 1270,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1274,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1280,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1286,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1293,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1297,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1303,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1307,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1312,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1316,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1320,
+   "player": 0,
+   "choices": [
+    0,
+    1
+   ]
+  },
+  {
+   "seq": 1326,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1330,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1334,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 1338,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1342,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1358,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1362,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1367,
+   "player": 0,
+   "choices": null
+  },
+  {
+   "seq": 1374,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1378,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1383,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1387,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1393,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1397,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1402,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1406,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1420,
+   "player": 1,
+   "choices": [
+    4
+   ]
+  },
+  {
+   "seq": 1424,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1430,
+   "player": 1,
+   "choices": [
+    4
+   ]
+  },
+  {
+   "seq": 1434,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1439,
+   "player": 1,
+   "choices": [
+    4
+   ]
+  },
+  {
+   "seq": 1445,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 1451,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 1457,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 1463,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1467,
+   "player": 1,
+   "choices": [
+    6
+   ]
+  },
+  {
+   "seq": 1474,
+   "player": 1,
+   "choices": [
+    2
+   ]
+  },
+  {
+   "seq": 1478,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1485,
+   "player": 1,
+   "choices": [
+    2
+   ]
+  },
+  {
+   "seq": 1489,
+   "player": 0,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 1494,
+   "player": 1,
+   "choices": [
+    2
+   ]
+  },
+  {
+   "seq": 1498,
+   "player": 0,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 1502,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1507,
+   "player": 1,
+   "choices": [
+    2
+   ]
+  },
+  {
+   "seq": 1511,
+   "player": 0,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 1517,
+   "player": 1,
+   "choices": [
+    2
+   ]
+  },
+  {
+   "seq": 1521,
+   "player": 0,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 1529,
+   "player": 1,
+   "choices": [
+    2
+   ]
+  },
+  {
+   "seq": 1533,
+   "player": 0,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 1538,
+   "player": 1,
+   "choices": [
+    2
+   ]
+  },
+  {
+   "seq": 1542,
+   "player": 0,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 1548,
+   "player": 1,
+   "choices": [
+    2
+   ]
+  },
+  {
+   "seq": 1552,
+   "player": 0,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 1557,
+   "player": 1,
+   "choices": [
+    2
+   ]
+  },
+  {
+   "seq": 1561,
+   "player": 0,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 1576,
+   "player": 0,
+   "choices": [
+    7
+   ]
+  },
+  {
+   "seq": 1580,
+   "player": 1,
+   "choices": [
+    2
+   ]
+  },
+  {
+   "seq": 1586,
+   "player": 0,
+   "choices": [
+    7
+   ]
+  },
+  {
+   "seq": 1590,
+   "player": 1,
+   "choices": [
+    2
+   ]
+  },
+  {
+   "seq": 1595,
+   "player": 0,
+   "choices": [
+    3
+   ]
+  },
+  {
+   "seq": 1601,
+   "player": 0,
+   "choices": [
+    3
+   ]
+  },
+  {
+   "seq": 1607,
+   "player": 0,
+   "choices": [
+    3
+   ]
+  },
+  {
+   "seq": 1613,
+   "player": 0,
+   "choices": [
+    3
+   ]
+  },
+  {
+   "seq": 1619,
+   "player": 0,
+   "choices": [
+    2
+   ]
+  },
+  {
+   "seq": 1623,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1627,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1633,
+   "player": 0,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 1639,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1646,
+   "player": 0,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 1650,
+   "player": 1,
+   "choices": [
+    2
+   ]
+  },
+  {
+   "seq": 1656,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1660,
+   "player": 0,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 1664,
+   "player": 1,
+   "choices": [
+    2
+   ]
+  },
+  {
+   "seq": 1667,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1679,
+   "player": 0,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 1683,
+   "player": 1,
+   "choices": [
+    2
+   ]
+  },
+  {
+   "seq": 1688,
+   "player": 0,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 1692,
+   "player": 1,
+   "choices": [
+    2
+   ]
+  },
+  {
+   "seq": 1696,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1701,
+   "player": 0,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 1705,
+   "player": 1,
+   "choices": [
+    2
+   ]
+  },
+  {
+   "seq": 1711,
+   "player": 0,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 1715,
+   "player": 1,
+   "choices": [
+    2
+   ]
+  },
+  {
+   "seq": 1722,
+   "player": 0,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 1726,
+   "player": 1,
+   "choices": [
+    2
+   ]
+  },
+  {
+   "seq": 1731,
+   "player": 0,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 1735,
+   "player": 1,
+   "choices": [
+    2
+   ]
+  },
+  {
+   "seq": 1741,
+   "player": 0,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 1745,
+   "player": 1,
+   "choices": [
+    2
+   ]
+  },
+  {
+   "seq": 1750,
+   "player": 0,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 1754,
+   "player": 1,
+   "choices": [
+    2
+   ]
+  },
+  {
+   "seq": 1767,
+   "player": 1,
+   "choices": [
+    5
+   ]
+  },
+  {
+   "seq": 1771,
+   "player": 0,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 1777,
+   "player": 1,
+   "choices": [
+    5
+   ]
+  },
+  {
+   "seq": 1781,
+   "player": 0,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 1786,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1792,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1798,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1804,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1810,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1817,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 1821,
+   "player": 0,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 1827,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 1831,
+   "player": 0,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 1836,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 1840,
+   "player": 0,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 1846,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 1850,
+   "player": 0,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 1855,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 1859,
+   "player": 0,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 1865,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 1869,
+   "player": 0,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 1874,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 1878,
+   "player": 0,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 1894,
+   "player": 0,
+   "choices": [
+    8
+   ]
+  },
+  {
+   "seq": 1898,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 1904,
+   "player": 0,
+   "choices": [
+    8
+   ]
+  },
+  {
+   "seq": 1908,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 1913,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1919,
+   "player": 0,
+   "choices": [
+    9
+   ]
+  },
+  {
+   "seq": 1923,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 1928,
+   "player": 0,
+   "choices": [
+    9
+   ]
+  },
+  {
+   "seq": 1932,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 1936,
+   "player": 0,
+   "choices": [
+    0,
+    1
+   ]
+  },
+  {
+   "seq": 1942,
+   "player": 0,
+   "choices": [
+    9
+   ]
+  },
+  {
+   "seq": 1946,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 1950,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 1954,
+   "player": 0,
+   "choices": [
+    9
+   ]
+  },
+  {
+   "seq": 1958,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 1970,
+   "player": 0,
+   "choices": [
+    8
+   ]
+  },
+  {
+   "seq": 1974,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 1979,
+   "player": 0,
+   "choices": [
+    8
+   ]
+  },
+  {
+   "seq": 1983,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 1989,
+   "player": 0,
+   "choices": [
+    8
+   ]
+  },
+  {
+   "seq": 1993,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 1998,
+   "player": 0,
+   "choices": [
+    8
+   ]
+  },
+  {
+   "seq": 2002,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 2016,
+   "player": 1,
+   "choices": [
+    6
+   ]
+  },
+  {
+   "seq": 2020,
+   "player": 0,
+   "choices": [
+    8
+   ]
+  },
+  {
+   "seq": 2026,
+   "player": 1,
+   "choices": [
+    6
+   ]
+  },
+  {
+   "seq": 2030,
+   "player": 0,
+   "choices": [
+    8
+   ]
+  },
+  {
+   "seq": 2035,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 2041,
+   "player": 1,
+   "choices": [
+    3
+   ]
+  },
+  {
+   "seq": 2047,
+   "player": 1,
+   "choices": [
+    3
+   ]
+  },
+  {
+   "seq": 2053,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 2059,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 2065,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 2071,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 2077,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 2084,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 2088,
+   "player": 0,
+   "choices": [
+    8
+   ]
+  },
+  {
+   "seq": 2094,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 2098,
+   "player": 0,
+   "choices": [
+    8
+   ]
+  },
+  {
+   "seq": 2103,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 2107,
+   "player": 0,
+   "choices": [
+    8
+   ]
+  },
+  {
+   "seq": 2111,
+   "player": 1,
+   "choices": null
+  },
+  {
+   "seq": 2115,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 2119,
+   "player": 0,
+   "choices": [
+    8
+   ]
+  },
+  {
+   "seq": 2124,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 2128,
+   "player": 0,
+   "choices": [
+    8
+   ]
+  },
+  {
+   "seq": 2134,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 2138,
+   "player": 0,
+   "choices": [
+    8
+   ]
+  },
+  {
+   "seq": 2143,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 2147,
+   "player": 0,
+   "choices": [
+    8
+   ]
+  },
+  {
+   "seq": 2157,
+   "player": 0,
+   "choices": [
+    8
+   ]
+  },
+  {
+   "seq": 2161,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 2167,
+   "player": 0,
+   "choices": null,
+   "payment": {
+    "action_id": "4fddebf763651196400457f15b7d4f8624193e3fe9e9f803475c117e002794f3",
+    "plan": {
+     "version": 1,
+     "id": "ef5b07c3a32cfeede1daa6e145404320b17d49ae2b71721acde18b7387f63375",
+     "cost": {
+      "generic": 1,
+      "mana": [
+       0,
+       0,
+       0,
+       0,
+       1,
+       0
+      ]
+     },
+     "activations": [
+      {
+       "source": 16,
+       "source_zone_seq": 887,
+       "ability": {
+        "kind": "intrinsic",
+        "intrinsic": "basic_land"
+       },
+       "produces": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        0
+       ]
+      },
+      {
+       "source": 30,
+       "source_zone_seq": 1630,
+       "ability": {
+        "kind": "intrinsic",
+        "intrinsic": "basic_land"
+       },
+       "produces": [
+        0,
+        0,
+        0,
+        1,
+        0,
+        0
+       ]
+      }
+     ],
+     "pool_spend": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "pool_after": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   }
+  },
+  {
+   "seq": 2171,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 2174,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 2185,
+   "player": 0,
+   "choices": [
+    6
+   ]
+  },
+  {
+   "seq": 2189,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 2198,
+   "player": 0,
+   "choices": [
+    6
+   ]
+  },
+  {
+   "seq": 2202,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 2207,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 2213,
+   "player": 0,
+   "choices": [
+    7
+   ]
+  },
+  {
+   "seq": 2217,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 2222,
+   "player": 0,
+   "choices": [
+    7
+   ]
+  },
+  {
+   "seq": 2226,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 2230,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 2235,
+   "player": 0,
+   "choices": [
+    7
+   ]
+  },
+  {
+   "seq": 2239,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 2245,
+   "player": 0,
+   "choices": [
+    7
+   ]
+  },
+  {
+   "seq": 2249,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 2256,
+   "player": 0,
+   "choices": [
+    7
+   ]
+  },
+  {
+   "seq": 2260,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 2265,
+   "player": 0,
+   "choices": [
+    7
+   ]
+  },
+  {
+   "seq": 2269,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 2275,
+   "player": 0,
+   "choices": [
+    7
+   ]
+  },
+  {
+   "seq": 2279,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 2284,
+   "player": 0,
+   "choices": [
+    7
+   ]
+  },
+  {
+   "seq": 2288,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 2303,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 2307,
+   "player": 1,
+   "choices": [
+    6
+   ]
+  },
+  {
+   "seq": 2311,
+   "player": 0,
+   "choices": [
+    7
+   ]
+  },
+  {
+   "seq": 2315,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 2322,
+   "player": 1,
+   "choices": [
+    6
+   ]
+  },
+  {
+   "seq": 2326,
+   "player": 0,
+   "choices": [
+    7
+   ]
+  },
+  {
+   "seq": 2332,
+   "player": 1,
+   "choices": [
+    6
+   ]
+  },
+  {
+   "seq": 2336,
+   "player": 0,
+   "choices": [
+    7
+   ]
+  },
+  {
+   "seq": 2341,
+   "player": 1,
+   "choices": [
+    4
+   ]
+  },
+  {
+   "seq": 2347,
+   "player": 1,
+   "choices": [
+    4
+   ]
+  },
+  {
+   "seq": 2353,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 2359,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 2365,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 2371,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 2377,
+   "player": 1,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 2383,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 2387,
+   "player": 0,
+   "choices": [
+    7
+   ]
+  },
+  {
+   "seq": 2393,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 2397,
+   "player": 0,
+   "choices": [
+    7
+   ]
+  },
+  {
+   "seq": 2403,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 2407,
+   "player": 0,
+   "choices": [
+    7
+   ]
+  },
+  {
+   "seq": 2412,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 2416,
+   "player": 0,
+   "choices": [
+    7
+   ]
+  },
+  {
+   "seq": 2422,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 2426,
+   "player": 0,
+   "choices": [
+    7
+   ]
+  },
+  {
+   "seq": 2431,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 2435,
+   "player": 0,
+   "choices": [
+    7
+   ]
+  },
+  {
+   "seq": 2447,
+   "player": 0,
+   "choices": [
+    9
+   ]
+  },
+  {
+   "seq": 2451,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 2457,
+   "player": 0,
+   "choices": [
+    9
+   ]
+  },
+  {
+   "seq": 2461,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 2466,
+   "player": 0,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 2472,
+   "player": 0,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 2478,
+   "player": 0,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 2484,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 2491,
+   "player": 0,
+   "choices": [
+    6
+   ]
+  },
+  {
+   "seq": 2495,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 2501,
+   "player": 0,
+   "choices": [
+    6
+   ]
+  },
+  {
+   "seq": 2505,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 2510,
+   "player": 0,
+   "choices": [
+    6
+   ]
+  },
+  {
+   "seq": 2514,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 2518,
+   "player": 0,
+   "choices": [
+    0
+   ]
+  },
+  {
+   "seq": 2523,
+   "player": 0,
+   "choices": [
+    6
+   ]
+  },
+  {
+   "seq": 2527,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  },
+  {
+   "seq": 2533,
+   "player": 0,
+   "choices": [
+    6
+   ]
+  },
+  {
+   "seq": 2537,
+   "player": 1,
+   "choices": [
+    1
+   ]
+  }
+ ]
+}

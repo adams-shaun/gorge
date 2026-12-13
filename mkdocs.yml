@@ -1,0 +1,247 @@
+# Public documentation site, published to GitHub Pages by
+# .github/workflows/docs.yml. Only docs/site/ is published: docs/agents/,
+# docs/decisions/ and docs/design/ are linked on GitHub instead.
+#
+# Local preview (needs only uv or a virtualenv):
+#   uvx --with mkdocs-material==9.7.7 mkdocs serve
+site_name: gorge
+site_description: Two Magic rules engines in pure Go, with a server and browser client.
+site_url: https://adams-shaun.github.io/gorge/
+repo_url: https://github.com/adams-shaun/gorge
+repo_name: adams-shaun/gorge
+edit_uri: edit/main/docs/site/
+docs_dir: docs/site
+site_dir: site
+strict: true
+
+# Generated at build time and included by sets.md / packages.md through
+# snippets; never pages of their own.
+exclude_docs: |
+  support/_generated_sets.md
+  support/_generated_carddb.md
+  architecture/_generated_packages.md
+  architecture/packages.tiers.json
+  requirements.txt
+  bots/magezero/*.svg
+  research/figs/*.svg
+
+# Generated at build time too (scripts/docs_cert.py), but real pages. The
+# overview is in the nav; the per-set pages are reached from it, so they are
+# kept out of the nav without dropping them from the build.
+not_in_nav: |
+  support/cert/*.md
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.tabs
+    - navigation.indexes
+    - content.tabs.link
+    - navigation.instant
+    - navigation.top
+    - navigation.path
+    - navigation.footer
+    - toc.follow
+    - content.code.copy
+    - content.action.edit
+    - search.highlight
+  font:
+    text: Schibsted Grotesk
+    code: Spline Sans Mono
+  logo: assets/logo.svg
+  favicon: assets/favicon.svg
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+
+plugins:
+  - search
+
+extra:
+  generator: false
+
+copyright: gorge is Apache-2.0. Forge's card scripts are GPL-3.0 and are fetched at build time, never committed.
+
+# Stub pages for compliance/engines/* when gorge-compliance's copy is absent.
+hooks:
+  - scripts/docs_compliance_stub.py
+
+markdown_extensions:
+  - admonition
+  - tables
+  - attr_list
+  - def_list
+  - md_in_html
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.highlight:
+      anchor_linenums: true
+      pygments_lang_class: true
+  - pymdownx.inlinehilite
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+  - pymdownx.snippets:
+      base_path: [docs/site]
+      check_paths: false
+
+extra_css:
+  - stylesheets/diagrams.css
+  - stylesheets/theme.css
+  - stylesheets/wire.css
+
+# Top-level areas become the header tabs, ordered by what a visitor comes to
+# do: play, write a bot, read the engines, wire a client, check correctness,
+# contribute. The server tier, wire tests and draft internals each sit in the
+# area a reader comes to them from.
+nav:
+  - Home:
+      - index.md
+      - Getting started: getting-started.md
+      - Install and build: guide/install.md
+  - Play and host:
+      - web/index.md
+      - Run a server: guide/index.md
+      - Play in the browser: guide/play.md
+      - Play in ManaBrew's client: guide/manabrew.md
+      - Table layouts: web/layouts.md
+      - Gameplay options: web/gameplay.md
+      - How replays work: web/replays.md
+      - Replays in the browser: guide/replays.md
+      - Draft simulator: guide/draft.md
+      - Draft internals: architecture/draft.md
+      - Troubleshooting: guide/troubleshooting.md
+      - gorged flags: web/flags.md
+      - Run the demo in Docker: web/docker.md
+      - Play with a bot beside you: web/paired-play.md
+      - The server tier: architecture/gorge/server.md
+  - Bots:
+      - bots/index.md
+      - Using and plugging in bots: bots/using.md
+      - Each bot in detail: bots/catalogue.md
+      - Bot comparison: bots/compare.md
+      - Writing a native Go bot: bots/native-go.md
+      - Playing a seat over HTTP: bots/http.md
+      - Python and Java examples: bots/examples.md
+      - SpellBench v2 agents: bots/spellbench.md
+      - Training and adoption: bots/training-and-adoption.md
+      - Bot speed: performance/bots.md
+      - Bot-vs-bot games: guide/bot-games.md
+  - Engines:
+      - engines/index.md
+      - Coverage: support/sets.md
+      - Certification: support/certification.md
+      - Use the engines:
+          - engines/using.md
+          - Play and fuzz on gorge: engines/tools-gorge.md
+          - Build, play and check dirac: engines/tools-dirac.md
+          - Play and experiment from Go: engines/lab.md
+          - Every flag: engines/flags.md
+          - Serve dirac: guide/dirac.md
+      - Search and nets:
+          - engines/search-and-nets.md
+          - Training data and nets: engines/training-data.md
+      - How gorge works:
+          - architecture/index.md
+          - Events and replay: architecture/gorge/events.md
+          - Game loop and decisions: architecture/gorge/game-loop.md
+          - The rules core: architecture/gorge/rules.md
+          - Cards and primitives: architecture/gorge/cards.md
+          - Views and hidden information: architecture/gorge/views.md
+      - How dirac works:
+          - architecture/dirac/index.md
+          - State: architecture/dirac/state.md
+          - Step and Apply: architecture/dirac/step-apply.md
+          - Cards: architecture/dirac/cards.md
+          - Verification: architecture/dirac/oracle.md
+          - Search: architecture/dirac/search.md
+          - Staging from an observation: architecture/dirac/shadow.md
+      - Design invariants: architecture/invariants.md
+      - Performance:
+          - performance/index.md
+          - "gorge's speed": performance/engine.md
+          - How it is measured: performance/methodology.md
+  - Interfaces:
+      - interfaces/index.md
+      - Support matrix: interfaces/support.md
+      - Paying for spells:
+          - interfaces/payment.md
+          - Surfaces by wire: interfaces/payment-detail.md
+          - Compare the wires: interfaces/payment-matrix.md
+          - Other engines: interfaces/payment-engines.md
+      - HTTP API: api/http.md
+      - Event stream (SSE): api/sse.md
+      - Wire protocol: api/protocol.md
+      - ManaBrew: api/manabrew.md
+      - SpellBench v2: api/spellbench-v2.md
+      - gorge-agent/1: api/gorge-agent.md
+      - Go embedding: api/go.md
+      - Versions and schema files: api/index.md
+      - Wire tests: architecture/wires.md
+  - Compliance:
+      - compliance/index.md
+      - Engine comparison: compliance/harness.md
+      - gorge and dirac lockstep: compliance/lockstep.md
+      - Rules guards: compliance/conformance.md
+      - For engine authors:
+          - compliance/engines/index.md
+          - Quickstart: compliance/engines/quickstart.md
+          - The follower protocol: compliance/engines/protocol.md
+          - How-to guides: compliance/engines/howto.md
+          - Reading results: compliance/engines/results.md
+          - Engine integration notes: compliance/engines/engine-notes.md
+          - FAQ: compliance/engines/faq.md
+  - Contributing:
+      - contributing/index.md
+      - Repository layout: contributing/repo-layout.md
+      - Packages: architecture/packages.md
+      - The three repositories: repos/index.md
+      - Your first card fix: contributing/first-card-fix.md
+      - Testing: contributing/testing.md
+      - The card pipeline: contributing/card-pipeline.md
+      - Regenerating the support tables: support/regenerating.md
+      - Glossary: contributing/glossary.md
+  - Research:
+      - research/index.md
+      - How the bot works: research/architecture.md
+      - Programs:
+          - Search and its scaling: research/search.md
+          - The AZ loop: research/az-loop.md
+          - An LLM decision policy: research/llm-decision-policy.md
+          - Cold-start card valuation: research/card-valuation.md
+          - Draft RL: research/draft-rl.md
+          - Drafter and builder knobs: research/drafting.md
+          - Champion draft persona: research/draft-champion.md
+          - Instant timing: research/instant-timing.md
+          - Net width and the encoding: research/net-width.md
+          - A GNN against the MLP: research/gnn.md
+          - Policy target and react: research/policy-target-and-react.md
+          - UWTempo curve: research/uwtempo.md
+          - SpellBench Pauper score: research/spellbench-score.md
+          - Pauper retrain: research/pauper-retrain.md
+      - Card strength:
+          - research/card-strength/index.md
+          - TRK: research/card-strength/TRK.md
+          - FDN: research/card-strength/FDN.md
+      - MageZero replication: bots/magezero-replication.md

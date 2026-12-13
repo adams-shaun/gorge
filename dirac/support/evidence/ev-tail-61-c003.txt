@@ -1,0 +1,343 @@
+A-Circuit Mender
+A-Jackhammer
+Abyssal Hunter
+Active Volcano
+Aeronaut Admiral
+Agonizing Syphon
+Ajani's Influence
+Alhammarret, High Arbiter
+Aligned Heart
+Altar of Bhaal
+Altar of Bone
+Amazing Alliance
+Ambush
+An-Havva Inn
+Aragorn and Arwen, Wed
+Argivian Blacksmith
+Ark of Blight
+Asha's Favor
+Atraxi Warden
+Atsushi, the Blazing Sky
+Attended Knight
+Augur il-Vec
+Aura Blast
+Avabruck Caretaker
+Avenger en-Dal
+Avenging Hunter
+Awakening Zone
+Azra Smokeshaper
+Bad Deal
+Barbtooth Wurm
+Bastion Enforcer
+Beetleback Chief
+Benthic Biomancer
+Bootleggers' Stash
+Briarbridge Tracker
+Broken Fall
+Bumbling Pangolin
+Butcher's Glee
+Canopy Gorger
+Carrion Ants
+Cartouche of Knowledge
+Centaur Garden
+Cerodon Yearling
+Charity Extractor
+Choking Restraints
+Chorus of Might
+Churning Eddy
+Clattering Augur
+Cloakwood Swarmkeeper
+Cogwork Spy
+Concord with the Kami
+Confound
+Consider
+Consign
+Constable of the Realm
+Contingency Plan
+Courier's Briefcase
+Covert Operative
+Crackling Doom
+Crested Herdcaller
+Crimson Hellkite
+Crush of Wurms
+Curious Killbot
+Daggerdrome Imp
+Daredevil, Fearless Fighter
+Daring Apprentice
+Davriel's Shadowfugue
+Dawnhart Geist
+Daxos's Torment
+Death Frenzy
+Death's Duet
+Deeproot Waters
+Defiant Elf
+Demon of Dark Schemes
+Demoralize
+Devouring Deep
+Diminish
+Disturbed Burial
+Dreadmalkin
+Duskworker
+Elemental Summoning
+Ellyn Harbreeze, Busybody
+Empty City Ruse
+Endless Cockroaches
+Entish Restoration
+Etherium Abomination
+Exuberant Wolfbear
+Eyeblight's Ending
+False Mourning
+Fangren Hunter
+Farfinder
+Farmstead
+Feast of Succession
+Filigree Crawler
+Fire Whip
+Fireblade Artist
+Fires of Victory
+Firewing Phoenix
+Fleetwheel Cruiser
+Font of Progress
+Force of Vigor
+Forest
+Fortress Cyclops
+Furious Assault
+Genestealer Locus
+Ghost-Lit Raider
+Gift of Granite
+Gift of Wrath
+Gilt-Blade Prowler
+Gobbling Ooze
+Goblin Champion
+Goblin Chariot
+Goblin Chieftain
+Goblin War Drums
+Goldnight Commander
+Gravel-Hide Goblin
+Grimdancer
+Grisly Spectacle
+Grovetender Druids
+Guardian Seraph
+Hanabi Blast
+Harsh Scrutiny
+Harvesttide Sentry
+Hatchery Spider
+Hawkeye, Trick Shot
+Heartless Pillage
+Heron's Grace Champion
+High Score
+Howlpack Wolf
+Huatli's Raptor
+Humble
+Hungering Hydra
+Hunted Ghoul
+Hunting Moa
+Ifh-Bíff Efreet
+Ihsan's Shade
+Imaginary Friends
+Implode
+Incremental Blight
+Incubation Sac
+Indicate
+Infected Vermin
+Infuriate
+Insatiable Gorgers
+Iridescent Angel
+Irradiate
+Irregular Cohort
+Island
+Izzet Chronarch
+Jade Guardian
+Jagwasp Swarm
+Just the Wind
+K-9, Mark I
+Kaleidoscorch
+Karn's Bastion
+Kessig Wolfrider
+Klothys's Design
+Kor Duelist
+Koth's Courier
+Kranioceros
+Krosan Archer
+Leech Gauntlet
+Leshrac's Rite
+Lingering Phantom
+Llawan, Cephalid Empress
+Lumbering Satyr
+Magma Sliver
+Makindi Aeronaut
+Mana Prism
+Mardu Outrider
+Maulfist Doorbuster
+Maximize Velocity
+Mending Touch
+Mercenary Informer
+Merfolk of the Depths
+Meriadoc Brandybuck
+Mesa Unicorn
+Mindeye Drake
+Mirkwood Channeler
+Mist Raven
+Moira, Urborg Haunt
+Molten Rebuke
+Monastery Flock
+Monumental Corruption
+Mountain
+Muddle the Mixture
+Mwonvuli Acid-Moss
+Mysterious Tome
+Nagao, Bound by Honor
+Najal, the Storm Runner
+Narstad Scrapper
+Needlepeak Spider
+Nekrataal
+Nettle Drone
+Nightshade Harvester
+Nissa, Resurgent Animist
+Ogre Menial
+One with Nature
+Ongoing Investigation
+Onslaught
+Orazca Relic
+Orcish Vandal
+Overwhelming Denial
+Panic Attack
+Patriarch's Desire
+Peel from Reality
+Pegasus Courser
+Peppersmoke
+Phalanx Vanguard
+Pharika's Libation
+Phyresis
+Phyrexian Archivist
+Pilgrim of the Fires
+Pillar Tombs of Aku
+Pincer Spider
+Pirate Ship
+Plague Rats
+Plains
+Planar Atlas
+Possessed Centaur
+Pouncing Lynx
+Prescient Chimera
+Primordial Sage
+Prince Imrahil the Fair
+Prismari Apprentice
+Pygmy Troll
+Ravenous Lindwurm
+Razor Swine
+Reckless Pangolin
+Reforge the Soul
+Relic Barrier
+Relic Robber
+Relic Vial
+Reprobation
+Resistance Reunited
+Reverberate
+Rhonas's Monument
+Rhovanion Rampager
+Rhystic Study
+Roc Egg
+Rogue Refiner
+Safe Haven
+Safehold Sentry
+Sage's Row Denizen
+Sandstorm
+Savage Silhouette
+Security Bypass
+Selesnya Locket
+Sengir Autocrat
+Shabraz, the Skyshark
+Shaman of the Pack
+Shapeshifter
+Shatterskull Recruit
+Sheltering Light
+Sigardian Priest
+Sigiled Paladin
+Simic Signet
+Sip of Hemlock
+Skirk Commando
+Skittering Crustacean
+Skull Raid
+Sky-Blessed Samurai
+Skyship Stalker
+Skyshroud Claim
+Slinza, the Spiked Stampede
+Slith Firewalker
+Smogsteed Rider
+Solitary Defiance
+Songbird, Sonic Screamer
+Sootfeather Flock
+Soul's Majesty
+Spiketail Drake
+Spitting Drake
+Spotter Thopter
+Staff of the Storyteller
+Star Pupil
+Steam Spitter
+Steely Resolve
+Steppe Lynx
+Stern Scolding
+Stitched Mangler
+Stolen Grain
+Stormscape Master
+Stream of Consciousness
+Strength of the Pack
+Struggle for Skemfar
+Stun Sniper
+Stupor
+Sunweb
+Survivor of Korlis
+Sutina, Speaker of the Tajuru
+Swamp
+Swordwise Centaur
+Syndicate Messenger
+Syphon Life
+Tarfire
+Tavern Swindler
+Teardrop Kami
+Tectonic Rift
+Teetering Peaks
+Teroh's Faithful
+Thalakos Sentry
+Thanos, Death's Consort
+Thassa's Rebuff
+The Falcon, Airship Restored
+Thistledown Duo
+Timber Protector
+Timeless Lotus
+Titans' Vanguard
+Towering Viewpoint
+Town Gossipmonger
+Trading Post
+Triumph of the Hordes
+Turn Aside
+Unbreakable Formation
+Uninvited Geist
+Unstable Frontier
+Vampire Revenant
+Viashino Runner
+Viridian Corrupter
+Viscerid Deepwalker
+Vizier of the Scorpion
+Volatile Rig
+Volcanic Spite
+Volcano Imp
+Vrock
+Wakandan Tusker
+Wall of Limbs
+Ward Sliver
+Watchful Giant
+Waterlogged Teachings
+Wave of Terror
+Whelming Wave
+Whiptail Wurm
+Whirlwind Technique
+Wildest Dreams
+Wrack with Madness
+Wretched Anurid
+Wrong Turn
+Wu Longbowman
+Yeva's Forcemage
+Yomiji, Who Bars the Way
+Zulaport Duelist

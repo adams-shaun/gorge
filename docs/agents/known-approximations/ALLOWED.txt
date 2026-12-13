@@ -1,0 +1,5 @@
+# Known approximations: a CLOSING REGISTER.
+# One line per remaining file: <slug> <max bytes>. Lines may only be DELETED (the row closed: delete
+# its file and its line) or have their byte cap LOWERED. Never add a line or raise a cap.
+effect-modes 630
+combatrestriction1 1171

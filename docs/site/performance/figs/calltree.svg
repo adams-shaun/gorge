@@ -1,0 +1,37 @@
+<svg class="mzc" viewBox="0 0 760 214" role="img" aria-label="Bar chart: cumulative share of CPU of the main call-tree nodes" xmlns="http://www.w3.org/2000/svg">
+<text x="16.0" y="20.0" class="mz-title" text-anchor="start">The hot path, random auto-pay run: cumulative CPU by call</text>
+<line class="mz-grid" x1="230.0" y1="40" x2="230.0" y2="174"/>
+<text x="230.0" y="189.0" class="mz-muted" text-anchor="middle">0</text>
+<line class="mz-grid" x1="322.0" y1="40" x2="322.0" y2="174"/>
+<text x="322.0" y="189.0" class="mz-muted" text-anchor="middle">20</text>
+<line class="mz-grid" x1="414.0" y1="40" x2="414.0" y2="174"/>
+<text x="414.0" y="189.0" class="mz-muted" text-anchor="middle">40</text>
+<line class="mz-grid" x1="506.0" y1="40" x2="506.0" y2="174"/>
+<text x="506.0" y="189.0" class="mz-muted" text-anchor="middle">60</text>
+<line class="mz-grid" x1="598.0" y1="40" x2="598.0" y2="174"/>
+<text x="598.0" y="189.0" class="mz-muted" text-anchor="middle">80</text>
+<line class="mz-grid" x1="690.0" y1="40" x2="690.0" y2="174"/>
+<text x="690.0" y="189.0" class="mz-muted" text-anchor="middle">100</text>
+<text x="222.0" y="61.0" text-anchor="end">Engine.Submit</text>
+<g><title>Engine.Submit: 71% cumulative CPU</title><rect class="s1" x="230.0" y="48.0" width="326.6" height="18" rx="2" style="stroke:none"/>
+</g>
+<text x="562.6" y="61.0" text-anchor="start">71</text>
+<text x="222.0" y="87.0" text-anchor="end">Engine.Advance</text>
+<g><title>Engine.Advance: 37% cumulative CPU</title><rect class="s1" x="230.0" y="74.0" width="170.2" height="18" rx="2" style="stroke:none"/>
+</g>
+<text x="406.2" y="87.0" text-anchor="start">37</text>
+<text x="222.0" y="113.0" text-anchor="end">legal-action walk over the hand</text>
+<g><title>legal-action walk over the hand: 27% cumulative CPU</title><rect class="s1" x="230.0" y="100.0" width="124.2" height="18" rx="2" style="stroke:none"/>
+</g>
+<text x="360.2" y="113.0" text-anchor="start">27</text>
+<text x="222.0" y="139.0" text-anchor="end">payment planning</text>
+<g><title>payment planning: 26% cumulative CPU</title><rect class="s1" x="230.0" y="126.0" width="119.6" height="18" rx="2" style="stroke:none"/>
+</g>
+<text x="355.6" y="139.0" text-anchor="start">26</text>
+<text x="222.0" y="165.0" text-anchor="end">Engine.emit (events.Apply)</text>
+<g><title>Engine.emit (events.Apply): 15% cumulative CPU</title><rect class="s1" x="230.0" y="152.0" width="69.0" height="18" rx="2" style="stroke:none"/>
+</g>
+<text x="305.0" y="165.0" text-anchor="start">15</text>
+<line class="mz-axis" x1="230.0" y1="40" x2="230.0" y2="174"/>
+<text x="460.0" y="208.0" class="mz-muted" text-anchor="middle">% of CPU, cumulative (nodes nest, so the bars don't sum)</text>
+</svg>

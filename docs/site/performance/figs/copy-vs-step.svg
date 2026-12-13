@@ -1,0 +1,33 @@
+<svg class="mzc" viewBox="0 0 760 202" role="img" aria-label="Grouped bars, log scale: microseconds per copy and per transition, gorge against dirac" xmlns="http://www.w3.org/2000/svg">
+<text x="16.0" y="20.0" class="mz-title" text-anchor="start">What a search pays per copy and per step</text>
+<circle class="dot s1" cx="22" cy="44" r="5"/>
+<text x="40.0" y="48.0" text-anchor="start">gorge, with GC</text>
+<circle class="dot s1 soft" cx="150" cy="44" r="5"/>
+<text x="168.0" y="48.0" text-anchor="start">gorge, GC off</text>
+<circle class="dot s3" cx="271" cy="44" r="5"/>
+<text x="289.0" y="48.0" text-anchor="start">dirac</text>
+<line class="mz-grid" x1="170.0" y1="64" x2="170.0" y2="166"/>
+<text x="170.0" y="181.0" class="mz-muted" text-anchor="middle">0.1</text>
+<line class="mz-grid" x1="336.2" y1="64" x2="336.2" y2="166"/>
+<text x="336.2" y="181.0" class="mz-muted" text-anchor="middle">1</text>
+<line class="mz-grid" x1="502.4" y1="64" x2="502.4" y2="166"/>
+<text x="502.4" y="181.0" class="mz-muted" text-anchor="middle">10</text>
+<line class="mz-grid" x1="668.6" y1="64" x2="668.6" y2="166"/>
+<text x="668.6" y="181.0" class="mz-muted" text-anchor="middle">100</text>
+<text x="162.0" y="92.0" text-anchor="end">copy a position</text>
+<g><title>gorge copy a position: 37.3 µs with GC</title><rect class="s1" x="170.0" y="71.0" width="427.4" height="10" rx="1.5" style="stroke:none"/></g>
+<text x="602.4" y="80.0" class="mz-muted" text-anchor="start">37.3 µs</text>
+<g><title>gorge copy a position: 20.5 µs, GC off</title><rect class="s1 soft" x="170.0" y="83.0" width="384.2" height="10" rx="1.5" style="stroke:none"/></g>
+<text x="559.2" y="92.0" class="mz-muted" text-anchor="start">20.5 µs</text>
+<g><title>dirac copy a position: 0.273 µs, 0 allocations</title><rect class="s3" x="170.0" y="95.0" width="72.4" height="10" rx="1.5" style="stroke:none"/></g>
+<text x="247.4" y="104.0" class="mz-muted" text-anchor="start">0.273 µs</text>
+<text x="162.0" y="140.0" text-anchor="end">one transition</text>
+<g><title>gorge one transition: 95.2 µs with GC</title><rect class="s1" x="170.0" y="119.0" width="495.1" height="10" rx="1.5" style="stroke:none"/></g>
+<text x="670.1" y="128.0" class="mz-muted" text-anchor="start">95.2 µs</text>
+<g><title>gorge one transition: 66.5 µs, GC off</title><rect class="s1 soft" x="170.0" y="131.0" width="469.2" height="10" rx="1.5" style="stroke:none"/></g>
+<text x="644.2" y="140.0" class="mz-muted" text-anchor="start">66.5 µs</text>
+<g><title>dirac one transition: 4.21 µs, 0 allocations</title><rect class="s3" x="170.0" y="143.0" width="269.9" height="10" rx="1.5" style="stroke:none"/></g>
+<text x="444.9" y="152.0" class="mz-muted" text-anchor="start">4.21 µs</text>
+<line class="mz-axis" x1="170.0" y1="64" x2="170.0" y2="166"/>
+<text x="430.0" y="196.0" class="mz-muted" text-anchor="middle">µs per operation (log scale); gorge 2026-11-28 (clone, step), dirac 2026-11-28 (CopyFrom, Transition FDN)</text>
+</svg>

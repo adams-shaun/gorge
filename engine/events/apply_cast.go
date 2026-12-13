@@ -1,0 +1,430 @@
+// Event folds for the stack and casting: CastInfo, Resolve, Priority, Choose answers and SVar storage.
+//
+// Split out of engine/events/apply.go: code moved verbatim, no behaviour
+// change. Each fold function is the body of the matching case in
+// Apply (g, e) switch; see apply.go for the dispatch.
+package events
+
+import (
+	"strconv"
+	"strings"
+
+	"github.com/adams-shaun/gorge/engine/state"
+)
+
+// castInfoMarkerFlags name the CastInfo events whose Amount no field stores: a
+// marker's 1, a list's length, or the mana spent that the expend trigger reads
+// from the event. payCast sets each on its own event only, so no count event
+// carries one.
+const castInfoMarkerFlags = state.FlagConspired | state.FlagTeamworkPaid | state.FlagConvoked |
+	state.FlagManaSourcesSpent | state.FlagAddsCounters | state.FlagAddsKeywords |
+	state.FlagManaColorSpent | state.FlagManaExpendCast
+
+// CastInfoEmerged is the Text of the trailing pay-time CastInfo an Emerge cast
+// emits (CR 702.119) for a face that reads Count$Emerged: IDs carries the
+// sacrificed creature, Amount its toughness as it last existed. The CastFlags
+// word is full, so the event rides FlagAltCostPaid (the bit "this keyword's
+// cost was paid" on a face printing K:Emerge) and the Text names the payload.
+const CastInfoEmerged = "emerged"
+
+// foldCastInfo folds Kind CastInfo into state.
+func foldCastInfo(g *state.Game, e *Event) {
+	if o := g.Obj(e.Obj); o != nil {
+		flags := FlagsFrom(e.Counter)
+		o.CastFlags = flags
+		// Conspire (CR 702.78a) is a BOOL fold, not an amount: it is set
+		// whenever the resolved cast's pay-time CastInfo carries
+		// FlagConspired, whatever other tags ride the same event. Folded
+		// OUTSIDE the exclusive switch below so a later event carrying the
+		// flag (each later event accumulates all earlier flags) cannot
+		// steal that event's Amount from its own routing case.
+		if flags&state.FlagConspired != 0 {
+			o.Conspired = true
+		}
+		// Offspring (CR 702.175a) is a BOOL fold as well: paid at most
+		// once, so it is set whenever the pay-time CastInfo carries
+		// FlagOffspringPaid, whatever other tags ride the same event
+		// (the Conspired pattern).
+		if flags&state.FlagOffspringPaid != 0 {
+			o.OffspringPaid = true
+		}
+		// Teamwork (CR 702.194b) is a BOOL fold as well: the optional
+		// additional tap cost is paid at most once, so it is set whenever the
+		// pay-time CastInfo carries FlagTeamworkPaid, whatever other tags ride
+		// the same event (the Conspired pattern).
+		if flags&state.FlagTeamworkPaid != 0 {
+			o.TeamworkPaid = true
+		}
+		if flags&state.FlagOptionalCostPaid != 0 {
+			o.OptionalCostPaid = true
+		}
+		// Convoke (CR 702.51) is an ID-LIST fold, not an
+		// amount: the convoked creatures ride the pay-time CastInfo's IDs
+		// whenever the flag is present, whatever other tags ride the same
+		// event. Folded OUTSIDE the exclusive switch below (the Conspired
+		// pattern) so a later event carrying the flag cannot steal that
+		// event's Amount from its own routing case.
+		if flags&state.FlagConvoked != 0 {
+			o.Convoked = append([]state.ObjID(nil), e.IDs...)
+		}
+		// The spent mana's producing sources (Spell.ManaFromCard provenance)
+		// are an ID-list fold too, the Convoked pattern: the trailing
+		// pay-time CastInfo's IDs, whenever the flag is present.
+		if flags&state.FlagManaSourcesSpent != 0 {
+			o.ManaSpentSources = append([]state.ObjID(nil), e.IDs...)
+		}
+		// AddsCounters$ (Opal Palace and siblings) is a structured-payload
+		// fold: the producing ABILITIES whose riders applied to this cast --
+		// snapshotted at production, with how many of each one's mana units
+		// the payment spent -- ride the pay-time CastInfo's Text payload into
+		// Object.ManaAddsCounterGrants, alongside the flag that records the
+		// spend. Folded OUTSIDE the exclusive switch below (the Convoked
+		// pattern) so the Amount stays for its own consume arm; the
+		// entry-counter plan uses the stored rider verbatim, never re-reading
+		// the source's face.
+		if flags&state.FlagAddsCounters != 0 {
+			o.ManaAddsCounterGrants = ManaAddsCounterGrantsFromText(e.Text)
+		}
+		// AddsKeywords$ (Carnelian Orb): the same structured-payload fold.
+		if flags&state.FlagAddsKeywords != 0 {
+			o.ManaAddsKeywordGrants = ManaAddsKeywordGrantsFromText(e.Text)
+		}
+		// The per-colour spend vector (Adamant, CR 702.5) is a
+		// structured-payload fold: the six state.Mana slots ride the
+		// CastInfo's Text payload into Object.ManaColorSpent, alongside the
+		// flag (the ManaAddsCounterGrants pattern). The non-empty Text guard
+		// keeps a later event that merely ACCUMULATED the flag -- the
+		// Compleated capture rides a trailing CastInfo with an empty Text --
+		// from resetting the folded vector to zero. Folded OUTSIDE the
+		// exclusive switch below so the Amount stays for its own consume arm.
+		if flags&state.FlagManaColorSpent != 0 && e.Text != "" {
+			o.ManaColorSpent = ManaColorSpentFromText(e.Text)
+		}
+		// The Emerge sacrifice (CR 702.119) is a payload fold: the event owns
+		// its Amount (the sacrificed creature's toughness), so it returns
+		// before the Amount routing below.
+		if flags&state.FlagAltCostPaid != 0 && e.Text == CastInfoEmerged && len(e.IDs) == 1 {
+			o.EmergedToughness = e.Amount
+			return
+		}
+		// payCast emits one event per count, and each later event carries the
+		// flags accumulated so far, so an event's Amount belongs to the flag
+		// emitted last. The arms run in reverse emission order. Offspring and
+		// OptionalCostPaid are mode flags on the main event, whose Amount is the
+		// announced X, so they have no arm.
+		switch {
+		case flags&castInfoMarkerFlags != 0:
+		case flags&state.FlagCompleated != 0:
+			o.CompleatedLifePaid = e.Amount
+		case flags&state.FlagManaArtifactSpent != 0:
+			o.ManaArtifactSpent = e.Amount
+		case flags&state.FlagManaDesertSpent != 0:
+			o.ManaDesertSpent = e.Amount
+		case flags&state.FlagManaCaveSpent != 0:
+			o.ManaCaveSpent = e.Amount
+		case flags&state.FlagManaTreasureSpent != 0:
+			o.ManaTreasureSpent = e.Amount
+		case flags&state.FlagManaSnowSpent != 0:
+			o.ManaSnowSpent = e.Amount
+		case flags&state.FlagManaSpent != 0:
+			o.ManaSpent = e.Amount
+		case flags&state.FlagMultikicked != 0:
+			o.TimesKicked = e.Amount
+		case flags&state.FlagConverged != 0:
+			o.ConvergeColours = e.Amount
+		case flags&state.FlagSquadPaid != 0:
+			o.SquadPaid = e.Amount
+		case flags&state.FlagReplicated != 0:
+			o.ReplicateTimes = e.Amount
+		default:
+			o.X = e.Amount
+		}
+	}
+}
+
+// foldResolve folds Kind Resolve into state.
+func foldResolve(g *state.Game, e *Event) {
+	// The resolving object leaves the stack through its own MoveZone event,
+	// so popping here would drop a second object; what the case DOES fold
+	// is the per-ability resolution tally Forge's Count$ResolvedThisTurn
+	// reads. e.Obj is the ability stack-object wrapper, whose Source (the
+	// permanent) and Ability (the root Ability$ body, re-derived from the
+	// TriggerPush/AbilityPush event) together identify "this ability". A
+	// SPELL resolution carries no Ability and no tally target: every corpus
+	// carrier of the head is a triggered or activated ability. Incremented
+	// here, from the existing Resolve event, so a log-only replay rebuilds
+	// the identical tally with no new Kind or field; TurnChange zeroes it.
+	// The increment happens BEFORE the rules side builds the resolving Ctx,
+	// so the count the card reads already includes its own resolution --
+	// Forge's "if this is the FOURTH time" counts the current one.
+	if o := g.Obj(e.Obj); o != nil && o.Ability != nil {
+		if g.ResolvedThisTurn == nil {
+			g.ResolvedThisTurn = make(map[string]int32)
+		}
+		g.ResolvedThisTurn[ResolvedAbilityKey(g, o.Source, o.Ability)]++
+	}
+}
+
+// foldPriority folds Kind Priority into state.
+func foldPriority(g *state.Game, e *Event) {
+	if validPlayer(g, e.Player) {
+		g.Priority = e.Player
+		passes := e.Amount
+		if passes < 0 {
+			passes = 0
+		}
+		g.Passes = passes
+	}
+}
+
+// foldXChange folds Kind XChange into state.
+func foldXChange(g *state.Game, e *Event) {
+	// A mid-resolution effect rewrote the {X} a stack object was cast or
+	// activated with (DB$ ChangeX: Unbound Flourishing's doubling, Glava's
+	// "the value of X becomes 5"). Amount is the new value, Obj the stack
+	// object -- downstream readers (resolution's ctx.X, the ETB
+	// replacement ctx, Count$xPaid) pick it up fresh, so the rewrite is
+	// the only write needed.
+	if o := g.Obj(e.Obj); o != nil {
+		o.X = e.Amount
+	}
+}
+
+// foldGiftPromise folds Kind GiftPromise into state.
+func foldGiftPromise(g *state.Game, e *Event) {
+	// CR 702.168: the cast-time gift election. Obj is the spell on the
+	// stack, Player the promised opponent (valid only when Amount != 0),
+	// Amount 1 for a promise and 0 for a decline. Folded onto the object
+	// so the PromisedGift predicate, the Count$PromisedGift head and
+	// Defined$ Promised read one home, and preserved across the
+	// stack->battlefield move by events.Move (the X/CastFlags window).
+	if o := g.Obj(e.Obj); o != nil {
+		o.CastFlags &^= state.FlagPromisedGift
+		o.GiftPromisedTo = 0
+		if e.Amount != 0 {
+			o.CastFlags |= state.FlagPromisedGift
+			o.GiftPromisedTo = e.Player
+		}
+	}
+}
+
+// foldStoreSVar folds Kind StoreSVar into state.
+func foldStoreSVar(g *state.Game, e *Event) {
+	// api:StoreSVar wrote one named runtime SVar onto its source (Forge's
+	// sa.setSVar: Minion of the Wastes / Phyrexian Processor's
+	// `Cost$ Mandatory PayLife<X>` body storing the paid life under
+	// LifePaidOnETB). Obj is the object, Text the SVar name and Amount
+	// the resolved value; Object.RuntimeSVars overlays the printed face
+	// table for the CDA and token reads that consume it. An empty name
+	// writes nothing rather than a ghost entry, and events.Move's
+	// leave-the-battlefield reset clears the table with the cast-time
+	// window. The write is a keyed map insert, so map order never
+	// reaches an event.
+	if o := g.Obj(e.Obj); o != nil && e.Text != "" {
+		if o.RuntimeSVars == nil {
+			o.RuntimeSVars = make(map[string]int32)
+		}
+		o.RuntimeSVars[e.Text] = e.Amount
+	}
+}
+
+// foldNoteNumber folds Kind NoteNumber into state.
+func foldNoteNumber(g *state.Game, e *Event) {
+	// A trigger's Execute$ body noted a number onto the CARD (DB$ Pump
+	// NoteNumber$ <expr> -- Lupine Harbingers' exile trigger noting
+	// Count$YourTurns). Amount is the value, Obj the card; Count$
+	// NotedNumber reads it at the later ETB, and events.Move's
+	// leave-the-battlefield reset clears it with the X/CastFlags window.
+	if o := g.Obj(e.Obj); o != nil {
+		o.NotedNumber = e.Amount
+	}
+}
+
+// foldChoose folds Kind Choose into state.
+func foldChoose(g *state.Game, e *Event) {
+	if o := g.Obj(e.Obj); o != nil {
+		switch e.Counter {
+		case "name":
+			o.ChosenName = e.Text
+		case "type":
+			o.ChosenType = e.Text
+		case "color":
+			o.ChosenColor = e.Text
+		case "mode":
+			// SetChosenMode$ on an as-enters GenericChoice: the mode
+			// persists on the permanent, unlike a stack-only modal answer.
+			o.ChosenModes = []string{e.Text}
+		case "number":
+			o.ChosenNumber = e.Amount
+		case "riot":
+			o.RiotChoice = e.Text
+		case "untap":
+			o.UntapChoice = e.Text
+		case "unleash":
+			o.UnleashChoice = e.Text
+		case "readahead":
+			o.ReadAheadChapter = e.Amount
+		case "clone":
+			o.ETBCloneChoiceValid = true
+			o.ETBCloneChoice = 0
+			if len(e.IDs) > 0 {
+				o.ETBCloneChoice = e.IDs[0]
+			}
+		case state.ModeChoiceCounterPrefix + state.ModeScopeThisTurn,
+			state.ModeChoiceCounterPrefix + state.ModeScopeThisGame,
+			state.ModeChoiceCounterPrefix + state.ModeScopeYourLastCombat:
+			scope := strings.TrimPrefix(e.Counter, state.ModeChoiceCounterPrefix)
+			o.ModeChoices = append(o.ModeChoices, state.ModeChoice{
+				Mode: e.Text, Scope: scope,
+				Turn: g.Turn, Combat: g.CombatsThisTurn,
+			})
+			if scope == state.ModeScopeYourLastCombat {
+				// Resynchronise the object's combat identity to the clock the
+				// pick was just stamped from. An object that entered the
+				// battlefield (or changed controller) after this combat's
+				// BeginCombat rotation was not in that loop, so its
+				// CurCombat* is stale or zero; without this, a second ask in
+				// the SAME combat would wrongly treat the current combat's
+				// pick as an earlier combat's and withhold its mode. Setting
+				// it here keeps the identity derived from the same game clock
+				// the pick carries, so rotation at the next combat start still
+				// retains exactly this pick.
+				o.CurCombatTurn, o.CurCombatCombat = g.Turn, g.CombatsThisTurn
+			}
+		case "band":
+			// CR 702.22c: Obj (the band's leader, an attacking creature
+			// with banding) and each IDs entry, attacking the same
+			// defender, are in one attacking band. A member not attacking
+			// that defender is not added.
+			if !o.IsAttacking || o.Zone != state.ZBattlefield {
+				break
+			}
+			o.Band = o.ID
+			for _, id := range e.IDs {
+				if m := g.Obj(id); m != nil && m.IsAttacking && m.Zone == state.ZBattlefield &&
+					m.Controller == o.Controller && m.Attacking == o.Attacking && m.AttackingBattle == o.AttackingBattle {
+					m.Band = o.ID
+				}
+			}
+		case "protector":
+			// CR 310.10: the Siege protector chosen as this Battle
+			// entered. Player carries the chosen opponent's seat.
+			o.Protector = e.Player
+			o.ProtectorValid = true
+		case "chosen":
+			o.Chosen = rememberedFrom(e.IDs)
+		case "remembered":
+			o.Remembered = append(o.Remembered, rememberedFrom(e.IDs)...)
+		case "sneak-defender":
+			// CR 702.190b: the defender a K:Sneak cast captured when its
+			// Return cost was paid. It is a DEDICATED channel, never the
+			// generic Remembered list, so a stale remembered player on the
+			// card cannot masquerade as the sneak defender (engine/rules/sneak.go
+			// sneakDefenderFrom). IDs[0] is the defender's PlayerRef;
+			// optional IDs[1] is the planeswalker/battle being attacked.
+			if len(e.IDs) > 0 {
+				if p, ok := e.IDs[0].PlayerRef(); ok {
+					o.SneakDefender = p
+					o.SneakDefenderObject = 0
+					if len(e.IDs) > 1 {
+						o.SneakDefenderObject = e.IDs[1]
+					}
+					o.SneakDefenderValid = true
+				}
+			}
+		case "forget-remembered":
+			// ForgetChanged$ True (Forge ChangeZoneEffect's
+			// host.removeRemembered on the moved card): the named cards leave
+			// the source object's persistent Remembered list. Player entries
+			// and ids not named are kept, so a bad or partial payload degrades
+			// to a smaller forget, never a wider one.
+			drop := make(map[state.ObjID]bool, len(e.IDs))
+			for _, id := range e.IDs {
+				drop[id] = true
+			}
+			kept := make([]state.Target, 0, len(o.Remembered))
+			for _, t := range o.Remembered {
+				if !t.IsPlayer && drop[t.Obj] {
+					continue
+				}
+				kept = append(kept, t)
+			}
+			o.Remembered = kept
+		case "clear-remembered":
+			o.Remembered = nil
+		case "clear-chosen-color":
+			o.ChosenColor = ""
+		case "clear-named-card":
+			o.ChosenName = ""
+		case "clear-chosen-card":
+			// Forge's Cleanup ClearChosenCard$: the chosen-card half of the
+			// object's chosen list goes; chosen players stay.
+			kept := o.Chosen[:0]
+			for _, t := range o.Chosen {
+				if t.IsPlayer {
+					kept = append(kept, t)
+				}
+			}
+			o.Chosen = kept
+		case "clear-chosen-player":
+			// The chosen-PLAYER half goes; chosen cards stay.
+			keptCards := o.Chosen[:0]
+			for _, t := range o.Chosen {
+				if !t.IsPlayer {
+					keptCards = append(keptCards, t)
+				}
+			}
+			o.Chosen = keptCards
+		case "noted-mana":
+			// RememberCostMana$ (Jeweled Amulet: "note the type of mana
+			// spent to pay this activation cost"): the payment path's
+			// negative ManaAdd events carry the spend, and this marker
+			// folds the SAME colours onto the source object so the card's
+			// mana ability (Produced$ Special LastNotedType) can read
+			// them later. Text is the WUBRG-ordered colour letters the
+			// payment spent; an empty Text degrades to a cleared note.
+			o.LastNotedMana = e.Text
+		case DivisionCounter:
+			o.Division = parseDivision(e.Text, len(o.Targets))
+		}
+	}
+}
+
+// DivisionCounter is the Counter of the Choose event that records a CR
+// 601.2d division onto a stack object. Text is the shares in Targets order
+// as comma-separated decimals ("2,1").
+const DivisionCounter = "divide"
+
+// FormatDivision renders shares as DivisionCounter's Text.
+func FormatDivision(shares []int32) string {
+	var b strings.Builder
+	for i, n := range shares {
+		if i > 0 {
+			b.WriteByte(',')
+		}
+		b.WriteString(strconv.Itoa(int(n)))
+	}
+	return b.String()
+}
+
+// parseDivision decodes DivisionCounter's Text against a target list of
+// length n. A malformed text, a count other than n or a share below 1
+// (CR 601.2d) decodes to nil: no division, so the resolution-time path runs.
+func parseDivision(text string, n int) []int32 {
+	if n == 0 || text == "" {
+		return nil
+	}
+	parts := strings.Split(text, ",")
+	if len(parts) != n {
+		return nil
+	}
+	out := make([]int32, n)
+	for i, p := range parts {
+		v, err := strconv.Atoi(p)
+		if err != nil || v < 1 {
+			return nil
+		}
+		out[i] = int32(v)
+	}
+	return out
+}

@@ -1,0 +1,393 @@
+A-Excavation Explosion
+A-Heartfire Hero
+Aang, Air Nomad
+Absorb
+Abundant Harvest
+Academy Raider
+Accursed Spirit
+Acid Rain
+Adaptive Training Post
+Adeline, Resplendent Cathar
+Aetherflux Conduit
+Aetherwind Basker
+Aggression
+Aisling Leprechaun
+Ambush Party
+Ankh of Mishra
+Aradara Express
+Arcbound Crusher
+Archers of Qarsi
+Artificer's Intuition
+Ascendant Acolyte
+Ashen-Skin Zubera
+Ashenmoor Gouger
+Asphyxiate
+Assimilate Essence
+Atarka, World Render
+Attunement
+Balduvian Horde
+Balduvian Rage
+Banishment Decree
+Barbarian General
+Barrin, Tolarian Archmage
+Basri's Acolyte
+Bassara Tower Archer
+Beacon Behemoth
+Black Vise
+Blood Knight
+Blossoming Wreath
+Blur of Blades
+Bond of Insight
+Bone Sabres
+Bonepicker Skirge
+Bookwurm
+Boros Locket
+Brain Gorgers
+Burrenton Bombardier
+Burrenton Shield-Bearers
+Butcher's Glee
+Cabal Patriarch
+Cabal Therapy
+Captain N'ghathrod
+Castle Raptors
+Catacomb Crocodile
+Cavalier of Thorns
+Chaos Lord
+Chaos Warp
+Charge
+Chief of the Foundry
+Circle of Protection: Green
+Citadel of Pain
+Cleopatra, Exiled Pharaoh
+Cloistered Youth
+Collective Blessing
+Colossal Dreadmask
+Combo Attack
+Coming In Hot
+Confessor
+Copper Carapace
+Core Prowler
+Corpse Hauler
+Corrupted Key
+Cragplate Baloth
+Cranial Plating
+Crazed Goblin
+Creature Bond
+Creeping Tar Pit
+Cruel Tutor
+Crush of Wurms
+Cunning Advisor
+Curious Obsession
+Curse of Chains
+Cutthroat Maneuver
+Darksteel Citadel
+Dawn to Dusk
+Deadly Allure
+Death Wish
+Deathcult Rogue
+Deathgaze Cockatrice
+Deconstruct
+Delusions of Mediocrity
+Demonlord Belzenlok
+Deny Entry
+Devout Monk
+Diabolic Machine
+Diregraf Rebirth
+Discordant Dirge
+Dizzy Spell
+Dogged Pursuit
+Donald Blake, Guise of Thor
+Draconic Disciple
+Dream Twist
+Drown in Sorrow
+Duskrider Peregrine
+Dutiful Thrull
+Dystopia
+Echoing Truth
+Ecstatic Electromancer
+Elanor Gardner
+Emissary of Despair
+End the Festivities
+Entrancing Melody
+Entropic Eidolon
+Equilibrium
+Essence Flux
+Explosive Revelation
+Fa'adiyah Seer
+Fable of Wolf and Owl
+Fatal Blow
+Fatestitcher
+Feldon of the Third Path
+Fierce Retribution
+Fin-Clade Fugitives
+Finale of Devastation
+Fireblast
+Five Hundred Year Diary
+Fixer, Techno Terror
+Flame Slash
+Floodbringer
+For the Family
+Forest
+Forge Devil
+Forsaken Sanctuary
+Foundry Hornet
+Frogmite
+Funeral Pyre
+Gamma Grotesque
+Genju of the Cedars
+Ghostly Changeling
+Giant Killer
+Glamdring
+Goblin Balloon Brigade
+Gorging Vulture
+Gravedigger
+Graypelt Refuge
+Greater Werewolf
+Grim Flayer
+Grim Haruspex
+Grim Poppet
+Grixis Battlemage
+Grotag Thrasher
+Gríma Wormtongue
+Guildless Commons
+Hampering Snare
+Harvest Gwyllion
+Havoc Demon
+Headwater Sentries
+Hearth Charm
+Hissing Iguanar
+Holy Justiciar
+Horn of the Mark
+Hornet Harasser
+Howling Gale
+Humility
+Hunted Troll
+Hurler Cyclops
+Hyena Pack
+Icon of Ancestry
+Ill-Gotten Inheritance
+Imperial Outrider
+Infectious Inquiry
+Inheritance
+Island
+Jace Beleren
+Jhoira's Toolbox
+Joyous Respite
+Juri, Master of the Revue
+Kavu Glider
+Keep Safe
+Keeper of Keys
+Keldon Arsonist
+Kelinore Bat
+Kiku, Night's Flower
+Krav, the Unredeemed
+Larger Than Life
+Lavabelly Sliver
+Leitmotif Composer
+Leyline Binding
+Lightning Wolf
+Liliana's Indignation
+Liliana, the Last Hope
+Limestone Golem
+Lingering Tormentor
+Lord of Change
+Lumbering Falls
+Lunar Force
+Madame Vastra
+Maja, Bretagard Protector
+Majestic Heliopterus
+Make a Wish
+Makindi Shieldmate
+Mana-Charged Dragon
+Mardu Heart-Piercer
+Matsu-Tribe Birdstalker
+Mayhem Devil
+Michiko's Reign of Truth
+Midnight Entourage
+Mindscour Dragon
+Mist Raven
+Mistblade Shinobi
+Mob Rule
+Monastery Flock
+Mountain
+Mountain Bandit
+Mystic Compass
+Mystic Redaction
+Mythic Proportions
+Nantuko Shaman
+Navigator's Ruin
+Nephalia Moondrakes
+Neurok Invisimancer
+Nezumi Graverobber
+Nick Fury, Spymaster
+Ninja of the Deep Hours
+Nissa, Who Shakes the World
+Nomadic Elf
+Nullmage Advocate
+Nut Collector
+Odylic Wraith
+Ogre Siegebreaker
+Oko's Accomplices
+Onyx Mage
+Oran-Rief Survivalist
+Orb of Dreams
+Overgrown Battlement
+Ovinize
+Pact of Negation
+Paired Tactician
+Pangosaur
+Paperfin Rascal
+Parasitic Strix
+Part the Veil
+Patrolling Peacemaker
+Patron Wizard
+Pestilent Wolf
+Pewter Golem
+Photon, Lady of Light
+Phyrexian Driver
+Phyrexian Reaper
+Phyrexian Soulgorger
+Pinion Feast
+Plains
+Planar Portal
+Plaxmanta
+Praetor's Counsel
+Price of Fame
+Priest of Forgotten Gods
+Putrid Warrior
+Qarsi Sadist
+Quartzwood Crasher
+Rakdos Keyrune
+Rathi Fiend
+Ravenous Gigamole
+Reanimate
+Rebuild
+Recon Craft Theta
+Remorseful Cleric
+Rendclaw Trow
+Renegade Demon
+Replication Specialist
+Retreat to Emeria
+Return to Action
+Return to Battle
+Rhonas's Monument
+Rise of Eagles
+Rise of the Witch-king
+Rise to Glory
+Rising of the Day
+Rootrunner
+Sabertooth Nishoba
+Saddle of the Cavalier
+Savage Punch
+Savannah
+Scribe of the Mindful
+Scroll of Avacyn
+Seasoned Pyromancer
+Sedge Troll
+Selesnya Keyrune
+Shapers of Nature
+Shelob's Ambush
+Shinka, the Bloodsoaked Keep
+Shrapnel Slinger
+Sift
+Silumgar Sorcerer
+Silver Erne
+Silverbluff Bridge
+Silverchase Fox
+Skyscanner
+Slash of Talons
+Sliversmith
+Snuff Out
+Solarion
+Soldevi Steam Beast
+Soul-Strike Technique
+Species Specialist
+Spectacular Showdown
+Spider-Man, Hometown Hero
+Spitting Image
+Squirming Mass
+Starved Rusalka
+Stone-Throwing Devils
+Stoneforge Acolyte
+Stonerise Spirit
+Storm Fleet Swashbuckler
+Storm-Kiln Artist
+Street Riot
+Strength of Cedars
+Structural Distortion
+Sudden Strength
+Summoner's Pact
+Sunbond
+Sundial of the Infinite
+Super Combo
+Svogthos, the Restless Tomb
+Swamp
+Sworn Companions
+Sylvan Awakening
+Tajuru Snarecaster
+Tangletrove Kelp
+Telekinetic Sliver
+Termination Facilitator
+Teshar, Ancestor's Apostle
+Thassa's Oracle
+There and Back Again
+Thermo-Alchemist
+They Came from the Pipes
+Thrashing Mudspawn
+Throne of the High City
+Thunder Drake
+Thunderclap
+Tiger Shark, Abyssal Hunter
+Tiller Engine
+Tinder Wall
+Tolabow, Loch Rascal
+Toski, Bearer of Secrets
+Totem Speaker
+Traitorous Instinct
+Transgress the Mind
+Transguild Promenade
+Tremor
+True Love's Kiss
+Tuktuk the Explorer
+Twinblade Assassins
+Twitch
+Uncle Istvan
+Uncomfortable Chill
+Uninvited Geist
+Unknown Shores
+Urban Utopia
+Urborg Uprising
+Urza's Chalice
+Utopia Vow
+Utrom Monitor
+Vampire of the Dire Moon
+Vampiric Link
+Vanguard Suppressor
+Vengeful Reaper
+Vengeful Rebel
+Vessel of Nascency
+Voice of Reason
+Vraska, Relic Seeker
+Vulshok Battlegear
+Wake of Vultures
+Wall of Frost
+Wall of Reverence
+War-Torch Goblin
+Warleader's Helix
+Warrior Angel
+Weapons Trainer
+Weaselback Redcap
+Wei Strike Force
+Wild Nacatl
+Will of the Temur
+Windreader Sphinx
+Wings of the Guard
+Wirewood Pride
+Witch's Cauldron
+Wolfkin Outcast
+Wolverine Pack
+Woodland Mystic
+Worldly Tutor
+Zephyr Sprite
+Zombie Infestation
+Zombie Outlander

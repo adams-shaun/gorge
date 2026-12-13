@@ -1,0 +1,589 @@
+Abzan Battle Priest
+Abzan Falconer
+Academy Manufactor
+Acclaimed Contender
+Adeline, Resplendent Cathar
+Aftermath Analyst
+Aid from the Cowl
+Alharu, Solemn Ritualist
+All Is Dust
+Ambition's Cost
+Amonkhet Raceway
+Ancient Stirrings
+Ancient Tomb
+Ankh of Mishra
+Arcade Gannon
+Arcane Sanctum
+Arcane Signet
+Archfiend of Despair
+Arid Mesa
+Armorcraft Judge
+Army of the Damned
+Artisan of Kozilek
+Arvad the Cursed
+Aryel, Knight of Windgrace
+Ash Barrens
+Assassin's Trophy
+Assaultron Dominator
+Austere Command
+Automated Assembly Line
+Awakening Zone
+Ayara, First of Locthwain
+Azusa, Lost but Seeking
+Bad Moon
+Badlands
+Baloth Prime
+Barren Moor
+Basalt Monolith
+Bayou
+Behemoth of Vault 0
+Blackcleave Cliffs
+Blazemire Verge
+Blood Artist
+Blood Crypt
+Blood Seeker
+Bloodchief Ascension
+Bloodforged Battle-Axe
+Bloodletter of Aclazotz
+Bloodstained Mire
+Blooming Marsh
+Bojuka Bog
+Bontu's Monument
+Boom
+Bottle-Cap Blast
+Braids, Arisen Nightmare
+Brass's Bounty
+Brawn
+Bretagard Stronghold
+Bright-Palm, Soul Awakener
+Brotherhood Scribe
+Brotherhood Vertibird
+Burgeoning
+Buried Ruin
+C.A.M.P.
+Canopy Vista
+Carrion Feeder
+Cascading Cataracts
+Castle Locthwain
+Cavern of Souls
+Cemetery Reaper
+Cemetery Recruitment
+Champion of Lambholt
+Champion of the Perished
+Chandra, Awakened Inferno
+Chaos Warp
+Charcoal Diamond
+Chittering Dispatcher
+Chivalric Alliance
+Choked Estuary
+Chromatic Orrery
+Cinder Glade
+Clifftop Retreat
+Combine Chrysalis
+Command Beacon
+Command Tower
+Commander's Sphere
+Conclave Mentor
+Conclave Sledge-Captain
+Conduit of Ruin
+Conduit of Worlds
+Conjurer's Mantle
+Constable of the Realm
+Constant Mists
+Consumed by Greed
+Consuming Corruption
+Copperline Gorge
+Corpse Knight
+Crack Open
+Crop Rotation
+Crucible of Worlds
+Crush Contraband
+Crypt Ghast
+Cryptbreaker
+Cultivate
+Curie, Emergent Intelligence
+Curse of Opulence
+Cutthroat Negotiator
+Cycle of Renewal
+Dance with Calamity
+Dark Fortress
+Dark Ritual
+Darksteel Monolith
+Dauthi Voidwalker
+Deadly Rollick
+Death Baron
+Death-Greeter's Champion
+Defense of the Heart
+Deflecting Swat
+Demonic Tutor
+Despark
+Diregraf Colossus
+Dispatch
+Distant Melody
+Dr. Madison Li
+Dragonskull Summit
+Dreamstone Hedron
+Dromoka's Command
+Echo Storm
+Echoes of Eternity
+Elder Owyn Lyons
+Eldrazi Monument
+Eldrazi Temple
+Eldritch Immunity
+Electrosiphon
+Elenda and Azor
+Elite Scaleguard
+Emergent Woodwurm
+Emrakul, the World Anew
+Endbringer
+Endless Ranks of the Dead
+Endurance Bobblehead
+Enduring Scalelord
+Entish Restoration
+Escape Tunnel
+Eternal Taskmaster
+Ethersworn Adjudicator
+Evendo Brushrazer
+Everflowing Chalice
+Everquill Phoenix
+Evolving Wilds
+Exotic Orchard
+Expert-Level Safe
+Exploration Broodship
+Exsanguinator Cavalry
+Eye of Ugin
+Fabled Passage
+Falkenrath Exterminator
+Farseek
+Fate Unraveler
+Feldon of the Third Path
+Fell the Mighty
+Fellwar Stone
+Ferrous Lake
+Fertilid
+Field of Ruin
+Fierce Guardianship
+Fiery Confluence
+Fiery Emancipation
+Flamerush Rider
+Flameshadow Conjuring
+Flayer of Loyalties
+Fleshbag Marauder
+Fog
+Foreboding Ruins
+Forest
+Forgotten Ancient
+Forsaken Monument
+Fortified Village
+Foulmire Knight // Profane Insight
+Fractured Powerstone
+Frontier Bivouac
+Frostboil Snarl
+Fulminator Mage
+Furycalm Snarl
+Gamble
+Game Trail
+Gavony Township
+Geier Reach Sanitarium
+Generous Gift
+Genesis Hydra
+Ghirapur Aether Grid
+Ghoulcaller Gisa
+Gilded Goose
+Gimbal, Gremlin Prodigy
+Glacial Fortress
+Glaring Fleshraker
+Gleeful Arsonist
+Glimmer of Genius
+Go for the Throat
+God-Eternal Bontu
+Good-Fortune Unicorn
+Grave Titan
+Graveborn Muse
+Gravecrawler
+Graven Cairns
+Gray Merchant of Asphodel
+Grim Tutor
+Gruul Signet
+Guardian Scalelord
+Gyre Sage
+HELIOS One
+Haakon, Stromgald Scourge
+Hamza, Guardian of Arashin
+Harrow
+Harsh Mentor
+Haunted Ridge
+Headless Rider
+Hearthhull, the Worldseed
+Heaven // Earth
+Hedron Archive
+Hedron Detonator
+Hellkite Igniter
+Herald of Hoofbeats
+Herald of Kozilek
+Herald's Horn
+Hero of Bladehold
+Heroic Intervention
+High Sentinels of Arashin
+Hindervines
+Horizon Explorer
+Horn of Greed
+Icetill Explorer
+Ichor Elixir
+Imperial Seal
+Imprisoned in the Moon
+Incubation Druid
+Infernal Idol
+Inscription of Abundance
+Inspiring Call
+Inspiring Statuary
+Intelligence Bobblehead
+Ion Storm
+Irrigated Farmland
+Island
+It That Betrays
+It That Heralds the End
+Izzet Signet
+James, Wandering Dad
+Jeska's Will
+Jokulhaups
+Josu Vess, Lich Knight
+Jungle Shrine
+Juniper Order Ranger
+Junk Winder
+Kaervek the Merciless
+Kalitas, Traitor of Ghet
+Kalonian Hydra
+Karazikar, the Eye Tyrant
+Kederekt Parasite
+Kessig Wolf Run
+Knight Exemplar
+Knight of the Last Breath
+Knight of the White Orchid
+Knights of the Black Rose
+Knights' Charge
+Kodama's Reach
+Kozilek's Command
+Kozilek's Unsealing
+Kozilek, the Great Distortion
+Krenko, Tin Street Kingpin
+Krosan Verge
+Last One Standing
+Liberty Prime, Recharged
+Lightning Greaves
+Liliana's Mastery
+Liliana's Reaver
+Liliana's Standard Bearer
+Llanowar Reborn
+Locthwain Lancer
+Lord Windgrace
+Lord of the Accursed
+Lord of the Undead
+Loyal Apprentice
+Mana Vault
+Manabarbs
+Managorger Hydra
+Marchesa's Decree
+Marsh Flats
+Master of Etherium
+Masterful Replication
+Maul of the Skyclaves
+Mayhem Devil
+Meathook Massacre II
+Mechanized Production
+Memorial to Folly
+Midnight Reaper
+Mikaeus, the Lunarch
+Mind Stone
+Mindless Automaton
+Mire Triton
+Mirror-Style Master
+Moan of the Unhallowed
+Mogis, God of Slaughter
+Mossfire Valley
+Mosswort Bridge
+Mountain
+Murderous Rider // Swift End
+Mutilate
+Mwonvuli Acid-Moss
+Myriad Landscape
+Mystic Forge
+Mystic Monastery
+Nature's Lore
+Necrodominance
+Necropotence
+Necrotic Hex
+Nerd Rage
+Nick Valentine, Private Eye
+Night's Whisper
+Not of This World
+Noxious Ghoul
+Nuka-Cola Vending Machine
+Null Elemental Blast
+Nulldrifter
+Ob Nixilis, Captive Kingpin
+Oblivion Sower
+Ojer Axonil, Deepest Might
+Omnath, Locus of Rage
+One with the Machine
+Open the Graves
+Open the Vaults
+Oracle of Mul Daya
+Order of Midnight // Alter Fate
+Orzhov Signet
+Overencumbered
+Oversold Cemetery
+Pain Distributor
+Painful Truths
+Paladin Danse, Steel Maverick
+Panharmonicon
+Patchwork Banner
+Path of Ancestry
+Path of Annihilation
+Path of the Animist
+Path of the Enigma
+Path of the Pyromancer
+Path to Exile
+Perplexing Test
+Phyrexian Arena
+Phyrexian Obliterator
+Pia and Kiran Nalaar
+Plains
+Planar Engineering
+Planetary Annihilation
+Plasma Caster
+Plateau
+Polluted Delta
+Port Town
+Prairie Stream
+Price of Progress
+Pridemalkin
+Prismatic Vista
+Profane Tutor
+Promise of Loyalty
+Pull from Tomorrow
+Purphoros, God of the Forge
+Putrefy
+Ragavan, Nimble Pilferer
+Rakdos Signet
+Rakdos, Lord of Riots
+Ramunap Excavator
+Rashmi and Ragavan
+Razorkin Needlehead
+Razorlash Transmogrant
+Razortide Bridge
+Read the Bones
+Reality Shift
+Realms Uncharted
+Red Death, Shipwrecker
+Reliquary Tower
+Replicating Ring
+Restless Cottage
+Restoration Angel
+Return to Dust
+Return to Nature
+Reverse Engineer
+Rex, Cyber-Hound
+Rise and Shine
+Rise of the Eldrazi
+Rishkar, Peema Renegade
+Roaming Throne
+Robobrain War Mind
+Rockfall Vale
+Rogue's Passage
+Roiling Regrowth
+Roiling Vortex
+Root Out
+Rootbound Crag
+Rustvale Bridge
+Saheeli's Artistry
+Saheeli, Sublime Artificer
+Sanctum of Ugin
+Sandsteppe War Riders
+Savage Lands
+Savannah
+Scalding Tarn
+Scapeshift
+Schema Thief
+Screaming Nemesis
+Scrubland
+Semester's End
+Sentinel Sarah Lyons
+Sentry Bot
+Shadowblood Ridge
+Shalai and Hallar
+Sharding Sphinx
+Shaun, Father of Synths
+Sheoldred, the Apocalypse
+Shimmer Dragon
+Shineshadow Snarl
+Shrine of the Forsaken Gods
+Sidar Jabari of Zhalfir
+Sigiled Sword of Valeron
+Sign in Blood
+Silverbluff Bridge
+Silverwing Squadron
+Simic Growth Chamber
+Simic Signet
+Sire of Seven Deaths
+Skittering Cicada
+Skyclave Relic
+Skycloud Expanse
+Skyshroud Claim
+Slurrk, All-Ingesting
+Smitten Swordmaster // Curry Favor
+Smoldering Marsh
+Snapping Voidcraw
+Sol Ring
+Solemn Simulacrum
+Solphim, Mayhem Dominus
+Soulless One
+Sower of Discord
+Sowing Mycospawn
+Spawnbed Protector
+Spell Swindle
+Spiked Corridor
+Spine of Ish Sah
+Spinerock Knoll
+Spire of Industry
+Splendid Reclamation
+Static Orb
+Steel Overseer
+Stone Rain
+Strionic Resonator
+Stroke of Genius
+Struggle // Survive
+Sulfur Falls
+Sulfuric Vortex
+Sulfurous Springs
+Sungrass Prairie
+Sunken Hollow
+Sunscorch Regent
+Swamp
+Swords to Plowshares
+Synth Eradicator
+Synth Infiltrator
+Syphon Flesh
+Syr Elenora, the Discerning
+Syr Konrad, the Grim
+Szarel, Genesis Shepherd
+T-45 Power Armor
+Taiga
+Tainted Peak
+Talisman of Conviction
+Talisman of Creativity
+Talisman of Curiosity
+Talisman of Indulgence
+Talisman of Progress
+Talisman of Resilience
+Talisman of Unity
+Temple of Abandon
+Temple of Deceit
+Temple of Enlightenment
+Temple of Epiphany
+Temple of Mystery
+Temple of Plenty
+Temple of Silence
+Temple of Triumph
+Temple of the False God
+Tempt with Discovery
+Tendrils of Corruption
+Terminate
+Terramorphic Expanse
+The Lord of Pain
+The Meathook Massacre
+The Motherlode, Excavator
+The One Ring
+The Prydwen, Steel Flagship
+Thirst for Knowledge
+Thopter Assembly
+Thopter Spy Network
+Thornspire Verge
+Thought Vessel
+Thoughtcast
+Thran Dynamo
+Three Tree City
+Thriving Heath
+Thriving Isle
+Thriving Moor
+Through the Forest Gate
+Time Wipe
+Tireless Provisioner
+Tireless Tracker
+Together Forever
+Tomb of the Spirit Dragon
+Torment of Hailfire
+Toxic Deluge
+Treasure Vault
+Triskelion
+Troop of Ponies
+Tropical Island
+Tundra
+Ugin's Labyrinth
+Ugin, Eye of the Storms
+Ugin, the Ineffable
+Ulalek, Fused Atrocity
+Ulamog's Dreadsire
+Ulamog, the Ceaseless Hunger
+Unbreakable Formation
+Uncivil Unrest
+Undead Augur
+Undead Butler
+Undead Warchief
+Underground Sea
+Underworld Dreams
+Unexpected Windfall
+Unholy Annex
+Urza's Incubator
+Urza's Mine
+Urza's Power Plant
+Urza's Saga
+Urza's Tower
+Urza's Workshop
+Valakut Exploration
+Valgavoth, Harrower of Souls
+Valiant Knight
+Vampires' Vengeance
+Vampiric Tutor
+Vanquisher's Banner
+Vault 112: Sadistic Simulation
+Vault 13: Dweller's Journey
+Vedalken Humiliator
+Vedalken Orrery
+Vein Ripper
+Vengeful Dead
+Verdant Catacombs
+Vexing Devil
+Vial Smasher the Fierce
+Vineglimmer Snarl
+Virtue of Persistence
+Virtue of Strength
+Vodalian Wave-Knight
+Volcanic Island
+Vona, Butcher of Magan
+Wake the Past
+Walk-In Closet
+Wastescape Battlemage
+Wastewood Verge
+Wayfarer's Bauble
+Weirding Wood
+Whirler Rogue
+Wight of Precinct Six
+Windgrace's Judgment
+Wintermoor Commander
+Witch's Clinic
+Witch's Cottage
+Withering Torment
+Wood Elves
+Wooded Foothills
+Woodland Cemetery
+Workshop Elders
+World Breaker
+Worn Powerstone
+Worthy Knight
+Wrenn and Six
+Xerex Strobe-Knight
+Zhulodok, Void Gorger
+Ziatora's Proving Ground
+Zo-Zu the Punisher
+Zul Ashur, Lich Lord

@@ -1,0 +1,248 @@
+card	lir16	plays	keys	unused	branches	missing_branches
+A-Elderleaf Mentor	9dedcdf1565aada2	6	1/1		0/1	ix:resp
+A-Goldspan Dragon	709e74b3e12ae92d	8	1/1		0/1	ix:resp
+Abstruse Interference	8e3a9496a8e7136b	4	0/0		1/2	ix:resp
+Advocate of the Beast	7ae5e7d97b2c2997	6	1/1		1/1	
+Aether Shockwave	75b10252b6ac44d2	4	0/0		2/2	
+Akki Rockspeaker	1c877c1f66b78259	14	1/1		0/1	ix:resp
+Akoum Boulderfoot	6620cb34c344358a	6	1/1		0/1	ix:resp
+Akoum Warrior	93c44d82dae98e49	4	1/1		0/1	ix:resp
+Amulet of Kroog	45e61056e1e6a801	4	1/1		0/1	ix:resp
+Ancient Silver Dragon	df645b3c75227396	4	1/1		0/1	ix:resp
+Arcbound Hybrid	3677aaa97f6a4c8c	3	1/1		0/3	f0/t0/opt:n,f0/t0/opt:y,ix:resp
+Arena Athlete	5a45afd37bf395da	5	1/1		0/1	ix:resp
+Ashling the Pilgrim	f4b22dd4dbc992b4	4	1/1		0/1	ix:resp
+Asylum Visitor	bf728c4d43839c64	4	1/1		0/1	ix:resp
+Attrition	0ef985a4765623fd	5	1/1		1/1	
+Attune with Aether	47a101d74ddc953c	4	0/0		1/2	ix:resp
+Aven Liberator	133421ad9dd5171d	3	1/1		1/3	cast/alt:none,ix:resp
+Avenger of Zendikar	611d64114ddb7a9c	3	2/2		0/3	f0/t1/opt:n,f0/t1/opt:y,ix:resp
+Banish from Edoras	c770228c6f252608	4	0/0		1/2	ix:resp
+Barrier Breach	5e7933b162e2d6bd	6	1/1		1/2	ix:resp
+Blade Banish	23ccd296f8fdd0db	6	0/0		1/2	ix:resp
+Blade Splicer	4bf7b38627473819	4	1/1		0/1	ix:resp
+Blood Rites	52d32a5b24499be7	4	1/1		1/1	
+Bloodcrusher of Khorne	82f674575c36ed1f	7	0/0		0/0	
+Bloodthirsty Aerialist	61faf54556940fd1	5	1/1		0/1	ix:resp
+Blunt the Assault	0a9df5063530adf1	10	0/0		1/2	ix:resp
+Boggart Arsonists	3efcd2e324918e16	6	1/1		1/1	
+Border Guard	66f3fd32e845afd1	4	0/0		0/0	
+Boreal Elemental	54202da3062daaa9	4	0/0		0/0	
+Bottle Golems	e3079004ea6eac43	4	1/1		0/1	ix:resp
+Brawl-Bash Ogre	61090b900dad4022	4	1/1		0/3	f0/t0/opt:n,f0/t0/opt:y,ix:resp
+Bull Hippo	555877f6a29d6648	6	0/0		0/0	
+Bushi Tenderfoot	0e239a08368a4403	63	3/3		1/1	
+Cartouche of Zeal	e6e0191f2f3d783b	8	1/1		2/2	
+Castaway's Despair	2a16c4f02fe18444	3	1/1		2/2	
+Celestial Purge	fc7614349e489e95	7	0/0		2/2	
+Champion of Wits	e56fd3fab5a9a1ee	11	2/2		0/1	ix:resp
+Channel the Suns	6e9449f2faaba16f	3	0/0		1/2	ix:resp
+Chaotic Goo	5543eafb58cebe80	5	1/1		0/3	f0/t0/opt:n,f0/t0/opt:y,ix:resp
+Charging Monstrosaur	9bfd313317e938bd	6	0/0		0/0	
+Chatter of the Squirrel	1b2ac842c78713d3	6	0/0		3/4	ix:resp
+Cho-Arrim Bruiser	8da9466c6dc4cc46	3	1/1		0/1	ix:resp
+Cloak of Feathers	13ff21a010b55211	4	0/0		1/2	ix:resp
+Cloud Elemental	dc4854121b224215	3	0/0		0/0	
+Cloudchaser Kestrel	1b4d06b603f67e1d	5	2/2		1/1	
+Cognivore	067dffb8c72cd043	4	0/0		0/0	
+Colossus of Akros	f965b58ddd1e5fe2	4	1/1		0/1	ix:resp
+Combust	201f5d6ee6aec5b7	4	0/0		1/2	ix:resp
+Conclave Mentor	1734751da5fc61e0	5	1/1		0/1	ix:resp
+Consuming Sinkhole	aaba51e0a0b7d214	69	0/0		2/2	
+Copper Host Crusher	5f977d1c52fe5ad0	3	0/0		0/0	
+Court Homunculus	0ce5e66f433ca485	11	0/0		0/0	
+Court of Grace	3f6d129e1128e59d	6	2/2		1/1	
+Curious Altisaur	4fd65777f2356619	5	1/1		0/1	ix:resp
+Cut	7b1b4871806241d5	13	0/0		4/7	f1/s,f1/s/x+,f1/s/x0
+Damning Verdict	1dccb20420d30c22	5	0/0		1/2	ix:resp
+Dark Ritual	4016e227d34cd7ba	12	0/0		2/2	
+Darksteel Angel	390c64cd170b7e78	3	0/0		0/0	
+Death's Presence	fb2c2b24647bb67f	25	1/1		0/1	ix:resp
+Death-Hood Cobra	d778d66aca808390	6	2/2		1/1	
+Dementia Bat	7fefb2d594260e1b	3	1/1		0/1	ix:resp
+Demon of Loathing	e06d1882a2b202ad	4	1/1		0/1	ix:resp
+Demonic Tutor	e78fccb54d2ffe91	10	0/0		1/2	ix:resp
+Deploy the Gatewatch	6018c9bff07904ba	7	0/0		2/2	
+Dismiss	98c54a5dacadbdcc	4	0/0		1/2	ix:resp
+Draugr Thought-Thief	eafff8feb9916d5a	4	1/1		0/1	ix:resp
+Drown in Ichor	43334b7985e29b44	7	0/0		1/2	ix:resp
+Dryad Greenseeker	10da06049d9715a6	4	1/1		0/1	ix:resp
+Duskhunter Bat	4f0b1730f213e3a8	8	0/0		0/0	
+Dwarven Warriors	4f547993319d89ea	3	1/1		1/1	
+Eastfarthing Farmer	9239456232cabf37	6	1/1		0/1	ix:resp
+Eidolon of Countless Battles	bc5b37372736de1d	8	0/0		2/2	
+Elas il-Kor, Sadistic Pilgrim	4cceb7c3633ef5a2	8	2/2		1/1	
+Electric Revelation	25a8c22df611b5d4	8	0/0		4/4	
+Elvish Eulogist	31a072bf359b170f	4	1/1		0/1	ix:resp
+Endurance Bobblehead	fc15a4d77c37e468	6	2/2		0/1	ix:resp
+Ertai Resurrected	e1bd5cb95e80692e	4	1/1		0/1	ix:resp
+Eternal Skylord	8b6a49b6344af639	4	1/1		0/1	ix:resp
+Evaporate	3063c6f97bbe6f92	4	0/0		1/2	ix:resp
+Explosive Impact	72838393582bdc92	4	0/0		1/2	ix:resp
+Eye of Nowhere	03883b778672e449	4	0/0		1/2	ix:resp
+Facevaulter	2909076beb61b45a	8	1/1		1/1	
+Familiar Ground	9e019d807c452cca	4	0/0		0/0	
+Farm	2f4db5359f1f465f	6	0/0		3/5	f1/s,ix:resp
+Fault Riders	1571f38303f14c0a	8	1/1		1/1	
+Feral Abomination	f1081f770e37d37f	4	0/0		0/0	
+Filigree Fracture	670dceaaa8bb9af1	6	0/0		2/2	
+Flamekin Harbinger	0288122736a63d93	8	1/1		0/3	f0/t0/opt:n,f0/t0/opt:y,ix:resp
+Floating-Dream Zubera	520f297966eac78a	14	1/1		0/1	ix:resp
+Flying Dolphin-Fish	71421889e414afcb	6	0/0		0/0	
+Flywheel Racer	d35861af7b172ee9	6	2/2		1/1	
+Foul Orchard	13a8a74907ad50fa	12	1/1		0/1	ix:resp
+Frogtosser Banneret	755c354027fd2824	10	0/0		0/0	
+Frontline Devastator	277bee8fe4fac8a5	4	2/2		1/1	
+Frostweb Spider	b2db8676c700f7e1	8	1/1		0/1	ix:resp
+Gaea's Embrace	ee212e4d653d8d21	4	1/1		2/2	
+Garrison Griffin	4c8c27bbdfe89372	12	1/1		0/1	ix:resp
+Genasi Enforcers	7ae475822fe905c5	4	2/2		0/1	ix:resp
+General Kreat, the Boltbringer	690ad04671b9a6d7	6	2/2		0/1	ix:resp
+Ghitu Journeymage	a97ad09b811fcb82	4	1/1		0/1	ix:resp
+Ghost-Spider, Gwen Stacy	3364cd27780b8394	3	1/1		1/1	
+Gisa's Bidding	222d17a4cd4c92c6	12	0/0		1/2	ix:resp
+Glare of Subdual	e82f9ccbf8daa479	5	1/1		1/1	
+Go-Shintai of Shared Purpose	2e513825a4c9d0cd	6	1/1		0/1	ix:resp
+Goblin Tutor	5e1c4709480ba930	6	0/0		2/2	
+Grip of Desolation	a32d280394672b49	4	0/0		1/2	ix:resp
+Grollub	e3116e66fca8570d	4	1/1		0/1	ix:resp
+Hasran Ogress	8939eb42c6436bd1	4	1/1		0/1	ix:resp
+Heart Sliver	0dd78a85bc43e35d	6	0/0		0/0	
+Heliod's Pilgrim	05d3608d962c6c8e	4	1/1		0/3	f0/t0/opt:n,f0/t0/opt:y,ix:resp
+Heroic Charge	2d50c74879c0a100	8	0/0		3/4	ix:resp
+Highway Robber	4cc39da9a221e5ec	4	1/1		0/1	ix:resp
+Hold the Line	52dba1ebbf5ed907	4	0/0		1/2	ix:resp
+Honor the Past	ae5a9461d21425d8	3	0/0		1/2	ix:resp
+Idle Thoughts	69de54507b1835c1	4	1/1		1/1	
+Infernal Sovereign	e092ac3a02853f04	4	2/2		1/1	
+Inferno	afc7d8d6b7bad2a9	8	0/0		2/2	
+Into Thin Air	7b4a90205f1f1a80	4	0/0		1/2	ix:resp
+Invasion of Segovia	d28a230e9692bac2	4	2/2		1/1	
+Knight of Old Benalia	c2e4f7038eb3f6ec	8	1/1		3/3	
+Krosan Restorer	d92fd6b84181b468	6	2/2		0/1	ix:resp
+Kruin Striker	dbb51f5c9bae5ba2	4	1/1		0/1	ix:resp
+Kukemssa Pirates	0273c4e4bed563ba	4	1/1		0/1	ix:resp
+Lancer Sliver	76a74b77bba6a153	5	0/0		0/0	
+Lavakin Brawler	f6629e87dd7865ad	4	1/1		0/1	ix:resp
+Levitating Statue	90119dadde7ea2ce	6	2/2		1/1	
+Leyline Dowser	a236a7d862f74f42	6	2/2		0/1	ix:resp
+Light the Way	f11cb04f318b08e0	3	0/0		2/2	
+Luminarch Ascension	38fdfddb010b3cd3	7	2/2		1/3	f0/t0/opt:n,f0/t0/opt:y
+Lure	9ced1345a90e21cc	3	0/0		1/2	ix:resp
+Luxury Suite	2362b0253117ef22	16	1/1		0/1	ix:resp
+Lydia Frye	e63eabc2879254f8	4	1/1		0/1	ix:resp
+Lys Alana Bowmaster	1fc7ab58554ea0a5	4	1/1		0/3	f0/t0/opt:n,f0/t0/opt:y,ix:resp
+Magus of the Candelabra	b116c1f49741c075	16	1/1		1/1	
+Manaweft Sliver	8c556ca2a1e27b7e	4	0/0		0/0	
+Mandibular Kite	5f19e89369943863	4	2/2		1/1	
+Memory Drain	c46fd829c51d7202	3	0/0		1/2	ix:resp
+Mercurial Spelldancer	5140695b8f8e5b39	4	2/2		0/1	ix:resp
+Merrow Witsniper	4fb975d036efc4c7	12	1/1		0/1	ix:resp
+Mesa Falcon	903c7c457b5cb1e4	8	1/1		1/1	
+Mesa Lynx	7ccdbd32c1be062a	5	0/0		0/0	
+Mindless Null	a765b6fba3bc77f0	4	0/0		0/0	
+Mire Blight	98df71dfa6b06a3d	6	1/1		1/2	ix:resp
+Mistcutter Hydra	2de897cc411ea6cb	5	0/0		0/0	
+Misthios's Fury	155b18c98f9c4537	12	0/0		2/2	
+Mistmeadow Skulk	9b174e2944506280	4	0/0		0/0	
+Morbid Bloom	7b097cd23dea84d4	8	0/0		1/2	ix:resp
+Mortician Beetle	d7f2cc00ffcf62d4	7	1/1		0/3	f0/t0/opt:n,f0/t0/opt:y,ix:resp
+Mukotai Soulripper	67c0d8776cf746a4	8	2/2		1/1	
+Mystic Restraints	b496d88f717cd75b	12	1/1		2/2	
+Nadier, Agent of the Duskenel	9528eda2438c244d	4	2/2		1/1	
+Night Scythe	8eaa9c81ea0207bf	3	2/2		1/1	
+Nimbus of the Isles	c82b01f10e81e394	4	0/0		0/0	
+Oni Possession	e0f135010e3f4566	4	1/1		1/2	ix:resp
+Ovalchase Daredevil	da6eba29cc55f47c	12	1/1		0/3	f0/t0/opt:n,f0/t0/opt:y,ix:resp
+Overrule	338a725121618a58	4	0/0		2/4	f0/s/x0,ix:resp
+Pattern of Rebirth	f8d43138beeffdf3	4	1/1		1/2	ix:resp
+Peer Through Depths	d0bec7273520c057	6	0/0		1/2	ix:resp
+Penance Stare	f6dd18f79d56e3e0	5	0/0		1/2	ix:resp
+Pest Infestation	089a4fa800ae3be1	4	0/0		2/4	f0/s/x0,ix:resp
+Phantasmal Sphere	1b1889e3eb82d388	4	2/2		0/1	ix:resp
+Phoenix Chick	9d8ef778dbdb45c5	5	1/1		0/1	ix:resp
+Pious Evangel	3405162343c2afb3	4	3/3		0/1	ix:resp
+Pious Wayfarer	c2ffbc6dec7b5ccc	3	1/1		0/1	ix:resp
+Plateau	9863c7d3c3d8d399	12	2/2		0/1	ix:resp
+Prakhata Pillar-Bug	4856157e9f2f3f44	6	1/1		0/1	ix:resp
+Precognition Field	ba9459db912443dc	4	1/1		1/1	
+Prized Statue	3fc6347c4a4dd774	4	2/2		0/1	ix:resp
+Proven Combatant	119011b6cdeb5d6e	7	1/1		0/1	ix:resp
+Provoke	1927cf5f31f1c64e	3	0/0		2/2	
+Pygmy Pyrosaur	03c0b2cbfb21db7e	4	1/1		0/1	ix:resp
+Quickchange	2f616499b41a8ad0	8	0/0		2/2	
+Quicksilver Dagger	7fc70a11bcf46bc9	4	0/0		2/2	
+Radiant Fountain	1e041f359ea30061	15	2/2		0/1	ix:resp
+Raging Spirit	f9ad9a26c24fae84	4	1/1		1/1	
+Rakka Mar	c7acdf82078f50bc	4	1/1		1/1	
+Rakshasa's Secret	c17edfcfb9c791fb	4	0/0		1/2	ix:resp
+Rampaging Monument	e375a9b9fca75169	6	1/1		0/1	ix:resp
+Ranger Class	47c93d9c14873a29	6	4/4		0/1	ix:resp
+Ravenloft Adventurer	31a684881da81801	11	2/2		0/1	ix:resp
+Ravenous Harpy	0104258b9627be58	4	1/1		0/1	ix:resp
+Reckless Imp	3a4c602681840bb2	12	0/0		2/2	
+Recross the Paths	0f2572fcd43e9193	4	0/0		1/2	ix:resp
+Redwood Treefolk	74772f6fadc55255	7	0/0		0/0	
+Relic of Progenitus	317974f6c8e368ec	6	2/2		0/1	ix:resp
+Rescue Retriever	a70a6817ff49a5aa	5	1/1		0/1	ix:resp
+Rhox Meditant	82f31e157ebac6ad	3	1/1		1/1	
+Rofellos, Llanowar Emissary	24abf4b73e08de73	3	1/1		0/1	ix:resp
+Root Greevil	def19c81f79ab70e	3	1/1		1/1	
+Rotted Hulk	ae6b6407731b5db7	4	0/0		0/0	
+Rotting Mastodon	dbcc44e934c30e54	4	0/0		0/0	
+Sarcomancy	456e196305565d59	6	2/2		0/1	ix:resp
+Savage Thallid	3e541ab1599bc217	8	3/3		1/1	
+Scragnoth	c16a2b2dcc6bc954	5	0/0		0/0	
+Sewerdreg	dab87112e73f01b2	6	1/1		0/1	ix:resp
+Shanna, Sisay's Legacy	7f2b94337e08e70d	6	0/0		0/0	
+Shieldmate's Blessing	91f0ec1ede912277	6	0/0		2/2	
+Sizzle	068432165589f605	4	0/0		1/2	ix:resp
+Skyclave Shade	ecdcd108240338a1	3	1/1		1/3	cast/alt:kicked,ix:resp
+Skyshroud Troll	cb852c49e3bca104	4	1/1		1/1	
+Sokka, Swordmaster	57eafca79c98ec24	8	1/1		0/1	ix:resp
+Sonic Screwdriver	168f84b6aa170072	5	4/4		0/1	ix:resp
+Soul Bleed	4c4338ec96c1e1fb	7	1/1		2/2	
+Squall Line	11be3bb1b639b381	4	0/0		3/4	f0/s/x0
+Stampeding Horncrest	3494b9ec62af1d10	4	0/0		0/0	
+Steady Progress	a4cef3e6d4be2954	4	0/0		1/2	ix:resp
+Storm Crow	68ab9f2ac1943e67	12	0/0		0/0	
+Strandwalker	3587eaca0aecb313	8	2/2		0/1	ix:resp
+Strike It Rich	8c822a83734b9fae	22	0/0		3/4	ix:resp
+Sunblade Angel	38ace76c9f490d60	10	0/0		0/0	
+Sure-Footed Infiltrator	c70d5094b324b84f	5	2/2		0/1	ix:resp
+Surreal Memoir	fb97a45aded28399	12	0/0		1/2	ix:resp
+Territorial Aetherkite	e68a92eabadf7237	4	1/1		0/1	ix:resp
+Tezzeret's Touch	498134adc120c39a	5	1/1		2/2	
+The Unspeakable	ca366311c699b77c	4	1/1		0/3	f0/t0/opt:n,f0/t0/opt:y,ix:resp
+Thran Lens	7eae2099f3b2d778	10	0/0		0/0	
+Thunder Wall	b79042ece3c9e901	6	1/1		1/1	
+Titanic Brawl	0c104d2b6ec7008a	7	0/0		2/2	
+Toph, Earthbending Master	2ad409b3c7cd55a4	4	2/2		0/1	ix:resp
+Triumphant Adventurer	2e29e90ce08f62cd	4	1/1		0/1	ix:resp
+True Conviction	ba3973b3d50957e5	5	0/0		0/0	
+Try-My-Deck Elemental	3840eb4b4177eb05	3	0/0		0/0	
+Turnabout	39f0619628aba853	4	0/0		1/2	ix:resp
+Unnatural Speed	01959e87b61f6f48	6	0/0		1/2	ix:resp
+Unwavering Initiate	29b674f3413a81df	3	1/1		0/1	ix:resp
+Urborg, Tomb of Yawgmoth	b8a5b0958546ca96	7	0/0		0/0	
+Urza's Cave	5eaf7852b36bc0df	10	2/2		0/1	ix:resp
+Valakut Fireboar	53ea89743e709d1d	4	1/1		0/1	ix:resp
+Value Town	6f4e7c3e048046a1	24	1/1		0/2	f1/s,ix:resp
+Vaporkin	e366e826894f1096	4	0/0		0/0	
+Veilborn Ghoul	5cdc9680114ac77a	4	1/1		0/3	f0/t0/opt:n,f0/t0/opt:y,ix:resp
+Vexing Sphinx	3f85457aabccf346	8	2/2		0/1	ix:resp
+Vindictive Flamestoker	38f5dcccbad881ad	4	2/2		0/1	ix:resp
+Viridian Zealot	e050a00bd5975a6f	8	1/1		0/1	ix:resp
+Vivid Revival	0d44b681287d8277	3	0/0		1/2	ix:resp
+Vivisection	154e638428835d9d	4	0/0		1/2	ix:resp
+Voda Sea Scavenger	7543fb8314fcaea4	4	1/1		0/1	ix:resp
+Walking Archive	4650562fe3985ab2	4	2/2		0/1	ix:resp
+Warleader's Helix	370fb45690050f6d	6	0/0		1/2	ix:resp
+Wave-Wing Elemental	ad2bc0a271533ba6	4	1/1		0/1	ix:resp
+Wheel and Deal	a011dd397be5a912	4	0/0		1/2	ix:resp
+Wild Crocodile	953aede19e3ac2c4	9	1/1		0/1	ix:resp
+Wilderness Elemental	b1ffff6bdc456ae2	3	0/0		0/0	
+Witch's Mist	2e13e9b24d660c8c	5	1/1		1/1	
+Witness of Tomorrows	f11687a9be46948c	4	1/1		1/1	
+Wose Pathfinder	343f212c7c4d134f	4	2/2		0/1	ix:resp
+Xanthic Statue	9250703625a44a5a	3	1/1		1/1	

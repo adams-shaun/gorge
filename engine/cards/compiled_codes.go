@@ -1,0 +1,717 @@
+package cards
+
+import "strings"
+
+// Runtime catalog IDs are one-based. Zero is always unknown or unbound.
+type (
+	FaceID    uint32
+	AbilityID uint32
+	StringID  uint32
+)
+
+type SAKind uint8
+
+const (
+	SAKindUnknown   SAKind = 0
+	SAKindSpell     SAKind = 1
+	SAKindActivated SAKind = 2
+	SAKindDrawback  SAKind = 3
+	SAKindStatic    SAKind = 4
+)
+
+// KindCode classifies the live ability kind, including unbound and copied
+// abilities whose Kind may differ from the original compiled catalog entry.
+func (s *SA) KindCode() SAKind {
+	if s == nil {
+		return SAKindUnknown
+	}
+	return saKindCode(s.Kind)
+}
+
+func saKindCode(kind string) SAKind {
+	switch kind {
+	case "SP":
+		return SAKindSpell
+	case "AB":
+		return SAKindActivated
+	case "DB":
+		return SAKindDrawback
+	case "ST":
+		return SAKindStatic
+	default:
+		return SAKindUnknown
+	}
+}
+
+// APICode is the stable opcode for an engine-owned effect API. Values are
+// explicit and append-only; changing an assigned value requires a catalog
+// schema bump.
+type APICode uint16
+
+const (
+	APIUnknown               APICode = 0
+	APIAddTurn               APICode = 1
+	APIAmass                 APICode = 2
+	APIAnimate               APICode = 3
+	APIAttach                APICode = 4
+	APIBecomeMonarch         APICode = 5
+	APIBranch                APICode = 6
+	APIChangeTargets         APICode = 7
+	APIChangeZone            APICode = 8
+	APIChangeZoneAll         APICode = 9
+	APICharm                 APICode = 10
+	APIChooseCard            APICode = 11
+	APIChooseNumber          APICode = 12
+	APIChoosePlayer          APICode = 13
+	APIChooseType            APICode = 14
+	APICleanup               APICode = 15
+	APIControlSpell          APICode = 16
+	APICopySpellAbility      APICode = 17
+	APICounter               APICode = 18
+	APICumulativeUpkeep      APICode = 19
+	APIDamageAll             APICode = 20
+	APIDealDamage            APICode = 21
+	APIDelayedTrigger        APICode = 22
+	APIDestroy               APICode = 23
+	APIDestroyAll            APICode = 24
+	APIDig                   APICode = 25
+	APIDiscard               APICode = 26
+	APIDraw                  APICode = 27
+	APIEffect                APICode = 28
+	APIEncore                APICode = 29
+	APIExtort                APICode = 30
+	APIFog                   APICode = 31
+	APIGainControl           APICode = 32
+	APIGainLife              APICode = 33
+	APIGoad                  APICode = 34
+	APIHideaway              APICode = 35
+	APILoseLife              APICode = 36
+	APILosesGame             APICode = 37
+	APIMana                  APICode = 38
+	APIManaReflected         APICode = 39
+	APIMill                  APICode = 40
+	APIMyriad                APICode = 41
+	APINameCard              APICode = 42
+	APIPair                  APICode = 43
+	APIPeekAndReveal         APICode = 44
+	APIPermanentCreature     APICode = 45
+	APIPlay                  APICode = 46
+	APIProtection            APICode = 47
+	APIPump                  APICode = 48
+	APIPumpAll               APICode = 49
+	APIPutCounter            APICode = 50
+	APIRearrangeTopOfLibrary APICode = 51
+	APIRegenerate            APICode = 52
+	APIRemoveCounterAll      APICode = 53
+	APIRepeat                APICode = 54
+	APIRepeatEach            APICode = 55
+	APIReplaceEffect         APICode = 56
+	APIReplaceMana           APICode = 57
+	APIRestartGame           APICode = 58
+	APIReveal                APICode = 59
+	APIRevealHand            APICode = 60
+	APIRollDice              APICode = 61
+	APISacrifice             APICode = 62
+	APISacrificeAll          APICode = 63
+	APIScry                  APICode = 64
+	APISetState              APICode = 65
+	APIShuffle               APICode = 66
+	APISurveil               APICode = 67
+	APITap                   APICode = 68
+	APITapAll                APICode = 69
+	APIToken                 APICode = 70
+	APIUntap                 APICode = 71
+	APIUntapAll              APICode = 72
+	APIVote                  APICode = 73
+	APIWard                  APICode = 74
+	APIEcho                  APICode = 75
+	APIChangeX               APICode = 76
+	APIAnimateAll            APICode = 77
+	// Appended after AnimateAll, following the enum's own
+	// append-only precedent: no assigned value moves, so an existing compiled
+	// cache stays valid.
+	APIAlterAttribute APICode = 78
+	// Appended after AlterAttribute, following the enum's
+	// own append-only precedent: no assigned value moves, so an existing
+	// compiled cache stays valid.
+	APIWinsGame    APICode = 79
+	APIDigMultiple APICode = 80
+	// Meld's compiled operand record is bound before its handler is registered.
+	// Append only: existing catalog opcodes are unchanged.
+	APIMeld APICode = 81
+	// OpenAttraction is appended after Meld:
+	// no assigned value moves.
+	APIOpenAttraction APICode = 82
+
+	// APICodeCount includes the zero/unknown slot and sizes dense dispatch.
+	APICodeCount = 83
+)
+
+// APICodeForName returns the stable opcode for an engine-owned effect API.
+// Unknown and extension APIs return zero and retain textual dispatch.
+func APICodeForName(api string) APICode {
+	switch api {
+	case "AddTurn":
+		return APIAddTurn
+	case "Amass":
+		return APIAmass
+	case "Animate":
+		return APIAnimate
+	case "AnimateAll":
+		return APIAnimateAll
+	case "AlterAttribute":
+		return APIAlterAttribute
+	case "WinsGame":
+		return APIWinsGame
+	case "Attach":
+		return APIAttach
+	case "BecomeMonarch":
+		return APIBecomeMonarch
+	case "Branch":
+		return APIBranch
+	case "ChangeTargets":
+		return APIChangeTargets
+	case "ChangeX":
+		return APIChangeX
+	case "ChangeZone":
+		return APIChangeZone
+	case "ChangeZoneAll":
+		return APIChangeZoneAll
+	case "Charm":
+		return APICharm
+	case "ChooseCard":
+		return APIChooseCard
+	case "ChooseNumber":
+		return APIChooseNumber
+	case "ChoosePlayer":
+		return APIChoosePlayer
+	case "ChooseType":
+		return APIChooseType
+	case "Cleanup":
+		return APICleanup
+	case "ControlSpell":
+		return APIControlSpell
+	case "CopySpellAbility":
+		return APICopySpellAbility
+	case "Counter":
+		return APICounter
+	case "CumulativeUpkeep":
+		return APICumulativeUpkeep
+	case "DamageAll":
+		return APIDamageAll
+	case "DealDamage":
+		return APIDealDamage
+	case "DelayedTrigger":
+		return APIDelayedTrigger
+	case "Destroy":
+		return APIDestroy
+	case "DestroyAll":
+		return APIDestroyAll
+	case "Dig":
+		return APIDig
+	case "DigMultiple":
+		return APIDigMultiple
+	case "Discard":
+		return APIDiscard
+	case "Draw":
+		return APIDraw
+	case "Echo":
+		return APIEcho
+	case "Effect":
+		return APIEffect
+	case "Encore":
+		return APIEncore
+	case "Extort":
+		return APIExtort
+	case "Fog":
+		return APIFog
+	case "GainControl":
+		return APIGainControl
+	case "GainLife":
+		return APIGainLife
+	case "Goad":
+		return APIGoad
+	case "Hideaway":
+		return APIHideaway
+	case "LoseLife":
+		return APILoseLife
+	case "LosesGame":
+		return APILosesGame
+	case "Mana":
+		return APIMana
+	case "ManaReflected":
+		return APIManaReflected
+	case "Meld":
+		return APIMeld
+	case "OpenAttraction":
+		return APIOpenAttraction
+	case "Mill":
+		return APIMill
+	case "Myriad":
+		return APIMyriad
+	case "NameCard":
+		return APINameCard
+	case "Pair":
+		return APIPair
+	case "PeekAndReveal":
+		return APIPeekAndReveal
+	case "PermanentCreature":
+		return APIPermanentCreature
+	case "Play":
+		return APIPlay
+	case "Protection":
+		return APIProtection
+	case "Pump":
+		return APIPump
+	case "PumpAll":
+		return APIPumpAll
+	case "PutCounter":
+		return APIPutCounter
+	case "RearrangeTopOfLibrary":
+		return APIRearrangeTopOfLibrary
+	case "Regenerate":
+		return APIRegenerate
+	case "RemoveCounterAll":
+		return APIRemoveCounterAll
+	case "Repeat":
+		return APIRepeat
+	case "RepeatEach":
+		return APIRepeatEach
+	case "ReplaceEffect":
+		return APIReplaceEffect
+	case "ReplaceMana":
+		return APIReplaceMana
+	case "RestartGame":
+		return APIRestartGame
+	case "Reveal":
+		return APIReveal
+	case "RevealHand":
+		return APIRevealHand
+	case "RollDice":
+		return APIRollDice
+	case "Sacrifice":
+		return APISacrifice
+	case "SacrificeAll":
+		return APISacrificeAll
+	case "Scry":
+		return APIScry
+	case "SetState":
+		return APISetState
+	case "Shuffle":
+		return APIShuffle
+	case "Surveil":
+		return APISurveil
+	case "Tap":
+		return APITap
+	case "TapAll":
+		return APITapAll
+	case "Token":
+		return APIToken
+	case "Untap":
+		return APIUntap
+	case "UntapAll":
+		return APIUntapAll
+	case "Vote":
+		return APIVote
+	case "Ward":
+		return APIWard
+	default:
+		return APIUnknown
+	}
+}
+
+type TypeMask uint32
+
+const (
+	TypeArtifact TypeMask = 1 << iota
+	TypeBattle
+	TypeConspiracy
+	TypeCreature
+	TypeDungeon
+	TypeEnchantment
+	TypeInstant
+	TypeKindred
+	TypeLand
+	TypePhenomenon
+	TypePlane
+	TypePlaneswalker
+	TypeScheme
+	TypeSorcery
+	TypeTribal
+	TypeVanguard
+	TypeBasic
+	TypeLegendary
+	TypeOngoing
+	TypeSnow
+	TypeWorld
+	TypeSpacecraft
+	TypeVehicle
+	TypeRoom
+)
+
+// TypeMaskOfName is the exported form of typeMaskFor: the catalog type mask
+// of one type-line word, 0 for a word that is not a type (a subtype such as
+// "Goblin", a marker such as "CARDNAME", or a filter predicate). A zero
+// answer means "no cheap type bit", not "matches nothing" -- callers that
+// over-approximate a filter with a type mask must treat zero as a wildcard.
+func TypeMaskOfName(name string) TypeMask { return typeMaskFor(name) }
+
+func typeMaskFor(name string) TypeMask {
+	switch name {
+	case "Artifact":
+		return TypeArtifact
+	case "Battle":
+		return TypeBattle
+	case "Conspiracy":
+		return TypeConspiracy
+	case "Creature":
+		return TypeCreature
+	case "Dungeon":
+		return TypeDungeon
+	case "Enchantment":
+		return TypeEnchantment
+	case "Instant":
+		return TypeInstant
+	case "Kindred":
+		return TypeKindred
+	case "Land":
+		return TypeLand
+	case "Phenomenon":
+		return TypePhenomenon
+	case "Plane":
+		return TypePlane
+	case "Planeswalker":
+		return TypePlaneswalker
+	case "Scheme":
+		return TypeScheme
+	case "Sorcery":
+		return TypeSorcery
+	case "Tribal":
+		return TypeTribal
+	case "Vanguard":
+		return TypeVanguard
+	case "Basic":
+		return TypeBasic
+	case "Legendary":
+		return TypeLegendary
+	case "Ongoing":
+		return TypeOngoing
+	case "Snow":
+		return TypeSnow
+	case "World":
+		return TypeWorld
+	case "Spacecraft":
+		return TypeSpacecraft
+	case "Vehicle":
+		return TypeVehicle
+	case "Room":
+		return TypeRoom
+	}
+	switch strings.ToLower(name) {
+	case "artifact":
+		return TypeArtifact
+	case "battle":
+		return TypeBattle
+	case "conspiracy":
+		return TypeConspiracy
+	case "creature":
+		return TypeCreature
+	case "dungeon":
+		return TypeDungeon
+	case "enchantment":
+		return TypeEnchantment
+	case "instant":
+		return TypeInstant
+	case "kindred":
+		return TypeKindred
+	case "land":
+		return TypeLand
+	case "phenomenon":
+		return TypePhenomenon
+	case "plane":
+		return TypePlane
+	case "planeswalker":
+		return TypePlaneswalker
+	case "scheme":
+		return TypeScheme
+	case "sorcery":
+		return TypeSorcery
+	case "tribal":
+		return TypeTribal
+	case "vanguard":
+		return TypeVanguard
+	case "basic":
+		return TypeBasic
+	case "legendary":
+		return TypeLegendary
+	case "ongoing":
+		return TypeOngoing
+	case "snow":
+		return TypeSnow
+	case "world":
+		return TypeWorld
+	case "spacecraft":
+		return TypeSpacecraft
+	case "vehicle":
+		return TypeVehicle
+	case "room":
+		return TypeRoom
+	default:
+		return 0
+	}
+}
+
+type KeywordMask uint32
+
+const (
+	KeywordAlternateAdditionalCost KeywordMask = 1 << iota
+	KeywordBuyback
+	KeywordChapter
+	KeywordCycling
+	KeywordDethrone
+	KeywordDevoid
+	KeywordDredge
+	KeywordEnchant
+	KeywordFlash
+	KeywordFlashback
+	KeywordHarmonize
+	KeywordKicker
+	KeywordMadness
+	KeywordMayEffectFromOpeningHand
+	KeywordMiracle
+	KeywordRiot
+	KeywordSurge
+	KeywordSuspend
+	KeywordPrototype
+)
+
+func keywordMaskFor(head string) KeywordMask {
+	switch head {
+	case "AlternateAdditionalCost":
+		return KeywordAlternateAdditionalCost
+	case "Buyback":
+		return KeywordBuyback
+	case "Chapter":
+		return KeywordChapter
+	case "Cycling":
+		return KeywordCycling
+	case "Dethrone":
+		return KeywordDethrone
+	case "Devoid":
+		return KeywordDevoid
+	case "Dredge":
+		return KeywordDredge
+	case "Enchant":
+		return KeywordEnchant
+	case "Flash":
+		return KeywordFlash
+	case "Flashback":
+		return KeywordFlashback
+	case "Harmonize":
+		return KeywordHarmonize
+	case "Kicker":
+		return KeywordKicker
+	case "Madness":
+		return KeywordMadness
+	case "MayEffectFromOpeningHand":
+		return KeywordMayEffectFromOpeningHand
+	case "Miracle":
+		return KeywordMiracle
+	case "Riot":
+		return KeywordRiot
+	case "Surge":
+		return KeywordSurge
+	case "Suspend":
+		return KeywordSuspend
+	case "Prototype":
+		return KeywordPrototype
+	}
+	// Case-insensitive fallback. Most lookups land here -- every keyword with
+	// no mask ("Flying", "Haste", ...) misses the exact switch above -- and
+	// strings.ToLower allocates for any head carrying an upper-case letter,
+	// which made this the single largest allocation site under the legal-offer
+	// walk. ASCII heads are folded into a stack buffer instead (switching on
+	// string(buf) does not allocate); a non-ASCII head keeps strings.ToLower so
+	// Unicode folding (U+212A KELVIN SIGN -> 'k') is byte-for-byte unchanged.
+	var buf [len("mayeffectfromopeninghand")]byte
+	ascii := true
+	for i := 0; i < len(head); i++ {
+		if head[i] >= 0x80 {
+			ascii = false
+			break
+		}
+	}
+	if !ascii {
+		return keywordMaskForLower(strings.ToLower(head))
+	}
+	if len(head) > len(buf) {
+		return 0
+	}
+	for i := 0; i < len(head); i++ {
+		c := head[i]
+		if 'A' <= c && c <= 'Z' {
+			c += 'a' - 'A'
+		}
+		buf[i] = c
+	}
+	return keywordMaskForLower(string(buf[:len(head)]))
+}
+
+func keywordMaskForLower(lower string) KeywordMask {
+	switch lower {
+	case "alternateadditionalcost":
+		return KeywordAlternateAdditionalCost
+	case "buyback":
+		return KeywordBuyback
+	case "chapter":
+		return KeywordChapter
+	case "cycling":
+		return KeywordCycling
+	case "dethrone":
+		return KeywordDethrone
+	case "devoid":
+		return KeywordDevoid
+	case "dredge":
+		return KeywordDredge
+	case "enchant":
+		return KeywordEnchant
+	case "flash":
+		return KeywordFlash
+	case "flashback":
+		return KeywordFlashback
+	case "harmonize":
+		return KeywordHarmonize
+	case "kicker":
+		return KeywordKicker
+	case "madness":
+		return KeywordMadness
+	case "mayeffectfromopeninghand":
+		return KeywordMayEffectFromOpeningHand
+	case "miracle":
+		return KeywordMiracle
+	case "riot":
+		return KeywordRiot
+	case "surge":
+		return KeywordSurge
+	case "suspend":
+		return KeywordSuspend
+	case "prototype":
+		return KeywordPrototype
+	default:
+		return 0
+	}
+}
+
+type ColourMask uint8
+
+const (
+	ColourMaskWhite ColourMask = 1 << iota
+	ColourMaskBlue
+	ColourMaskBlack
+	ColourMaskRed
+	ColourMaskGreen
+	ColourMaskColourless
+)
+
+func colourMaskFor(symbol string) ColourMask {
+	switch strings.ToUpper(strings.TrimSpace(symbol)) {
+	case "W":
+		return ColourMaskWhite
+	case "U":
+		return ColourMaskBlue
+	case "B":
+		return ColourMaskBlack
+	case "R":
+		return ColourMaskRed
+	case "G":
+		return ColourMaskGreen
+	case "C":
+		return ColourMaskColourless
+	default:
+		return 0
+	}
+}
+
+type FaceFlags uint8
+
+const (
+	FaceFlagPermanent FaceFlags = 1 << iota
+	FaceFlagCharacteristicDefining
+)
+
+// TriggerInterest is a cards-owned semantic event class. It deliberately
+// does not encode events.Kind ordinals.
+type TriggerInterest uint16
+
+const (
+	TriggerInterestAny TriggerInterest = 1 << iota
+	TriggerInterestZoneChange
+	TriggerInterestStackPut
+	TriggerInterestAbilityPush
+	TriggerInterestAttackDeclaration
+	TriggerInterestTargetsChosen
+	TriggerInterestTap
+	TriggerInterestDamage
+	TriggerInterestDraw
+	TriggerInterestLifeChange
+	TriggerInterestStepChange
+	TriggerInterestAttach
+	TriggerInterestExplore
+	TriggerInterestCastInfo
+	// TriggerInterestMonarch is the monarch-designation transition class
+	// (events.MonarchChange), which trig:BecomeMonarch fires on. It gets a
+	// dedicated bit so a BecomeMonarch-only face's compiled scan set narrows
+	// to that one event kind instead of the fail-open Any default.
+	TriggerInterestMonarch
+)
+
+// triggerModeInterests is the event class each trigger mode can fire on; a
+// mode with no row (and a name outside the vocabulary) is the fail-open
+// TriggerInterestAny.
+var triggerModeInterests = func() (t [TriggerModeCount]TriggerInterest) {
+	for m := range t {
+		t[m] = TriggerInterestAny
+	}
+	set := func(v TriggerInterest, modes ...TriggerMode) {
+		for _, m := range modes {
+			t[m] = v
+		}
+	}
+	set(TriggerInterestZoneChange, TriggerChangesZone, TriggerSacrificed, TriggerDiscarded, TriggerDiscardedAll, TriggerLandPlayed, TriggerCycled, TriggerMilled, TriggerMilledAll, TriggerMilledOnce)
+	set(TriggerInterestStackPut, TriggerSpellCast)
+	set(TriggerInterestAbilityPush, TriggerAbilityCast)
+	// The spell-or-activate union (targetsvalid1): the activation arm
+	// matches an activation mint, the spell arm a PutOnStack.
+	set(TriggerInterestAbilityPush|TriggerInterestStackPut, TriggerSpellAbilityCast)
+	set(TriggerInterestAttackDeclaration, TriggerAttacks, TriggerAttackersDeclaredOneTarget, TriggerAttackersDeclared, TriggerAttackerBlocked, TriggerAttackerBlockedByCreature, TriggerBlocks)
+	set(TriggerInterestTargetsChosen, TriggerCommitCrime, TriggerBecomesTarget, TriggerBecomesTargetOnce)
+	set(TriggerInterestAttach, TriggerAttached)
+	set(TriggerInterestExplore, TriggerExplores)
+	// The crossing trigger fires on its own pay-time FlagManaExpendCast
+	// CastInfo emission (trigmatch.ManaExpendMatches); the dedicated bit
+	// keeps a ManaExpend-only face's scan set narrow instead of the
+	// fail-open default.
+	set(TriggerInterestCastInfo, TriggerManaExpend)
+	// trig:Foretell fires on the {2} Foretell action's pay-time FlagForetold
+	// CastInfo and the effect-designation exile MoveZone marker (rules'
+	// trigmatch.foretellMatches); the two bits keep a Foretell-only face's
+	// scan set narrow instead of the fail-open Any default.
+	set(TriggerInterestCastInfo|TriggerInterestZoneChange, TriggerForetell)
+	// The monarch designation transition (events.MonarchChange), matched
+	// by trigmatch.BecomeMonarchMatches. The dedicated bit narrows a
+	// BecomeMonarch-only face's scan set to that kind.
+	set(TriggerInterestMonarch, TriggerBecomeMonarch)
+	set(TriggerInterestTap, TriggerTaps, TriggerTapsForMana, TriggerTapAll, TriggerUntapAll)
+	set(TriggerInterestDamage, TriggerDamageDone, TriggerDamageDealtOnce, TriggerDamageDoneOnce)
+	set(TriggerInterestDraw, TriggerDrawn)
+	set(TriggerInterestDamage|TriggerInterestLifeChange, TriggerLifeLost)
+	set(TriggerInterestStepChange, TriggerPhase)
+	return t
+}()
+
+func triggerInterestForMode(mode TriggerMode) TriggerInterest {
+	if mode < TriggerModeCount {
+		return triggerModeInterests[mode]
+	}
+	return TriggerInterestAny
+}

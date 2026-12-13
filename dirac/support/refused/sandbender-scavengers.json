@@ -1,0 +1,14 @@
+{
+  "card": "Sandbender Scavengers",
+  "class": "projection-NStack",
+  "why": "the engines' state differs at projection NStack; 18 games in the corpus",
+  "repro": {
+    "pool": "custom",
+    "surface": "autopay",
+    "seed": 0,
+    "pair": 0,
+    "policy": "random",
+    "mulligans": 1,
+    "file": "sandbender_scavengers_stack_differs"
+  }
+}

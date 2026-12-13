@@ -1,0 +1,29 @@
+# Quirion Elves' second "{T}: Add one mana of the chosen colour" beside its
+# fixed {G} ability, and the mana-ability-cost-is-mana-alone class (Nomadic
+# Elf, Orochi Leafcaller, Agent of Stromgald, Bog Initiate, Energy Refractor,
+# Prismite, Crossroads Candleguide, Signpost Scarecrow, Urn of Godfire,
+# Llanowar Envoy: kop.FeeOnlyManaAb, a repeatable first-ability filter)
+# (dirac/oracle/manaonly_test.go), in a five-colour deck over thin
+# off-colour mana against a plain creature deck.
+Quirion Elves
+Nomadic Elf
+Orochi Leafcaller
+Agent of Stromgald
+Bog Initiate
+Energy Refractor
+Prismite
+Crossroads Candleguide
+Signpost Scarecrow
+Urn of Godfire
+Llanowar Envoy
+Grizzly Bears
+Doom Blade
+Serra Angel
+Lightning Bolt
+Wind Drake
+Hill Giant
+Forest
+Swamp
+Plains
+Mountain
+Island

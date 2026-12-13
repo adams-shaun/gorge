@@ -1,0 +1,90 @@
+# ci-fast-times.tsv: seconds per package for a `go test -short` run of the packages scripts/ci-fast.sh
+# selects on a pull request, the median of each package's own "ok ... <n>s" line over the runs below.
+# scripts/ci-fast-split.sh balances the job's two test halves on it, so the half carrying ./dirac (64 s)
+# and the half carrying ./dirac/shadow (57 s) are not also handed the other heavy packages; round-robin
+# put both in one half. Absolute seconds are inflated by runner load; only the relative order is used, and a
+# package with no row weighs CI_FAST_DEFAULT_WEIGHT (3 s) in the placement.
+# Basis 11-28 18:25-19:03Z fast jobs, step "Affected packages and their test importers" (10 runs):
+# 46176124793 46176471451 46176023636 46178305284 46178513882 46178483253 46177945189 46177299907
+# 46176291557 46178877964. A package absent from these (e.g. one a PR newly selects) keeps the default
+# until a refresh; refresh by re-extracting the ok lines over fresh runs, as scripts/ci-pkg-times.sh does.
+./bots	0.0
+./bots/all	0.0
+./bots/azmcts	13.6
+./bots/azredeal	3.2
+./bots/bot	0.1
+./bots/botpolicy	4.2
+./bots/forgeheuristic	1.5
+./bots/heuristic	4.6
+./bots/hosttest	14.2
+./bots/netsimd	5.1
+./bots/policynet	2.2
+./bots/sanity	0.0
+./bots/sbbuiltin	0.0
+./bots/sbsearch	0.5
+./bots/sbtactical	1.1
+./bots/search	0.0
+./bots/searchprobe	9.7
+./bots/searchseat	19.2
+./bots/spellbench	0.1
+./bots/spellbench/builtins	0.1
+./bots/spellbench/payexec	0.1
+./bots/spellbench/sbsearch	8.9
+./cmd/deckpool	4.4
+./cmd/draftres	0.3
+./cmd/draftsim	11.8
+./cmd/enginebench	3.5
+./cmd/forgec	4.8
+./cmd/gorged	4.3
+./cmd/headdiff	0.0
+./cmd/keywordbench	0.2
+./cmd/labdemo	4.3
+./cmd/mtgsim	14.0
+./cmd/paymirror	0.0
+./cmd/repro	12.7
+./dirac	64.2
+./dirac/adapter	17.4
+./dirac/canon	0.1
+./dirac/cardset	0.3
+./dirac/cmd/dplay	7.0
+./dirac/cmd/dpod	4.6
+./dirac/cmd/shadowbench	0.5
+./dirac/crcoverage	0.8
+./dirac/feat	0.1
+./dirac/kgen	59.4
+./dirac/kop	0.2
+./dirac/lab	0.1
+./dirac/neteval	4.7
+./dirac/oracle	0.9
+./dirac/oracle/cmd/cardaudit	0.8
+./dirac/oracle/cmd/kfuzz	15.1
+./dirac/oracle/searchtest	4.5
+./dirac/search	20.7
+./dirac/search/hbot	0.2
+./dirac/shadow	57.2
+./dirac/shadowseat	3.8
+./draft/draftlab	4.1
+./draft/draftlab/extern	4.1
+./draft/eventhost	22.8
+./draft/gorgedevents	3.1
+./draft/limited/setdata	0.4
+./engine/decision	1.1
+./engine/effects	20.0
+./engine/game	0.0
+./engine/game/gorgegame	0.7
+./engine/replay	12.5
+./engine/rules	12.2
+./engine/view	5.7
+./internal/archtest	18.3
+./internal/codeshape	1.9
+./internal/corpusheap	3.0
+./scripts	17.4
+./server/gorged	28.4
+./server/host/httpapi	13.3
+./server/matchrecord	0.1
+./testkit/bench	4.8
+./testkit/cardcov	0.3
+./testkit/hiddeninfo	10.5
+./testkit/paymirror	13.0
+./testkit/testutil	0.0
+./testkit/testutil/feedback	0.1

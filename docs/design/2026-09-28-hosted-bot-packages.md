@@ -1,0 +1,942 @@
+# Hosted bot packages and live-table search seats — design (2026-09-28)
+
+**Status:** the design as settled on 2026-09-28, before any of it was
+implemented. Read it for why hosted bots have this shape, and the code for what
+they do today.
+**Base:** every `path:line` below was read at commit
+`f297a3123dde0f51a5214e8518508165dc3b2332`.
+**Notation:** a claim not read from code or a report is marked **INFERRED**. An
+INFERRED claim has to be measured or tested before anything builds on it.
+**botbench:** the bench command behind almost every number here. It drives games
+through `testkit/bench` and lives in the maintainers' private companion module,
+so this document describes its behaviour rather than citing its source.
+**Later moves:** the clairvoyant package moved out of this repository to the
+private companion module on 2026-10-16, so `clairvoyant` below names that
+module's package; the three SpellBench builtins merged into `bots/sbbuiltin`.
+
+Related documents: the first policy-selection design
+(`archived 2026-09-19-hosted-bot-policy-selection-design.md (docs/design/ARCHIVE.md)`)
+and its report (`archived 2026-09-19-hosted-bot-policy-selection.md (docs/design/ARCHIVE.md)`),
+the AZ spec (`docs/design/2026-09-27-alphazero-mcts-design.md`),
+the SpellBench agent design (`docs/design/2026-09-28-spellbench-agent-design.md`,
+cited below as **SB**), and the training summary
+(`archived 2026-09-24-training-approaches-summary.md (docs/design/ARCHIVE.md)`, cited as **TS**).
+
+---
+
+## 0. Decisions
+
+1. **Lineup.** Every honest bot is selectable. Each entry is labelled
+   production or experimental and carries its measured strength and think
+   time. Clairvoyant policies (`az` with `-az-world clairvoyant`) are never
+   hostable.
+2. **Packaging.** Each bot is one public package under `bots/<name>/` in the
+   gorge module (one `go.mod`), and it self-registers with a small `bots`
+   registry. gorged links the set, and a table picks an entry by name.
+   `host.NormalizeBotPolicy`'s closed vocabulary becomes the registry's
+   closed set. botbench consumes the same registry.
+
+## 1. The key design calls (summary)
+
+1. **A `bots` registry** (`bots/registry.go`) holds `Entry{Info, New}`.
+   `Info` carries the name, label, description, tier, measured strength with
+   its setting and source, cost, formats, max seats and the caretaker policy.
+   `host.NormalizeBotPolicy` delegates to `bots.Normalize`. **Registered**
+   (a build-time closed set) is kept separate from **offered** (gorged's
+   `-bot-policies` subset). Only offered names gate new vs-bot tables.
+2. **Honest root.** The host never hands a bot the live engine, or a clone of
+   it. A seat that needs engine access (search, and the SpellBench payment
+   planner) gets an *honest root* instead. This is one `searchprobe.Redealer`
+   deal of the live position, built under the match lock from the seat's own
+   observation feed, so the only engine a hosted bot ever touches has its
+   hidden cards redealt. If the redeal refuses, the seat gets no root and
+   plays its fallback, and the refusal is counted.
+3. **The host owns the observation feed.** It keeps one `searchseat.Feed` per
+   engine-aware bot seat. It captures a frame at every decision of every
+   player inside `projectNext` (under `m.mu`), and records the *accepted*
+   intent after a successful `Submit`. The feed is derived state and is never
+   persisted. Undo rebuilds it with a new `replay.Walk`, and a future resume
+   would rebuild it the same way.
+4. **The known-card tracker moves into the feed** (`Feed.Known()`), so it has
+   one owner that the host can rebuild after undo. azmcts and sbsearch stop
+   keeping their own.
+5. **azmcts is split.** The clairvoyant world moves to the private
+   companion module's `clairvoyant` package, which bench and training still link and
+   which stays banned from host, httpapi, gorged and `bots/...`. The honest
+   core and `RedealSource` become linkable. `SeatConfig.Source` injects the
+   clairvoyant factory, and only botbench passes it.
+6. **Refusal ladder.** SpellBench builtins can produce an answer the engine
+   refuses. The ladder that botbench's SpellBench runner uses today (the
+   seat's retry, then the minimal answer, then the default bot) moves into
+   `bots` and the host runs it. Today any bot refusal crashes a hosted match.
+7. **CPU.** A FIFO search-slot semaphore (`-bot-search-slots`) bounds
+   concurrent searched decisions, and `-max-search-tables` bounds live search
+   tables at creation. When saturated, decisions queue. The host never
+   substitutes another policy and never cuts a search on the clock: budgets
+   are simulation, world and step counts only.
+8. **Determinism.** A hosted policy's intents are a pure function of (entry,
+   per-seat seed, the table's intent stream). Replay never consults a bot,
+   because the intent log is the record. SB §12.6 recommends a wall-clock
+   per-decision cap for a live seat, and that recommendation is rejected for
+   hosting.
+9. **Labels say what was measured.** Almost every number comes from gorge
+   botbench against `bot`, either on the five-deck mono suite or on the Pauper
+   kernel / FDN mirror pools. None was measured in hosted Legacy or Commander
+   play. `lethal-pressure` and `cast-profile` are labelled as what they now
+   are: aliases of the manual bot, and weaker than the hosted auto-pay bot.
+10. **The listing is wire data.** `GET /api/bot-policies` returns
+    `protocol.BotPolicyList`, generated to TypeScript by `cmd/gentypes`. The
+    landing page gets a policy picker (§10).
+
+---
+
+## 2. The code this design started from (read at `f297a3123`)
+
+- **Hosted vocabulary.** `server/host/bot_policy.go:24-37`: `NormalizeBotPolicy`
+  maps `""` to `bot`, accepts `bot`, `lethal-pressure` and `cast-profile`,
+  and rejects everything else. `NewBotPolicySeatWithAutoPayMana`
+  (`server/host/bot_policy.go:67-98`) builds `seat.NewAttackSimBot(...)`
+  `.EnableAutoPayMana()` for `bot` on auto-pay tables, the arm promoted in
+  `66aa546dd`. `server/host/bot_policy_az_test.go:10`
+  (`TestHostedVocabularyRefusesSearchPolicies`) pins that `az`, `search` and
+  `policynet` are refused.
+- **Seat construction in the host.**
+  - `server/host/match.go:472` builds every bot seat through
+    `defaultSeatsWithAutoPayMana(t.cfg.BotPolicy, ...)`.
+  - `server/host/match.go:500` builds each human seat's timeout caretaker from the
+    same policy (`newCaretakerSeat`, `server/host/bot_policy.go:51-60`).
+  - `projectNext` (`server/host/match.go:366`) runs under `m.mu`. It builds either a
+    `botpolicy.Board` (for a `seat.BoardSeat`) or a `view.View`.
+  - `parkSeat` (`server/host/match.go:429`) runs the seat outside the lock.
+  - A refused intent crashes the match (`server/host/match.go:630`).
+- **Undo.** `rewindToLastIntent` (`server/host/undo.go:241-285`) rebuilds the engine
+  with `replay.ReplayTo` and swaps it in. Bot seats keep their state. The
+  comment at `server/host/undo.go:32-35` says bots "re-decide against the rewound
+  state".
+- **Restart.** Restart aborts live matches
+  (`server/host/restart.go:27-30`). On-demand vs-bot tables are dropped at load
+  (`server/host/restart.go:62-70`). Only perpetual startup tables reload, and their
+  `BotPolicy` is unset and normalizes to `bot` (`cmd/gorged/main.go:544-546`).
+- **vs-bot create.**
+  - httpapi normalizes `bot_policy` *before* the builder
+    (`server/host/httpapi/rest.go:424`), so an omitted field reaches gorged as `bot`.
+  - gorged normalizes again (`server/gorged/game.go:37`) and builds a 2-seat
+    table with `Humans: []int{0}` (`server/gorged/game.go:96-101`).
+  - `TestCreateGameBotPolicyDecodeAndRejectsDiagnostic`
+    (`server/host/httpapi/game_test.go:119`) pins that `{}` reaches the builder as
+    `bot`.
+- **Search seats need a driver feed.** `searchseat.SearchSeat` and `Env`
+  (`bots/searchseat/searchbot.go:61-84`) take `Engine *rules.Engine` plus
+  a driver-owned `*Feed`. `testkit/bench/bench.go:156-169` builds one feed
+  per search seat. `testkit/bench/bench.go:212-251` captures through every
+  feed at every decision, calls `DecideSearch` with `Env{Engine: e}` (the
+  **real** engine), and records the answer. botbench's `search` entry
+  comment records that "a live table has no driver to feed the seat a history
+  yet".
+- **The real engine inside the honest paths.**
+  - `searchseat.Choose` reads `e` for the turn (`teacherSeed`,
+    `bots/searchseat/searchseat.go:432`), for the actor's blockers board,
+    and, with `Options.Redeal`, as the redeal base
+    (`bots/searchseat/searchseat.go:549`).
+  - `azmcts.Root.Engine` "is the real engine" (`bots/azmcts/search.go:15-19`).
+  - `RedealInput.Base` (`bots/azmcts/redeal.go:36`) and
+    `searchprobe.RedealBase` (`bots/searchprobe/redeal.go:40`) read the
+    base engine for public state, zone sizes and the hidden objects to permute.
+  - `searchprobe.(*Redealer).Deal` (`bots/searchprobe/redeal.go:310`)
+    clones the base with `CloneHypotheticalInto` and moves objects between
+    hand and library (`redealPlayer`, `bots/searchprobe/redeal.go:331-394`).
+  - `TestRedealWorldsIgnoreTheRealHiddenCards`
+    (`bots/azmcts/redeal_test.go:208`) is the leak test: swap the hidden
+    cards, reverse both libraries, and the same seeds must deal name-identical
+    worlds.
+- **Clairvoyant ban.**
+  - `internal/archtest/arch_test.go:152-158` forbids `host`, `server/host/httpapi`
+    and `cmd/gorged` from depending on `bots/azmcts`.
+  - `azmcts.NewClairvoyant` / `AllowClairvoyant` (`bots/azmcts/world.go:29-72`)
+    gate the clone at runtime.
+  - `azmcts.Seat.DecideSearch` itself calls `NewClairvoyant` when
+    `SeatConfig.World` is `""` or `clairvoyant` (`bots/azmcts/seat.go:170-182`).
+  - botbench's `azFrontDoor` is the only non-test `AllowClairvoyant` caller.
+- **The SpellBench builtins need the runner's help.**
+  - `builtins.Seat.SetPlanner` takes a `Planner`, which `*rules.Engine`
+    implements (`bots/spellbench/builtins/builtins.go:348-354, 420-422`).
+    botbench's SpellBench runner hands it the live engine.
+  - `PotentialPaymentPlans` and `PotentialPlayScript` open derived-memo
+    scopes on the engine (`engine/rules/potential_plan.go:88-97`,
+    `engine/rules/potential_script.go:473-494`). They must not run on the live
+    engine outside `m.mu`.
+  - The runner's `sbSubmitWithFallback` retries a refused builtin answer: `Seat.Refused`, then pass or `Clamp`,
+    then `botpolicy.Decide`.
+  - A refused `Submit` preserves the pending decision and records nothing
+    (`engine/rules/engine.go:3754-3820`, "preserve-and-reject").
+  - `sbsearch.Seat.DecideBoard` type-asserts its planner to `*rules.Engine`
+    and projects a view from it (`bots/spellbench/sbsearch/sbsearch.go:219-231`).
+- **Process-global diagnostic hooks.** `searchseat.Millis/Watch`
+  (`bots/searchseat/searchbot.go:102,109`), `azmcts.Millis/Watch`
+  (`bots/azmcts/seat.go:72,78`) and `sbsearch.Millis/Watch`
+  (`bots/spellbench/sbsearch/sbsearch.go:141,146`) are nil unless a
+  command installs them. gorged must never install them.
+- **Clock rule.** `TestTimeIsImportedOnlyByTheHost`
+  (`internal/archtest/arch_test.go:109`) forbids `time` in any `bots/...`
+  package. `TestNoExportLeaksAnEngineGame`
+  (`internal/archtest/arch_test.go:188`) keeps engine games out of the host and
+  httpapi exported signatures at compile time, and
+  `TestNoRegistryDataResultIsAnEngineGame` (`server/host/leak_test.go:65`) does
+  the same at run time.
+
+---
+
+## 3. The lineup and the honesty census
+
+### 3.1 Hostable entries
+
+"Measured" is always *gorge botbench*, never hosted play. Two deck settings
+recur below:
+
+- **"mono suite"** is the five `testkit/testutil/decks/mono-*` decks: ten
+  unordered pairs, held-out seed 1,000,000, 400 games per pair, seats traded
+  (TS header; `archived 2026-09-19-bot-policy-decision-trace-and-ar7.md (docs/design/ARCHIVE.md)`).
+- **"Pauper kernel"** is SB's eight-deck seat-swapped mirror pool on the gorge
+  engine (`botbench -spellbench`), rated by SpellBench's Bradley-Terry code.
+
+The hosted constructed pool (every non-commander deck under `-decks`) and
+every Commander deck are unmeasured for every entry below.
+
+| name | tier | measured strength (what, against whom, where) | cost (think time) | caretaker | formats | seats |
+|---|---|---|---|---|---|---|
+| `bot` | production | The baseline every other row is measured against. On auto-pay tables (gorged's `-bot-auto-mana` default) it plays the attack-sim arm: 53.17% [52.68, 53.65] constructed and 53.69% [52.73, 54.64] commander vs the plain auto-pay bot, held-out (commit `66aa546dd` message; `server/host/bot_policy.go:88-96`). | Not measured per decision. `bot` vs `bot` plays ~550k games/h on 8 workers (SB §12.5 table). **INFERRED** < 1 ms/decision. | self | both | any |
+| `lethal-pressure` | experimental | 51.65% [50.10, 53.20] vs the earlier bot, mono suite, manual mana. Promoted into the default Decide in `9be522522`, so on manual tables it plays as `bot`. On auto-pay tables it lacks the attack-sim arm, which makes it the `bot-auto-pay` arm that hosted `bot` beat by +3.17pp. | as `bot` | `bot` | both | any |
+| `cast-profile` | experimental | With the embedded default profile it is intent-identical to the manual bot (botbench's `cast-profile` entry; `seat.NewCastProfileBot`, `bots/heuristic/bot.go:163`). The fitted L4 profile failed its gate at 50.92% [49.38, 52.47] (TS §2) and is not embedded (**INFERRED**: `botpolicy.DefaultCastProfileName` is the baseline). Same auto-pay caveat as `lethal-pressure`. | as `bot` | `bot` | both | any |
+| `search` (L10 PIMC teacher) | experimental | 53.7% [52.2, 55.2] vs a 50.4% same-seed control, +3.3pp, held-out, mono suite, manual mana. The edge is early-game only: coverage is 64.5% on turns 1-6 and 4.8% on turns 13+ (TS §4). | 664 ms mean, p95 2.2 s per searched decision at parallelism 1. With `-decision-workers`, latency is 171 ms (TS §4). | `bot` | constructed | 2 |
+| `az-redeal` (gen 0: uniform prior, heuristic leaf, 100 sims, fresh deal per sim) | experimental | az100 redeal 70.5% [68.5, 72.5] vs `bot`, +20.5pp over the control, 2,000 games, `uw-tempo` vs the 5 mono decks, true lists visible (SB §12.5). On the Pauper kernel, `az-redeal-sims25` rated 1382 vs `bot` 1264 (SB §12.5 round robin). | 216-278 ms mean uncontended, p95 380-550 per searched decision at 100 sims (SB §12.5) | `bot` | constructed | 2 |
+| `sb-tactical` | experimental | vs `bot`: 110-18 on the Pauper kernel (benchmark seed), 106-22 (seed 99991), 87-41 on FDN mirrors. Elo 1507 vs `bot` 1242 (SB §3.4 "Measured" table). | ~80 ms per *game* vs `bot` on 8 workers (SB §3.4). **INFERRED** ~1 ms/decision. | `bot` | constructed | 2 |
+| `sb-search-lite-atk` | experimental | 328-184 (64.1%) vs `sb-tactical`, Pauper kernel, seed 777, 512 games (SB §12.6). Never measured vs `bot` directly. | 219 ms mean, p90 448, p99 1,108 per searched decision, box at load 14-20 (SB §12.6) | `bot` | constructed | 2 |
+| `sb-heuristic` | experimental | Weaker than `bot`: Pauper kernel 1078 vs 1242 (194-446), FDN 1103 vs 1327 (SB §3.4; `archived 2026-09-28-spellbench-fdn-limited.md (docs/design/ARCHIVE.md)` "First FDN baseline") | negligible | `bot` | constructed | 2 |
+| `sb-uniform` | experimental | Anchor 1000 vs `bot` 1238 on the Pauper kernel (SB §3.1 table) | negligible | `bot` | constructed | 2 |
+| `sb-first` | experimental | 708 vs `bot` 1238 on the Pauper kernel (SB §3.1 table) | negligible | `bot` | constructed | 2 |
+
+Notes:
+
+- **Why only `bot` is production.** L10's promotion is a maintainer decision
+  not yet taken. Every other search or SpellBench number was
+  measured in a different setting from the one hosting will expose.
+- **Why constructed only and 2 seats for the new entries.** Their
+  measurements are all 1v1 constructed. `sbsearch` searches only 2-player
+  games (`bots/spellbench/sbsearch/sbsearch.go:300`, `len(e.G.Players) != 2`).
+  `searchprobe.PublicGame` has no format or commander field
+  (`bots/searchprobe/sample.go:24-29`), so L10's sampler cannot rebuild a
+  Commander genesis. **INFERRED** it would fail every sample and fall back
+  to the bot. See open question Q3.
+- **The config is exactly botbench's.** Each search entry's hosted config
+  equals botbench's default flag config for the same name:
+  - `search` = `searchseat.Defaults()` (`bots/searchseat/searchseat.go:174-186`).
+  - `az-redeal` = `azmcts.DefaultSeatConfig()` with `World=redeal`,
+    `Sims=100` and `Worlds=0`.
+  - `sb-search-lite-atk` = botbench's `sbSearchVariants` row (Worlds 4, Horizon
+    2, Attack).
+
+  "Hosted `X`" therefore means "`botbench -a X` with default flags", apart
+  from the honest-root difference in §5.3.
+- **Labels are refreshed by measurement.** Every search entry is to be
+  re-measured through the hosted path (`botbench -hosted-root`) at the sizes the
+  original reports used, and its label updated: `search` on the mono-suite
+  held-out gate at 400 games per pair, `az-redeal` on the SB §12.5 matrix, and
+  `sb-search-lite-atk` at 512 games vs `sb-tactical` plus a new arm vs `bot`.
+  Tier promotions stay a maintainer call.
+
+### 3.2 Not hostable, and why
+
+| name(s) | where | reason |
+|---|---|---|
+| `az` with `-az-world clairvoyant`, and `az` with no world | botbench | Clones the real engine. Never hostable (§0, decision 1). |
+| `az` with `-az-world prior` (PriorOnly), and `policynet` | `bots/azmcts/seat.go:32-38`, botbench | Need a `-checkpoint`, and none is embedded. At gen 0 PriorOnly *is* the bot. Measured flat: TS §5 (46-47% vs 50.1%) and SB §16. |
+| `legacy`, `explore`, `ar8`, `blocks`, `attack-sim`, `bot-auto-pay`, `attack-sim-auto-pay` | botbench | Diagnostics or collection bots, or arms inside noise (TS §1). The two auto-pay arms are what `bot` already plays. |
+| `sb-tactical-{planned,noearly,notiming,norace,arch,alt,alt2..alt8}`, the `sb-*-manual` and `sb-*-planned` arms, the other `sb-search*` budgets | botbench and the private SpellBench registry | Tuning, ablation or budget arms of a hosted entry, not distinct bots. They are honest, so one can be added later as a new registry entry. |
+| decorators `burn`, `curve`, `lethal`, `mull`, `passguard` | the private SpellBench registry | Honest, but they are wrappers rather than bots, and all four heuristic decorators measured neutral on `sb-tactical` (SB §12.6). |
+| `sbv1-tactical` (tac9), `shadow-tactical`, `shadow-az`, `shadow-roll`, **the arbiter** (`-roll-arbiter`), `shadow-route`, `shadow-sbsearch` / `-arbsearch`, and the v2 protocol agent | the private training module's SpellBench agents | **Kernel-shadow only.** They answer mtg-kernel or SpellBench protocol decisions from the kernel's `x_kernel_v5` observation. The arbiter compares `v1agent.Tactical`'s kernel pick with `sb-tactical`'s (SB §3.6 table). None of them is a gorge `seat.Seat`. |
+
+---
+
+## 4. The registry API
+
+### 4.1 Package `bots` (`bots/registry.go`, `bots/env.go`, `bots/refusal.go`)
+
+```go
+package bots
+
+// Tier is an entry's release status.
+type Tier string
+
+const (
+	Production   Tier = "production"
+	Experimental Tier = "experimental"
+)
+
+// Default is the policy an omitted or empty name normalizes to. It is fixed
+// at "bot" forever, because tables persisted before policy selection existed
+// must keep their behaviour. gorged's -bot-policy default is applied by the
+// vs-bot builder, never here.
+const Default = "bot"
+
+// Measurement is one measured claim and where it came from. The UI shows
+// Claim and makes Setting and Source reachable.
+type Measurement struct {
+	Claim   string // "53.7% [52.2, 55.2] vs bot (+3.3pp over a 50.4% control)"
+	Versus  string // "bot"
+	Setting string // "gorge botbench, mono suite, held-out seed 1,000,000, 400 games/pair, manual mana"
+	Source  string // repo-relative doc path plus section: "docs/design/...md §4"
+}
+
+// Cost is the measured think time.
+type Cost struct {
+	MeanMS, P95MS float64 // 0 = not measured (Note says why)
+	Scope         string  // "per searched decision" | "per decision"
+	Note          string  // "~85 searched decisions per game per seat", "not measured; INFERRED <1 ms"
+	Source        string
+}
+
+type Info struct {
+	Name        string // registry key and wire name, [a-z0-9-]+
+	Label       string // short UI name
+	Description string // one or two sentences
+	Tier        Tier
+	Strength    []Measurement
+	Cost        Cost
+	// Env: the host keeps an observation feed for this seat and builds an
+	// Env for its decisions (§5). Search: its decisions take a search slot,
+	// and its tables count toward -max-search-tables (§7).
+	Env, Search bool
+	// Formats lists the host.Format names it may be offered in
+	// ("constructed", "commander"). MaxSeats is the largest table it may sit
+	// at (0 = any).
+	Formats  []string
+	MaxSeats int
+	// Caretaker is the entry that answers a timed-out human seat's decision
+	// on a table playing this policy. "" means the entry itself. It must
+	// name an entry whose Env is false.
+	Caretaker string
+}
+
+// Options are what a factory receives per seat.
+type Options struct {
+	Seed        uint64 // the host's per-seat seed (match seed ^ (slot+1))
+	AutoPayMana bool   // the table's auto-pay setting (host: cfg.autoPayManaEnabled())
+	// SearchParallelism is the number of goroutines within one searched
+	// decision. It changes latency only, never an answer
+	// (searchseat.Options.Parallelism). 0 and 1 mean sequential.
+	SearchParallelism int
+	Deps              Deps
+}
+
+// Deps are the process-wide read-only inputs a factory may need.
+type Deps struct {
+	Cards *cards.Registry // the corpus (sb-* need a card lookup); nil = refuse
+}
+
+type Factory func(Options) (seat.Seat, error)
+
+type Entry struct {
+	Info
+	New Factory
+}
+
+func Register(e Entry)                          // from init; panics on a duplicate, an empty name, a bad Tier or no factory
+func Lookup(name string) (Entry, bool)
+func Normalize(name string) (string, error)     // "" -> Default; unregistered -> error listing Names()
+func New(name string, o Options) (seat.Seat, error)
+func Names() []string                           // sorted
+func Entries() []Entry                          // production first, then by Name
+func Validate() error                           // each Caretaker resolves to a registered non-Env entry
+```
+
+`bots` imports `seat`, `cards`, `decision`, `view`, `botpolicy`, `rules` and
+`bots/searchseat` (for `Env`). It must never import `host`, `protocol`,
+`time`, `testkit/testutil` or the private companion module's `clairvoyant` package (§6.2).
+
+### 4.2 Engine-aware seats and the refusal ladder
+
+```go
+// bots/env.go
+
+// EnvSeat is a hosted seat that answers some decisions from host-built
+// inputs richer than a View or Board. The host detects the interface; an
+// Entry with Env set must build one.
+type EnvSeat interface {
+	seat.Seat
+	// WantsEnv reports whether d should get an Env. It must be a pure
+	// function of d; false costs the host no redeal.
+	WantsEnv(d *decision.Decision) bool
+	// DecideEnv answers from env. It must not retain env.Search.Engine or
+	// env.Search.Feed past its return.
+	DecideEnv(ctx context.Context, env Env, d decision.Decision) (decision.Intent, error)
+}
+
+// Env is one decision's host-built input.
+type Env struct {
+	View  view.View       // the actor's projection, exactly what a plain Seat gets
+	Board botpolicy.Board // the actor's board (BoardFromGameInto)
+	// Search.Setup is the declared public game. Search.Engine is the HONEST
+	// ROOT (a hypothetical redeal of the live position), or nil when the
+	// redeal refused. Search.Board equals Board. Search.Feed is the actor's
+	// feed, read-only.
+	Search      searchseat.Env
+	RootRefused string // why Search.Engine is nil ("" when it is set)
+}
+
+// RootSeed derives the honest root's deal seed from the per-seat seed and
+// the decision sequence number.
+func RootSeed(seatSeed, seq uint64) [2]uint64
+```
+
+```go
+// bots/refusal.go
+
+// RefusalAnswerer is a seat whose answers the engine may refuse (a
+// whole-declaration constraint the options do not publish). The host asks it
+// once again before the shared fallbacks.
+type RefusalAnswerer interface {
+	AnswerRefused(v view.View, d decision.Decision, refused decision.Intent) decision.Intent
+}
+
+// Fallbacks are the ladder's non-seat rungs, in order: the minimal answer
+// (pass at priority, else botpolicy.Clamp of the empty answer), then
+// botpolicy.Decide on brd with PCG(d.Seq, seatIdx+1). It is exactly the
+// SpellBench runner's inline rungs lifted out of botbench, and deterministic.
+func Fallbacks(d *decision.Decision, brd botpolicy.Board, seatIdx int) []decision.Intent
+```
+
+### 4.3 Packages
+
+| package | registers | wraps |
+|---|---|---|
+| `bots/bot` | `bot` | `seat.NewBot`, or `seat.NewAttackSimBot(...).EnableAutoPayMana()` on auto-pay tables (today's `server/host/bot_policy.go:88-98`) |
+| `bots/lethalpressure` | `lethal-pressure` | `seat.NewLethalPressureBot` (+`EnableAutoPayMana`) |
+| `bots/castprofile` | `cast-profile` | `seat.NewCastProfileBot` (+`EnableAutoPayMana`) |
+| `bots/search` | `search` | `searchseat.NewSearchBot(seed, Hosted())`, with `Hosted()` equal to `searchseat.Defaults()` plus `Parallelism` |
+| `bots/azredeal` | `az-redeal` | `azmcts.NewSeat(seed, nil, Hosted())` |
+| `bots/sbtactical` | `sb-tactical` | `builtins.NewTactical(AutoPay, seed, NewRegistryLookup(Deps.Cards), DefaultTacticalWeights())` |
+| `bots/sbsearch` | `sb-search-lite-atk` | `sbsearch.New(<sb-tactical>, seed, LiteAtk())` |
+| `bots/sbbuiltin` | `sb-heuristic`, `sb-uniform`, `sb-first` | `builtins.New(<policy>, AutoPay, seed[^UniformSeed])` |
+| `bots/all` | — | blank-imports every package above. gorged and botbench import it. |
+
+Every search adapter exports `Hosted() <Config>` and
+`New(o bots.Options, cfg <Config>) seat.Seat`, so botbench can overlay its
+flags on the hosted config. `host` imports only `bots` and `bots/bot`,
+which guarantees the default always resolves. host tests that need other
+entries blank-import them in a `_test.go` file.
+
+---
+
+## 5. The live-table search feed
+
+### 5.1 What the seat receives
+
+At an `EnvSeat`'s decision, only if `WantsEnv(d)` is true, the host builds
+`bots.Env` under `m.mu`:
+
+- **`View`** is `view.Project(m.e.G, m.e, d.Player, &dc)` with `Round` set.
+  This is exactly what a plain seat gets from `projectNext`
+  (`server/host/match.go:410-415`).
+- **`Board`** is `botpolicy.BoardFromGameInto(m.e.G, m.e, d.Player, brd)`
+  (`server/host/match.go:406`).
+- **`Search.Setup`** is `searchprobe.PublicGame{Names: m.cfg.Names, Decks: m.cfg.Decks,
+  Tokens: m.cfg.Tokens, StartingLife: m.cfg.StartingLife}`, the same value
+  `testkit/bench/bench.go:164-166` builds. This is **open decklist**: each
+  seat's deck id is already public on the wire (`protocol.SeatInfo.Deck`,
+  `server/host/match.go:142`), and every hosted deck is a repo file. Q6 covers
+  user-imported lists.
+- **`Search.Feed`** is the actor's feed, captured through this decision (§5.2).
+- **`Search.Engine`** is the **honest root**:
+  `searchseat.HonestRoot(setup, feed, m.e, bots.RootSeed(seatSeed, d.Seq))`.
+  It is a new helper that prepares
+  `searchprobe.NewRedealer(setup, feed.History(), feed.Known(), RedealBase{m.e, feed.Collector()})`
+  and returns one `Deal`. `Deal` itself checks that the dealt world projects
+  to the same board and decision as the actor's last frame
+  (`bots/searchprobe/redeal.go:318-324`). A refused or failed deal
+  returns `nil` plus a reason, which becomes `RootRefused`.
+
+The seat runs `DecideEnv` outside `m.mu`, as `parkSeat` runs every seat today.
+It owns the honest root for the duration of the call, with no aliasing with
+the live engine and no race with fan-out projections. The planner calls
+(`PotentialPaymentPlans` / `PotentialPlayScript`) mutate the root's derived
+memo, and that is safe because nothing else holds the root.
+
+Adapter rules:
+
+- **`search`, `az-redeal`, `sb-search-lite-atk`** forward `env.Search` to the
+  wrapped `DecideSearch` when `env.Search.Engine != nil &&
+  env.Search.Feed.Live()`.
+  - Otherwise `search` and `az-redeal` play `DecideBoard(env.Board)`: the
+    wrapped bot, exactly the bench's fallback (`testkit/bench/bench.go:246-248`).
+  - `sb-search-lite-atk` instead plays the *inner* `sb-tactical` on
+    `env.View` with the planner set to nil. It does **not** call
+    `sbsearch.Seat.DecideBoard`, which would project a view from a stale
+    planner engine (`bots/spellbench/sbsearch/sbsearch.go:219-227`).
+- **`sb-tactical`, `sb-heuristic`, `sb-uniform`, `sb-first`** call
+  `SetPlanner(env.Search.Engine)` when the root is non-nil and
+  `SetPlanner(nil)` otherwise. The nil must be explicit, because a nil
+  `*rules.Engine` inside the `Planner` interface is non-nil. They then call
+  `Decide(ctx, env.View, d)`.
+- Every adapter implements `seat.BoardSeat` (or leaves the plain View path
+  in place) for decisions where `WantsEnv` is false, so those cost what they
+  cost today.
+- `WantsEnv` per adapter:
+  - `search`: `searchseat.Eligible(d, opts)`.
+  - `az-redeal`: the searched kinds (priority, attackers, blockers, target).
+  - `sb-search-lite-atk`: priority or attackers.
+  - the sb-* builtins: priority (the planner is read at priority only;
+    **INFERRED** from `bots/spellbench/builtins/builtins.go:72-90`, to be
+    checked by counting planner calls by decision kind on a smoke game).
+
+### 5.2 The feed's lifecycle (host-owned, derived, never persisted)
+
+- **Create.** At the top of `play`, after `seats` is final, the host creates
+  one `searchseat.NewFeed(slot)` for each non-human seat that implements
+  `bots.EnvSeat`. A match with no such seat builds no feed and pays nothing,
+  mirroring `testkit/bench/bench.go:152-156`.
+- **Observe.** At the start of `projectNext`, for every decision of every
+  player (the human's included), the host calls `feed.Observe(m.e)` on every
+  live feed while holding `m.mu`. The sampler's epoch constraints need every
+  player's bursts (`bots/searchseat/feed.go:10-25`). A failed capture
+  stops that feed (`Feed.Live()` goes false) and the seat plays its fallback
+  from then on. A capture error never crashes the match.
+- **Record.** Inside the Submit critical section, after a *successful*
+  `m.e.Submit(in)`, the host calls `feed.RecordAnswer(&dc, in)` if the
+  decision belonged to that feed's actor and this decision's capture
+  succeeded. It must be the accepted intent, which may be a refusal-ladder
+  rung (§5.5), not the seat's first answer. A `RecordAnswer` error stops the
+  feed. The bench crashes instead (`testkit/bench/bench.go:238-245`), but a
+  live table plays on with the fallback, and the stop is counted.
+- **Known cards.** `Feed.Known()` folds new frames lazily with the
+  tracker moved from `azmcts.KnownTracker` (`bots/azmcts/redeal.go:162-200`).
+  The fold semantics are unchanged: the answer to frame i is folded before
+  frame i+1. `azmcts.KnownTracker` becomes a type alias.
+  `azmcts.Seat.redealSource` (`bots/azmcts/seat.go:250-263`) and
+  `sbsearch.Seat.redealer` (`bots/spellbench/sbsearch/sbsearch.go:670-679`)
+  read `env.Feed.Known()` in place of their own trackers. The values are
+  identical, so the bench numbers do not move.
+- **Undo.** Right after `rewindToLastIntent` swaps in the replayed engine,
+  under the same lock, the host rebuilds every feed:
+  `searchseat.RebuildFeed(m.cfg, m.e.L, m.intents, actor)`.
+  - `RebuildFeed` is `replay.Walk` (a new exported stepping form of
+    `replay.run`, `engine/replay/replay.go:196-264`). It calls `visit(e, i)` at every
+    intent boundary before submitting intent i, and once at n.
+  - Each visit Observes, and after the actor's own intents it records them.
+  - The result equals the live feed truncated to that boundary.
+    `TestRebuildFeedMatchesTheLiveFeed` pins this.
+  - Cost is one full capture pass over the kept prefix while `m.mu` is held.
+    **INFERRED** it is acceptable because undo is rare; the wall time for a
+    400-intent prefix is to be measured.
+  - A rebuild error crashes the match, because the feed and the log
+    must never disagree.
+- **Persist and resume.** Nothing new is persisted. The feed is a pure
+  function of (`rules.Config`, intent log prefix, actor). Today a restart
+  aborts live matches (`server/host/restart.go:27-30`) and drops on-demand tables
+  (`server/host/restart.go:62-70`), so no feed ever needs restoring. If match resume
+  lands, it rebuilds feeds with the same `RebuildFeed`. It must also
+  re-derive each bot seat's internal state by re-deciding the recorded prefix
+  and checking that each re-decided intent equals the logged one; a mismatch
+  aborts the match, never continues it. §8 is what makes that check possible.
+- **Replay.** `replay.Replay` / `ReplayTo` re-submit the logged intents and
+  never construct a seat. Feeds and roots play no part in replay.
+
+### 5.3 Why the honest root, and what it does not cover
+
+Handing the seat an `e.Clone()` would satisfy the lock discipline but give a
+bot a structurally clairvoyant object. The honest root makes the host
+boundary the enforcement point: whatever a hosted bot reads out of `G`, the
+hidden cards in it are a uniform redeal from the actor's derivable pool.
+
+The redeal permutes *objects* between hand and library. The permuted objects
+keep their real card (`redealPlayer`, `bots/searchprobe/redeal.go:331-394`).
+The root's **event log is a clone of the real log**, and its old `Secret`
+events name object ids. So a consumer that read a past secret `MoveZone`,
+dereferenced its `Obj` in `G`, and read the name would recover real hidden
+history, for example what the opponent drew. Two facts bound this channel:
+
+- No bot in the lineup reads the log for identities. The engine's own log
+  reads are counts and public provenance.
+- The bench, which produced every measured number, hands these same bots the
+  **real** engine, so the hosted exposure is strictly smaller than the
+  measured one.
+
+This design does not close the channel. It tests for its use, with the
+seat-level leak test `TestHostedEnvSeatsIgnoreTheRealHiddenCards` and a row in
+it for each hosted entry. The test builds two live engines that
+differ only in hidden cards, using the swap fixture of
+`TestRedealWorldsIgnoreTheRealHiddenCards` (whose swap emits extra secret
+events into the alternate log). It drives one decision of each hosted entry
+through the host's Env path and requires identical intents. Redacting the
+root's secret log is follow-up work (Q2).
+
+**Hosted `search` and `az-redeal` vs bench numbers.** The bench roots its
+search at the real engine and the host at the honest root:
+
+- For `search` (Sample path, `Redeal` off), the engine is read only for the
+  turn, the actor's board and the decision. **INFERRED** exact intent parity.
+- For `sb-tactical`'s planner (the actor's own pool and sources),
+  **INFERRED** exact parity.
+- For `az-redeal` and `sb-search-lite-atk`, the nested redeal starts from a
+  base whose hidden objects already sit in redealt positions. The deals are
+  name-identical by the leak test's argument, but object ids at each position
+  may differ, and rollout tie-breaks can depend on option order.
+  **INFERRED**: parity is not guaranteed.
+
+So botbench gets a `-hosted-root` mode, which measures intent agreement. If
+the entries inferred exact are not exact, the work stops there until that is
+explained. The other entries get an agreement rate, and their strength is
+re-measured through `-hosted-root` so the labels describe the hosted
+configuration (§3.1). A test also checks that a redeal from a redealt root
+prepares at all (**INFERRED**; `NewRedealer`'s checks at
+`bots/searchprobe/redeal.go:121-136` are the same ones `Deal` already
+passed).
+
+### 5.4 Enforcement
+
+- **Compile-time.** `TestNoExportLeaksAnEngineGame` is unchanged: every new
+  host export (`Options.SearchSlots`, `Options.MaxSearchTables`,
+  `Options.BotDeps`) carries no engine type. The dependency rows in §6.2 also
+  apply.
+- **Runtime: `TestHostedEnvSeatsNeverSeeTheLiveEngine`.** A test-only
+  spy `EnvSeat` records `env.Search.Engine` at each decision. The test asserts:
+  - the pointer is never `m.e` and never aliases `m.e.G`;
+  - across a fixed-seed game, the root's opponent hand differs from the live
+    opponent hand at least once, which proves a redeal happened;
+  - no root is reused after `DecideEnv` returns.
+- **Behavioural (a spy seat, then each adapter).**
+  `TestHostedEnvSeatsIgnoreTheRealHiddenCards`, described in §5.3.
+- **Configuration (each adapter).**
+  - `search`: `TestHostedSearchConfigIsHonest` asserts `Options.Clairvoyant`
+    is false, `OracleValue` and `Value` are nil, and `Validate()` returns nil.
+  - `az-redeal`: `TestHostedAZIsRedeal` asserts `World == WorldRedeal`, a nil
+    net and `Explore` false.
+
+### 5.5 The refusal ladder in the host
+
+Today `server/host/match.go:626-634` returns `intent %d rejected` and crashes. New
+behaviour applies only when the deciding seat implements
+`bots.RefusalAnswerer`. Every other seat keeps today's crash, unchanged. The
+ladder runs in order, the first rung to submit wins, and every attempt is its
+own `m.locked` Submit:
+
+1. **The seat's retry.** Re-project the View under `m.mu`, call
+   `AnswerRefused(v, dc, in)` *outside* the lock, and Submit.
+2. **The fallback rungs.** Submit each element of
+   `bots.Fallbacks(&dc, BoardFromGame(...), slot)` in order.
+3. **Crash.** If every rung is refused, crash with all the errors, as today.
+
+Refusals leave no events (preserve-and-reject), so only the accepted intent
+is logged, and the ladder is deterministic. A per-match counter
+(`refusals`, `fallbacks`) goes on the crash report and the sidecar, as
+diagnostics only. The fallback logic moves out of botbench's SpellBench runner
+into `bots.Fallbacks`, which botbench then calls, so the bench and the host
+cannot drift.
+
+---
+
+## 6. Splitting the azmcts clairvoyant world
+
+### 6.1 The move
+
+- **New package `clairvoyant`.** `NewClairvoyant`,
+  `AllowClairvoyant`, `ErrClairvoyantRefused` and the `clairvoyant` source
+  type move here from `bots/azmcts/world.go:29-72`.
+- **It exports** `Source(env searchseat.Env, obs *searchprobe.Collector)
+  (azmcts.WorldSource, error)`, which is `NewClairvoyant(env.Engine, obs)`.
+- **`azmcts` keeps** `World`, `WorldSource`, `ErrNoWorld`, `RedealSource`,
+  `WorldRedeal` and `WorldClairvoyant` (a string constant only).
+- **`SeatConfig` gains** `Source func(searchseat.Env, *searchprobe.Collector) (WorldSource, error)`.
+- **`NewSeat`** (`bots/azmcts/seat.go:117-127`):
+  - `World == WorldRedeal` builds the redeal source as today.
+  - `World` of `""` or `WorldClairvoyant` requires `cfg.Source != nil`, and
+    otherwise returns an error saying the clairvoyant world is not linked.
+  - `DecideSearch` (`bots/azmcts/seat.go:170-182`) calls `cfg.Source` in
+    place of `NewClairvoyant`.
+- **The `AllowClairvoyant` runtime gate stays, inside the new package.** A
+  clairvoyant arm therefore needs both a link-time import and a runtime
+  opt-in.
+- **botbench** (`azSeatConfig` and its `az` entries) sets `cfg.Source = clairvoyant.Source`
+  for `az` when the world is clairvoyant. It never does so for `az-redeal`.
+- **azmcts tests.** Package-internal tests that build clairvoyant worlds
+  (`bots/azmcts/bench_test.go:39`, `search_test.go:77`, `seat_test.go`,
+  `world_test.go:19-31`) cannot import the new package, because the internal
+  test package would import a package that imports azmcts. They get a
+  test-only copy in `bots/azmcts/clairvoyant_helper_test.go`, about 20
+  lines. Tests do not reach binaries, and archtest scans non-test imports
+  only (`internal/archtest/arch_test.go:25-27`).
+  `TestClairvoyantRefusedUnlessAllowed` moves to the new package.
+  `TestSeatRefusesClairvoyantByDefault` becomes "refuses when Source is nil".
+- **botbench's corpus test** imports the new package.
+
+### 6.2 archtest rows (`internal/archtest/arch_test.go`)
+
+`TestDependencyOrderHolds` changes as follows. Where a row names a package
+that does not yet exist, `continue` already skips it
+(`internal/archtest/arch_test.go:161-164`).
+
+| change | from | to | why |
+|---|---|---|---|
+| replace `:156-158` | `host`, `server/host/httpapi`, `cmd/gorged` | `clairvoyant` | Keeps the ban's intent: nothing that seats a non-bench opponent links the real-engine clone. The honest core becomes linkable. |
+| add | `bots/azmcts` | `clairvoyant` | The core must never pull the clone back in. |
+| add | `bots/spellbench/sbsearch`, `bots/searchseat` | `clairvoyant` | Both are linked by hosted entries. |
+| add (loop) | every package with prefix `module+"/bots"` | `clairvoyant`, `host`, `testkit/testutil` | Bots are hostable and host-independent (host imports bots, so the reverse arrow would also be a cycle). |
+| add | `protocol` | `module+"/bots"` | The wire stays a leaf. `bots` imports rules, and `{protocol, rules}` is already forbidden. |
+
+`TestTimeIsImportedOnlyByTheHost` needs no edit: `bots/...` are not on its
+allow-list, so a clock in a bot fails the build. The comment at
+`internal/archtest/arch_test.go:152-155` is rewritten to name the new package.
+
+---
+
+## 7. Server CPU
+
+- **Search slots.** `host.Options.SearchSlots int` defaults to 0, which means
+  unbounded, so embedders and tests are unchanged. gorged sets it from
+  `-bot-search-slots`, whose default is `max(1, runtime.GOMAXPROCS(0)/2)`.
+  - `parkSeat` acquires a slot around `DecideEnv` for a bot seat whose
+    table-policy entry has `Search` set.
+  - The slot is a **FIFO** queue: a mutex plus a slice of waiter channels.
+    Go does not specify FIFO for a buffered-channel semaphore.
+  - The wait selects on `ctx.Done()`. On cancellation, `parkSeat` returns
+    `ctx.Err()`, and the play loop, seeing `ctx.Err() != nil`, records
+    `r.abort(m)` and does not crash. A table being closed is not a crash.
+  - Slots are released on every path, panics included (`defer`).
+- **When saturated, decisions queue.** The host never degrades to another
+  policy, never shortens a search, and never times a search out. Wall time
+  varies with load. Intents do not, because every budget is a count:
+  - `searchseat`: Worlds, Attempts, MaxSubmits;
+  - `azmcts`: Sims, MaxSteps, Limit;
+  - `sbsearch`: Worlds, Horizon (turns), MaxSteps, and the value-driven
+    MinWorlds / MaxWorlds.
+
+  `searchseat.Options.Parallelism` folds its parallel work in sequential
+  order (`bots/searchseat/searchseat.go:129-134`), so
+  `-bot-search-parallelism` also changes latency only.
+- **Admission.** `host.Options.MaxSearchTables int` (0 = unbounded; gorged
+  sets it from `-max-search-tables`, default 8). `AddTable` refuses an
+  `OnDemand` table whose policy entry has `Search` set when that many
+  on-demand search tables are already live, not finished. It mirrors the
+  existing `MaxOnDemandTables` check (`server/host/registry.go:243-252`). The
+  builder's error becomes a 400 carrying the message "search bots are at
+  capacity; choose a non-search policy", which is an explicit refusal and not
+  a silent substitution.
+- **Memory.** The az100 bench peaked at 0.9 GB RSS per 8-worker run (SB
+  §12.5), **INFERRED** about 110 MB per concurrent search. Each feed holds one
+  JSON board frame per decision for the whole game, **INFERRED** a few MB per
+  match. Both are to be measured. Slots bound the first, and `-max-search-tables` the second.
+- **Pace.** The host's `-pace` sleep (`server/host/match.go:686`) is unaffected.
+  vs-bot tables set no pace (`server/gorged/game.go:96-101`).
+- **Rejected alternatives.**
+  1. A wall-clock budget. It makes intents a function of load, which breaks
+     §8 and the no-clock rule.
+  2. "Degrade to `bot` when busy". It silently changes the opponent the
+     player chose.
+  3. Per-table goroutine pools. They don't bound the box.
+
+---
+
+## 8. Determinism and replay (the invariant, and how each bot meets it)
+
+**Invariant.** For a fixed registry build, a hosted policy's intent at every
+decision is a pure function of four things:
+
+- the entry name;
+- the per-seat seed (`m.seed ^ (slot+1)`, `server/host/match.go:291`);
+- the table's configuration (`rules.Config`: decks, format, tokens, seed);
+- the sequence of intents before that decision (the human's included).
+
+It never depends on wall time, scheduling, slot contention, parallelism,
+GOMAXPROCS or map order. **Replay never runs a bot**: `replay.Replay` and
+`ReplayTo` resubmit logged intents. So a recorded table replays even after
+its policy is removed from the registry. Only building new seats needs the
+name registered.
+
+Two known limits:
+
+1. **Undo.** An undo is serviced at a loop boundary chosen by wall time
+   (`server/host/undo.go:45-54`), and bot seats keep their internal state (RNG
+   position, builtin pursuits) across a rewind (`server/host/undo.go:32-35`). A game
+   with undos therefore replays exactly from its log, but re-deriving it by
+   re-running the bots is guaranteed only for undo-free prefixes. This is
+   unchanged from today. Feeds are rebuilt exactly (§5.2), so they add no new
+   non-determinism.
+2. **The redeal RNG** is `math/rand/v2` PCG, seeded per deal, which is
+   allowed (`TestNoLegacyMathRand`).
+
+| entry | randomness | budgets | engine input | notes |
+|---|---|---|---|---|
+| `bot`, `lethal-pressure`, `cast-profile` | `seat.Bot`'s PCG(seed, seed^φ) (`bots/heuristic/bot.go:76-77`) | none | Board or View | pinned today by `TestHostedPoliciesReplayDeterministically` (`server/host/host_test.go:93`) and `TestHeads` |
+| `search` | the wrapped bot's PCG. Sampler seed `SampleSeed` plus a per-decision derivation; teacher seed `teacherSeed(base, turn)` (`bots/searchseat/searchseat.go:432-434`) | Worlds 8, Attempts 64, MaxSubmits 5000, Limit 6 | honest root (turn, actor board) and feed | `Choose` is pure (`bots/searchseat/searchbot.go:32-35`) |
+| `az-redeal` | `DecisionSeed(seatSeed, d.Seq)` (`bots/azmcts/search.go:154`) and `RedealSeed` (`bots/azmcts/redeal.go:121`) | Sims 100, MaxSteps 1000, Limit 6 | honest root and feed | `Search` "is a pure function of (root position, bot answer, net, opts)" (`bots/azmcts/search.go:83-85`) |
+| `sb-tactical`, `sb-heuristic`, `sb-uniform`, `sb-first` | SplitMix64 seeded per seat (`bots/spellbench/builtins/builtins.go:415-418`) | none. The planner's exact search is bounded by `exactBudget` = 2000 clones (`bots/spellbench/builtins/priority.go:447`) | View, plus the honest root as planner | the refusal ladder is deterministic (§5.5) |
+| `sb-search-lite-atk` | `azmcts.DecisionSeed` for worlds, chance and rollout seats (SB §12.6 "Determinism") | Worlds 4, Horizon 2 turns, MaxSteps 4000 | honest root and feed | `TestSearchIsDeterministic` (`bots/spellbench/sbsearch/sbsearch_test.go:133`) |
+
+Enforced by `TestEveryHostedPolicyIsDeterministic` (`server/host/hosted_policies_test.go`).
+For each registered entry,
+it plays two in-memory 2-seat tables with the same seed and a fixed
+`MaxIntents` cap (search entries 150 intents, cheap entries a whole game),
+then requires identical event logs and intents and a clean replay of each.
+The `bot` entry keeps the existing golden check.
+
+---
+
+## 9. Wire, endpoint and flags
+
+### 9.1 Structs (`server/protocol/protocol.go`, generated by `cmd/gentypes`)
+
+```go
+// BotMeasurement is one measured claim of a hosted bot policy.
+type BotMeasurement struct {
+	Claim   string `json:"claim"`
+	Versus  string `json:"versus"`
+	Setting string `json:"setting"`
+	Source  string `json:"source"`
+}
+
+// BotPolicyInfo is one selectable hosted bot policy (GET /api/bot-policies).
+type BotPolicyInfo struct {
+	Name        string           `json:"name"`
+	Label       string           `json:"label"`
+	Description string           `json:"description"`
+	Tier        string           `json:"tier"` // "production" | "experimental"
+	Strength    []BotMeasurement `json:"strength"`
+	MeanMS      float64          `json:"mean_ms"` // 0 = not measured
+	P95MS       float64          `json:"p95_ms"`
+	CostScope   string           `json:"cost_scope"`
+	CostNote    string           `json:"cost_note"`
+	Search      bool             `json:"search"`
+	Formats     []string         `json:"formats"`
+}
+
+// BotPolicyList is GET /api/bot-policies: the offered set, in display order,
+// and the server's default.
+type BotPolicyList struct {
+	Default  string          `json:"default"`
+	Policies []BotPolicyInfo `json:"policies"`
+}
+```
+
+`cmd/gentypes/main.go:25-38` gains the root `reflect.TypeOf(protocol.BotPolicyList{})`
+and a `"BotTier": {"production", "experimental"}` union.
+`web/src/protocol.ts` is regenerated, and `TestCommittedProtocolTSIsFresh`
+(`cmd/gentypes/main_test.go:13`) pins it. `protocol` never imports `bots`.
+gorged converts `bots.Info` to `BotPolicyInfo` with a small function in
+`server/gorged/botpolicies.go`.
+
+### 9.2 Endpoint
+
+- `GET /api/bot-policies` is served from `httpapi.Options.BotPolicies
+  *protocol.BotPolicyList`, an immutable list built by gorged at startup, as
+  `Decks` is (`server/host/httpapi/handler.go:50-53`).
+- A nil list serves `{"default":"","policies":[]}` with status 200.
+- The route goes into the mux next to `/api/decks` (`server/host/httpapi/handler.go:84-94`)
+  and into the 405 list (`:98-102`).
+- Order: production first, then experimental, then by name
+  (`bots.Entries()` filtered to the offered set).
+- The response contains no live state.
+
+### 9.3 Create flow
+
+- **httpapi.** `games` (`server/host/httpapi/rest.go:392-437`) stops normalizing the
+  empty name to `bot`. It validates a non-empty `bot_policy` with
+  `bots.Normalize` (a 400 on an unregistered name) and passes `""` through
+  unchanged. `CreateGameOptions.BotPolicy`'s doc says `""` means "the
+  server's default".
+- **gorged.** `createGame` (`server/gorged/game.go:33-110`) maps `""` to
+  `c.botPolicy`. It refuses a name that is not offered ("bot policy %q is not
+  offered on this server"), a name whose entry's `Formats` lack the requested
+  format, and a name whose `MaxSeats` is below 2. The response's `bot_policy`
+  is the effective name, as today.
+- **Tests.** `TestCreateGameBotPolicyDecodeAndRejectsDiagnostic` changes by
+  decision: `{}` now reaches the builder as `""`.
+- **Host.** `TableConfig.validated` (`server/host/table.go:200-205`) calls
+  `bots.Normalize`, so every persisted table still has an explicit registered
+  name. Host does not know about the offered set.
+
+### 9.4 Flags (`cmd/gorged`)
+
+| flag | default | meaning | validated at startup |
+|---|---|---|---|
+| `-bot-policy` | `bot` | the policy a vs-bot request gets when it omits `bot_policy` | registered, offered, supports *both* formats and 2 seats. An error otherwise: a default must never refuse a format. |
+| `-bot-policies` | `""` (every registered entry) | comma list of the **offered** set (the listing and new vs-bot tables). **Recommended: accept.** It lets the operator hide aliases or weak bots, or turn search off on a starved box, without a rebuild, and it cannot affect a running game's intents. | each name registered, no duplicates, contains `-bot-policy` |
+| `-bot-search-slots` | `max(1, GOMAXPROCS/2)` | concurrent searched decisions (§7) | ≥ 1 |
+| `-bot-search-parallelism` | `1` | goroutines within one searched decision (`search` only; latency only) | ≥ 1 |
+| `-max-search-tables` | `8` | live on-demand tables whose policy is a search entry | ≥ 0 (0 = unbounded) |
+
+Startup tables (`cmd/gorged/main.go:544-546`) keep policy `bot`. `-bot-policy`
+does not apply to them (Q4).
+
+---
+
+## 10. The UI
+
+- **`web/src/lib/api.ts`** gets `botPoliciesURL()` and `fetchBotPolicies()`,
+  typed by the generated `BotPolicyList`. `startPlayVsBot` (`web/src/lib/playvsbot.ts`)
+  gains a `botPolicy` argument, and `CreateGameRequest.bot_policy` is already
+  optional (`web/src/lib/api.ts:130-138`).
+- **`web/src/components/PlayVsBot.svelte`** gets a policy `<select>`,
+  populated from the listing and filtered by the chosen format. It shows:
+  - the label and a tier badge (experimental entries are visibly marked);
+  - the first `Strength.Claim` with its `Setting` in a disclosure;
+  - the think time (`mean_ms` and `cost_note`).
+
+  It defaults to `default`, remembers the last pick in `localStorage` (inside
+  try/catch), sends `bot_policy` only when the pick differs from the default,
+  and shows the server's 400 text on a refusal (capacity, not offered).
+- **Rematch** already sends the table's policy (`web/src/lib/playvsbot.ts:53-87`),
+  and needs no change.
+- **Tests.** Vitest covers the fetch, the filter and the payload. The
+  maintainers rebuild the bundle.
+
+---
+
+## 12. Open questions (each with a recommendation)
+
+- **Q1. Tiers.** Should anything beyond `bot` start as production?
+  **Recommend no.** `search` has the only held-out gate in the gorge setting
+  (+3.3pp) but costs ~0.7 s per searched decision. `az-redeal`'s +20.5pp is
+  from a one-deck-vs-five matrix. Revisit after the hosted re-measurement
+  (§3.1).
+- **Q2. The honest root's secret log.** Do we require redacting past secret
+  events' object ids in the root's log before hosting (§5.3)?
+  **Recommend: not before hosting.** No lineup bot reads it, the leak test
+  covers use, and the bench exposure is larger. Add `Redealer` log redaction
+  as separate work, then measure rules correctness in rollouts.
+- **Q3. Commander for search entries.** `search` cannot sample Commander
+  worlds (`PublicGame` has no format or commanders); the redeal paths are
+  untested there. **Recommend constructed-only for every new entry** until a
+  Commander smoke shows refusals below 1% and no crashes.
+- **Q4. Startup tables.** Should `-bot-policy` also drive the perpetual demo
+  tables? **Recommend no.** They are 4-seat, the new entries are 2-seat only,
+  and changing the demo's bot is a separate call.
+- **Q5. Aliases.** `lethal-pressure` and `cast-profile` are, on auto-pay
+  tables, *weaker* than `bot`. **Recommend keeping them registered**, so old
+  tables load and replay-adjacent flows keep their names, but leaving them
+  out of the default gorged `-bot-policies` in the deploy script.
+- **Q6. Open decklists.** A search bot reads its opponent's list
+  (`Setup.Decks`). That is honest while every deck is a public repo file
+  whose id is on the wire. **Recommend** recording "open decklist" as a
+  contract in `docs/design/2026-09-22-engine-contracts.md`, and
+  refusing search entries for any future user-imported deck until a list
+  posterior exists (SB §5.1).
+- **Q7. The difficulty ladder.** Should `sb-uniform` and `sb-first` be
+  offered at all? They are honest and cheap, and useful as an "easy" tier.
+  **Recommend registering them and offering them**, labelled by their Elo
+  gap to `bot`.
+- **Q8. More budgets.** Should we also host `sb-search-fast-atk` (65.6%, 0.5 s)
+  or `az-redeal` at 25 sims (+14.7pp, 45 ms)? **Recommend adding `az-redeal`
+  at 25 sims as `az-redeal-fast`** once the hosted re-measurement (§3.1) is
+  done. It is 5x cheaper for
+  most of the gain. Hold `fast-atk`.
+- **Q9. External bots.** `bots.EnvSeat` names `bots/searchseat` types,
+  so a bot in another module can implement only plain `Seat` or `BoardSeat`.
+  **Recommend accepting this** for now. Promoting the feed and the root types
+  to a public package is a larger move with no current consumer.
+- **Q10. Slot defaults.** Are `GOMAXPROCS/2` slots and 8 search tables
+  right for the demo box? **Recommend** keeping these defaults and setting
+  explicit values in the demo's deployment once the feed and search memory
+  are measured (§7).
+
+### 12.1 Answers (2026-09-28)
+
+The maintainers accepted every recommendation above, Q1 through Q10, as written.

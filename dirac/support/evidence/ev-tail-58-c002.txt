@@ -1,0 +1,292 @@
+A-Hobbling Zombie
+A-Llanowar Loamspeaker
+A.I.M. Bot
+Abbey Gargoyles
+Abolish
+Abu Ja'far
+Accelerate
+Accumulated Knowledge
+Acolyte of Affliction
+Aerie Ouphes
+Ajani, the Greathearted
+Alesha's Vanguard
+Amok
+Animist's Awakening
+Anoint with Affliction
+Apocalypse Hydra
+Apprentice Sharpshooter
+Archangel
+Argothian Elder
+Augmenting Automaton
+Backfire
+Bane of Progress
+Basri's Solidarity
+Beacon Hawk
+Blanchwood Treefolk
+Blitz of the Thunder-Raptor
+Bloodfire Infusion
+Bogardan Firefiend
+Boggart Forager
+Bonded Construct
+Bonds of Quicksilver
+Bramblesnap
+Break of Day
+Briarhorn
+Bright Reprisal
+Brood Weaver
+Capashen Unicorn
+Casting of Bones
+Cat Warriors
+Ceremonious Rejection
+Charging Bandits
+Chimeric Mass
+Cinder Pyromancer
+Cleansing Nova
+Cogwork Librarian
+Compulsory Rest
+Concentrate
+Contagious Vorrac
+Council of Advisors
+Coveted Peacock
+Dapper Shieldmate
+Daru Warchief
+Death Ward
+Deathbonnet Sprout
+Debtor's Pulpit
+Deluge
+Disciple of Law
+Disempower
+Dramatic Finale
+Dreadwing
+Drownyard Explorers
+Drudge Spell
+Druid of the Anima
+Duchess, Wayward Tavernkeep
+Dungrove Elder
+Dusk Feaster
+Dwarfhold Champion
+Dwarven Strike Force
+Early Frost
+Eccentric Farmer
+Elder Owyn Lyons
+Elgaud Inquisitor
+Elite Arrester
+Enraged Giant
+Essence Flare
+Fantastic Elasticity
+Fateful Handoff
+Fatigue
+Festival Crasher
+Fire at Will
+Fists of Ironwood
+Flame Rift
+Flamewright
+Forest
+From Beyond
+Funeral Pyre
+Funeral Rites
+Gaea's Avenger
+Gate Hound
+Gate of the Black Dragon
+General's Enforcer
+Geyserfield Stalker
+Ghirapur Aether Grid
+Giant Dustwasp
+Glint-Nest Crane
+Goblin Bomb
+Goblin Engineer
+Goblin Lore
+Goblin Soothsayer
+Graf Reaver
+Grave Strength
+Gravecrawler
+Gravedig
+Grim Wanderer
+Grismold, the Dreadsower
+Grotag Night-Runner
+Ground Rift
+Guardian of Pilgrims
+Guma
+Hamato Ninpō
+Heavy Arbalest
+Hellkite Punisher
+Hold the Gates
+Hook Swords
+Hound of the Farbogs
+Hunger of the Nim
+Hunted Horror
+Icingdeath, Frost Tyrant
+Incite
+Infernal Captor
+Inquisitor Exarch
+Inspired Insurgent
+Iron Will
+Island
+Ivory Tower
+Jarl of the Forsaken
+Journey to Oblivion
+Kamber, the Plunderer
+Khorvath Brightflame
+Kinjalli's Caller
+Kitesail Apprentice
+Knighted Myr
+Krovikan Plague
+Kujar Seedsculptor
+Kurgadon
+Lagonna-Band Trailblazer
+Lambholt Harrier
+Lawless Broker
+Lazotep Plating
+Leopard-Spotted Jiao
+Lethal Exploit
+Lightning Talons
+Llanowar Visionary
+Lucky Offering
+Mandible Justiciar
+Mardu Warshrieker
+Marionette Master
+Mass Diminish
+Maul of the Skyclaves
+Mesmeric Fiend
+Might of Murasa
+Minion's Return
+Mire Triton
+Mishra's Research Desk
+Moldervine Cloak
+Molting Snakeskin
+Mountain
+Murder of Crows
+Mutagenic Growth
+Natural Obsolescence
+Nemesis Trap
+Nether Void
+Nightshade Stinger
+Nissa's Judgment
+No Mercy
+Nullhide Ferox
+Ojutai's Command
+One-Clown Band
+Opportunistic Dragon
+Opportunity
+Oracle's Insight
+Oreskos Sun Guide
+Pegasus Courser
+Pelt Collector
+Pheres-Band Tromper
+Pixie Queen
+Plague Beetle
+Plague Witch
+Plains
+Power Plant Worker
+Prismari Pianist
+Prognostic Sphinx
+Prophet of Distortion
+Pyrostatic Pillar
+Quarrel's End
+Quirion Ranger
+Raffine's Silencer
+Rakdos Keyrune
+Rampaging Classmate
+Ranger's Longbow
+Rank Officer
+Ransack the Lab
+Rat King, Pale Piper
+Rebuke
+Reito Sentinel
+Relic Runner
+Resolute Blademaster
+Ring of Renewal
+Rise of the Ants
+Rishadan Airship
+Riveteers Initiate
+Rooftop Bypass
+Rosecot Knight
+Ruinous Intrusion
+Runechanter's Pike
+Rush of Battle
+Sanctuary Cat
+Sanguinary Priest
+Screaming Seahawk
+Seize the Day
+Serpent of the Endless Sea
+Serra's Boon
+Setessan Oathsworn
+Shambling Vent
+Shard Volley
+Shield of the Realm
+Shriekdiver
+Shrieking Grotesque
+Sigiled Behemoth
+Silverwing Squadron
+Simian Brawler
+Sinew Sliver
+Skittering Horror
+Skyhunter Cub
+Slith Ascendant
+Sparkmage's Gambit
+Spike Tiller
+Spirit Loop
+Spoils of Adventure
+Spring-Leaf Avenger
+Squee's Toy
+Staff of Titania
+Stag Beetle
+Stand Together
+Steadfast Guard
+Stone-Seeder Hierophant
+Storm Shaman
+Sudden Strength
+Summit Prowler
+Sunder
+Surrak and Goreclaw
+Suspended Sentence
+Swamp
+Tainted Strike
+Tainted Well
+Telepathy
+Tempered Veteran
+Temple Thief
+Tendershoot Dryad
+Terminal Moraine
+Thopter Architect
+Thrull Parasite
+Thunder Spirit
+Thundersong Trumpeter
+Ticked Off
+Tomb Fortress
+Torens, Fist of the Angels
+Touch of Death
+Toymaker
+Traveling Philosopher
+Traverse the Outlands
+Treacherous Blessing
+Tuinvale Treefolk
+Tuktuk Grunts
+Turbulent Springs
+Umbral Mantle
+Unbender Tine
+Urbis Protector
+Urza's Armor
+Utter End
+Vebulid
+Vela the Night-Clad
+Vigilance
+Vinelasher Kudzu
+Visions of Brutality
+Vivify
+Vodalian Arcanist
+Voltaic Construct
+Vryn Wingmare
+Wailing Ghoul
+Wall of Kelp
+Welkin Guide
+Whipcorder
+Wildfire Awakener
+Wishcoin Crab
+Witness of Tomorrows
+Woebringer Demon
+Woodland Patrol
+Woolly Spider
+Yellow Scarves Cavalry
+Yisan, the Wanderer Bard
+Zealous Conscripts

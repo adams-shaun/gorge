@@ -1,0 +1,606 @@
+package pay
+
+import (
+	"slices"
+	"sort"
+	"strings"
+
+	"github.com/adams-shaun/gorge/engine/decision"
+	costvocab "github.com/adams-shaun/gorge/engine/rules/cost"
+	"github.com/adams-shaun/gorge/engine/state"
+)
+
+// TapPowerSum sums the current power of a tap-cost candidate list -- the
+// set-level read a withTotalPowerGE<N> group predicate (Crew, Mossbridge
+// Troll) constrains. "Any number" may tap the whole list, so the list's
+// total is the most power a payment can tap.
+func TapPowerSum(e Engine, ids []state.ObjID, saKind string) int32 {
+	sum := int32(0)
+	for _, id := range ids {
+		pw, _ := e.Chars().TapContribution(id, saKind)
+		sum += pw
+	}
+	return sum
+}
+
+// FilterCrewCandidates drops from ids the creatures a stat:CantCrew static
+// forbids from paying a Crew cost (CR 702.122a); every other tap kind
+// (Saddle, Station, a hand-written tapXType) returns ids untouched, and so
+// does a Crew list nothing is dropped from (no allocation on a board without
+// a CantCrew static).
+func FilterCrewCandidates(e Engine, ids []state.ObjID, tapKind string) []state.ObjID {
+	if tapKind != "Crew" {
+		return ids
+	}
+	var out []state.ObjID
+	for i, id := range ids {
+		if _, ok := e.Chars().TapContribution(id, tapKind); !ok {
+			if out == nil {
+				out = append(make([]state.ObjID, 0, len(ids)-1), ids[:i]...)
+			}
+			continue
+		}
+		if out != nil {
+			out = append(out, id)
+		}
+	}
+	if out == nil {
+		return ids
+	}
+	return out
+}
+
+// shareTypeReader is the characteristics read a share-a-creature-type tap cost
+// needs: the layer-4 derived creature-type words, changeling/all-types aware --
+// CostPart.ShareCreatureType's token family. chars.Reader's method count is a
+// budgeted ratchet, so rules' implementation exposes this one read beside the
+// declared interface and the payment layer reaches it through a type
+// assertion. A reader without it leaves a share-type cost unpayable, the
+// fail-closed direction.
+type shareTypeReader interface {
+	CreatureTypeTokens(id state.ObjID) []string
+}
+
+// ShareCreatureTypeCapacity is the largest number of ids that can be chosen
+// together under one shared creature type: decision.SetPropCapacity's
+// running-intersection reading over each candidate's derived creature-type
+// tokens. The offer gate and the tap election read this ONE helper, so the
+// count that offered the cost and the ask's SetPropShared rule cannot
+// disagree. A creature with no creature type contributes an empty set and
+// shares nothing (CR 205.3m); a changeling's all-creature-types marker is
+// inside the token builder (CR 702.73a). With N = 2 the running intersection
+// is exactly pairwise "share a creature type".
+func ShareCreatureTypeCapacity(e Engine, ids []state.ObjID) int {
+	r, ok := e.Chars().(shareTypeReader)
+	if !ok {
+		return 0
+	}
+	sets := make([][]string, 0, len(ids))
+	for _, id := range ids {
+		sets = append(sets, r.CreatureTypeTokens(id))
+	}
+	return decision.SetPropCapacity(decision.SetPropShared, sets)
+}
+
+// TapTopPowerSum is tapPowerSum for a literal tapXType<N/...> part with a
+// group predicate: exactly N are tapped, so the most a payment can tap is
+// the power of the N largest candidates. A slice sort is fine here -- the
+// result is a sum, so the order equal powers sort in cannot reach an event.
+func TapTopPowerSum(e Engine, ids []state.ObjID, n int, saKind string) int32 {
+	if n <= 0 {
+		return 0
+	}
+	if n >= len(ids) {
+		return TapPowerSum(e, ids, saKind)
+	}
+	pw := make([]int32, 0, len(ids))
+	for _, id := range ids {
+		v, _ := e.Chars().TapContribution(id, saKind)
+		pw = append(pw, v)
+	}
+	sort.Slice(pw, func(a, b int) bool { return pw[a] > pw[b] })
+	sum := int32(0)
+	for _, v := range pw[:n] {
+		sum += v
+	}
+	return sum
+}
+
+// MoveToGraveCandidates returns the cards matching spec (you-relative to p,
+// source-relative to source) still available in ANY alive player's exile
+// zone, minus everything in reserved. Exiled cards live in their OWNER's
+// exile zone (engine/events/apply.go's zoneOwner), so the scan iterates the
+// players rather than p's own zone: Shelob, Dread Weaver's exiles land in
+// the OPPONENT's exile zone, and a controller-only scan would find nothing.
+// Zone order is deterministic (players in seat order, each zone in list
+// order), so the candidate order -- and therefore every pick built from it
+// -- replays.
+func MoveToGraveCandidates(e Engine, p state.PlayerID, source state.ObjID, spec string, reserved map[state.ObjID]bool) []state.ObjID {
+	var out []state.ObjID
+	for i := range e.Game().Players {
+		if e.Game().Players[i].Lost {
+			continue
+		}
+		for _, id := range e.Game().Zone(state.ZExile, state.PlayerID(i)) {
+			if reserved[id] {
+				continue
+			}
+			if e.MatchesSpecFrom(spec, id, p, source) {
+				out = append(out, id)
+			}
+		}
+	}
+	return out
+}
+
+// NonManaCastable is castable's payment-independent tail. Cost-modifier
+// offer checks use it after their flexible-pip walk has established a payable
+// resolved mana face: applying Color$ before that walk would otherwise see a
+// hybrid pip as neither of its colours and withhold a cast that the eventual
+// announced face can legally make free. Keeping all non-mana checks in this
+// one helper means that specialized offer logic cannot bypass Sac/Discard/
+// counter/tap legality.
+func NonManaCastable(e Engine, p state.PlayerID, id state.ObjID, cost costvocab.Cost, ability bool, tapKind string) bool {
+	return NonManaCastableP(e, p, id, &cost, ability, tapKind)
+}
+
+// NonManaCastableP is nonManaCastable reading *cost in place (never written),
+// so the offer gate's hot path does not copy the ~800-byte Cost.
+func NonManaCastableP(e Engine, p state.PlayerID, id state.ObjID, cost *costvocab.Cost, ability bool, tapKind string) bool {
+	// A RaiseCost Cost$ part no payment stage can settle (Cost.Withheld):
+	// the additional cost cannot be paid, so neither can the whole cost.
+	if len(cost.Withheld) > 0 {
+		return false
+	}
+	// untapYType<N/Spec> parts have a settle only on the mana-activation path
+	// (manaUntapStage). The cast / non-mana activated-ability path has none,
+	// so a cost carrying one is refused rather than offered with the untap
+	// silently unpaid (the head now parses to a real part, no longer
+	// Cost.Unknown).
+	if len(cost.UntapPermanent) > 0 {
+		return false
+	}
+	reserved := map[state.ObjID]bool{}
+	var sacd []state.ObjID // what the Sac parts claimed; counter removals may still draw on them
+	for _, part := range cost.Sac {
+		var avail []state.ObjID
+		matchSpec := SacrificeMatchSpec(part.Spec)
+		for _, oid := range e.Game().Zone(state.ZBattlefield, p) {
+			if reserved[oid] || e.CostBlocked(BlockSacrifice, oid, CostCauseForAbility(ability)) { // an earlier Sac part already claimed this one; a CantSacrifice-blocked one can never pay
+				continue
+			}
+			if (part.Referent != 0 && oid == part.Referent) ||
+				(part.Referent == 0 && e.MatchesSpecFrom(matchSpec, oid, p, id)) {
+				avail = append(avail, oid)
+			}
+		}
+		avail = DistinctNameCandidates(e, part.Spec, avail)
+		if int32(len(avail)) < part.N {
+			return false
+		}
+		for i := int32(0); i < part.N; i++ {
+			reserved[avail[i]] = true
+			sacd = append(sacd, avail[i])
+		}
+	}
+	if !DiscardCostPayable(e, p, id, cost.Discard, !ability) {
+		return false
+	}
+	// Exile cost parts (ExileFromHand/ExileFromGrave): each needs N matching
+	// cards still available in the part's zone, reserved against the earlier
+	// parts the same way the Sac parts above reserve against each other. For a
+	// CAST (ability == false) the card being cast can never pay its own exile
+	// cost: at offer time it still sits in the part's zone, so without the
+	// self-skip below a Kotis with exactly Kotis+2 other cards would be
+	// offered and then abort at payment (only 2 "other" cards remain once the
+	// card is on the stack). An ability activation (ability == true) is
+	// untouched -- encore's Cost$ ExileFromGrave<1/CARDNAME> really does exile
+	// its own source. This also closes the same latent over-offer for an
+	// escape cast from the graveyard.
+	if !exilePartsPayable(e.Game(), e.MatchesSpecFrom, e.CostBlocked, p, id, cost, ability, reserved) {
+		return false
+	}
+	// ExiledMoveToGrave cost parts: each needs N matching cards still in
+	// ANY player's exile zone (exiled cards live in their OWNER's exile
+	// zone -- engine/events/apply.go's zoneOwner -- so a controller-only scan
+	// finds nothing on the Shelob shape, where the exiled card is in the
+	// OPPONENT's exile zone), reserved against the earlier parts the same
+	// way the Sac/Exile parts above reserve against each other.
+	for _, part := range cost.MoveToGrave {
+		avail := MoveToGraveCandidates(e, p, id, part.Spec, reserved)
+		if int32(len(avail)) < part.N {
+			return false
+		}
+		for i := int32(0); i < part.N; i++ {
+			reserved[avail[i]] = true
+		}
+	}
+	// Reveal cost parts: a whole-hand Reveal (Reveal<N/Hand>) is payable with
+	// ANY hand -- including an empty one (CR 701.20a) -- so it never gates the
+	// offer. Every other part needs N matching hand cards. The self-exclusion
+	// follows the payment stage's rule: for a CAST (ability == false) the card
+	// being cast is on the stack while its cost is paid, so it cannot pay its
+	// own Reveal; for an ABILITY activation (ability == true) the source stays
+	// in the hand and CAN pay a self-reveal (Reveal<1/CARDNAME>, the forecast
+	// cycle) -- the unconditional exclusion here used to make every such
+	// ability unpayable and therefore unoffered.
+	for _, part := range cost.Reveal {
+		if costvocab.IsWholeHandRevealSpec(part.Spec) {
+			continue
+		}
+		// Reveal<N/SameColor> (Illuminated Folio) is RELATIONAL: SameColor
+		// matches no card as a filter, so the candidates are every eligible
+		// hand card and the part is payable iff N DISTINCT ones share one
+		// colour (SetPropCapacity's largest shared class; a colourless
+		// card's empty token set shares nothing). The payment ask carries
+		// the same decision.SetPropShared rule, so offer and intake read
+		// one definition -- sameColorRevealSets in rules/setprops.go.
+		if costvocab.IsSameColorRevealSpec(part.Spec) {
+			_, sets := e.Chars().SameColorRevealSets(p, id, !ability)
+			if decision.SetPropCapacity(decision.SetPropShared, sets) < int(part.N) {
+				return false
+			}
+			continue
+		}
+		if len(CostCandidates(e, p, id, state.ZHand, part.Spec, !ability, false)) < int(part.N) {
+			return false
+		}
+	}
+	// RevealOrChoose<N/Spec> is the either-or cost: the cast is payable when
+	// EITHER arm can pay -- N matching hand cards to reveal, OR N matching
+	// permanents p controls to choose. The gate is existential, not the
+	// reveal arm's alone: Monstrous Emergence must be castable with only a
+	// controlled creature and no creature card in hand. Which arm is elected
+	// is asked at payment (revealCostOrChooseAsk); here only existence is
+	// tested, and the payability of the CHOOSE arm reads the battlefield, the
+	// reveal arm the hand, exactly as revealCostOrChooseAsk offers them.
+	for _, part := range cost.RevealOrChoose {
+		hand, battlefield := RevealOrChooseCandidates(e, p, id, part)
+		if len(hand) < int(part.N) && len(battlefield) < int(part.N) {
+			return false
+		}
+	}
+	// RevealChosen<Player>/<Type> parts (Stalking Leonin, Guardian Archon,
+	// Emissary of Grudges, A Killer Among Us): there is no hand choice and no
+	// mana to pay, so the ONLY gate is that the ability's source still carries
+	// the secretly-chosen designation. A source whose choice was cleared (or
+	// never recorded) cannot activate, which is the fail-closed direction --
+	// the ability is not offered rather than paying for a reveal of nothing.
+	for _, part := range cost.RevealChosen {
+		if !HasRevealChosenDesignation(e.Game().Obj(id), part.Spec) {
+			return false
+		}
+	}
+	for _, part := range cost.Behold {
+		// A Behold of a creature type the same cost chooses (Celestial
+		// Reunion): payable when some type leaves enough candidates.
+		if BeholdChosenTypeOpen(e, id, cost, part) {
+			if !BeholdChosenTypeFeasible(e, p, id, part) {
+				return false
+			}
+			continue
+		}
+		n := len(CostCandidates(e, p, id, state.ZHand, part.Spec, true, false)) +
+			len(CostCandidates(e, p, id, state.ZBattlefield, part.Spec, false, false))
+		if n < int(part.N) {
+			return false
+		}
+	}
+	// Tap cost parts reserve their candidates against the Sac/Exile/Return
+	// reservations above (one permanent cannot pay both) AND against each
+	// other: a composed cost carrying the same tap part several times -- a
+	// replicated cast re-pays its tapXType cost once per payment -- must not
+	// count one untapped permanent for every part. Without the reservation
+	// an affordability walk over the composed cost offered a bound far above
+	// what the board could actually pay, and answering it aborted the cast
+	// at the payment stage (CR 733's clean reversal, but a needless one).
+	for _, part := range cost.TapPermanent {
+		if part.Dyn != "" {
+			// The dynamic tapXType heads (tapXType<X/Spec>, tapXType<Any/Spec>):
+			// the tap election resolves the count at payment. An X-form part is
+			// payable with zero candidates (X = 0 is a legal announcement); an
+			// Any-form part must tap at least one matching permanent the earlier
+			// parts have not already claimed, so a spec no unreserved candidate
+			// satisfies leaves the cost unpayable rather than offering a
+			// zero-tap payment of an effect that does not scale with the taps.
+			if part.Dyn == "Any" {
+				avail := 0
+				var floorSum int32
+				for _, oid := range FilterCrewCandidates(e, TapCostCandidates(e, p, id, part), tapKind) {
+					if reserved[oid] || (cost.Tap && oid == id) {
+						continue
+					}
+					avail++
+					v, _ := e.Chars().TapContribution(oid, tapKind)
+					floorSum += v
+				}
+				if avail == 0 {
+					return false
+				}
+				// The withTotalPowerGE<N> group predicate (Crew's "total power N
+				// or greater", Mossbridge Troll's "total power 10 or greater"):
+				// the paid set's TOTAL power must reach the floor, and "any
+				// number" may tap every candidate, so the most the board can
+				// pay is the sum of all their powers. A shortfall leaves the
+				// cost unpayable rather than offering an election no legal
+				// answer satisfies (Decision.Validate would reject every
+				// answer and the game would wedge).
+				if part.MinPower > 0 && floorSum < part.MinPower {
+					return false
+				}
+			}
+			continue
+		}
+		var avail []state.ObjID
+		for _, oid := range FilterCrewCandidates(e, TapCostCandidates(e, p, id, part), tapKind) {
+			if reserved[oid] || (cost.Tap && oid == id) {
+				continue
+			}
+			avail = append(avail, oid)
+		}
+		if !reserveTapPart(e, part, avail, reserved) {
+			return false
+		}
+		// The set-level share-a-creature-type relation (Weight of
+		// Conscience): exactly N are tapped, so the cost is payable iff N
+		// distinct unreserved candidates share one creature type. Measuring
+		// the largest shared class is the running-intersection reading, equal
+		// to pairwise "share a type" at N = 2.
+		if part.ShareCreatureType && ShareCreatureTypeCapacity(e, avail) < int(part.N) {
+			return false
+		}
+		// The literal form with a group predicate (none in the corpus today,
+		// modelled for symmetry with the Any form): exactly N are tapped, so
+		// the most power a legal answer can tap is the N largest candidates.
+		// A shortfall withholds the cost.
+		if part.MinPower > 0 && TapTopPowerSum(e, avail, int(part.N), tapKind) < part.MinPower {
+			return false
+		}
+	}
+	if !EvidencePayable(e.Game(), p, cost) {
+		return false
+	}
+	for range cost.Blight {
+		if len(CostCandidates(e, p, id, state.ZBattlefield, "Creature.YouCtrl", false, false)) == 0 {
+			return false
+		}
+	}
+	if cost.Forage && len(e.Game().Zone(state.ZGraveyard, p)) < 3 &&
+		len(CostCandidates(e, p, id, state.ZBattlefield, "Food.YouCtrl", false, false)) == 0 {
+		return false
+	}
+	// Energy cost parts (PayEnergy<N>): the payer's energy counter total
+	// covers the SUM of the fixed parts -- Forge CostPayEnergy.canPay reads
+	// the same total, and a composed cost carrying the part several times (a
+	// replicated cast re-pays its PayEnergy cost once per payment) draws the
+	// pool down once per part, so the parts cannot each spend the whole
+	// counter total independently. The dynamic X form is bounded by that
+	// total at the X ask, so the offer gate needs no assumption about the
+	// not-yet-chosen value. The read is the shared energyPayable helper, so
+	// the cast path and the triggered-cost window cannot disagree about it.
+	if !EnergyPayable(e.Game(), p, cost) {
+		return false
+	}
+	// Mill<N> parts: CR 701.17b, the library must hold the summed N.
+	if !MillCostPayable(e.Game(), p, cost.Mill) {
+		return false
+	}
+	// Return cost parts (Return<N/Spec>): the source itself (Spec CARDNAME,
+	// Forge's payCostFromSource) must be in play; otherwise the payer controls
+	// at least N distinct matching permanents, reserved against the Sac and
+	// Exile reservations above so two parts cannot claim one permanent.
+	for _, part := range cost.Return {
+		spec := SacrificeMatchSpec(part.Spec)
+		if strings.EqualFold(spec, "CARDNAME") {
+			if o := e.Game().Obj(id); o == nil || o.Zone != state.ZBattlefield {
+				return false
+			}
+			continue
+		}
+		var avail []state.ObjID
+		for _, oid := range e.Game().Zone(state.ZBattlefield, p) {
+			if reserved[oid] {
+				continue
+			}
+			if e.MatchesSpecFrom(spec, oid, p, id) {
+				avail = append(avail, oid)
+			}
+		}
+		if int32(len(avail)) < part.N {
+			return false
+		}
+		for i := int32(0); i < part.N; i++ {
+			reserved[avail[i]] = true
+		}
+	}
+	// PutToLib cost parts (PutCardToLibFrom<Zone><N/Pos/Spec>): the payer needs
+	// N matching cards in the part's zone. A Battlefield CARDNAME part is the
+	// source itself (Forge's payCostFromSource), which must still be on the
+	// battlefield. Cards are reserved against the earlier Sac/Exile/Return
+	// parts so two components cannot claim the same permanent. The library
+	// POSITION never affects payability.
+	for _, part := range cost.PutToLib {
+		spec := SacrificeMatchSpec(part.Spec)
+		if part.N == 1 && part.Zone == state.ZBattlefield && strings.EqualFold(spec, "CARDNAME") {
+			// The singleton self-reference fast path only covers N=1; a larger
+			// N needs the general candidate walk below (it would otherwise be
+			// offered on the source alone and abort at payment time). The
+			// controller check matches putToLibAsk's candidates branch: a
+			// control-changed source is not a cost the payer can pay.
+			if o := e.Game().Obj(id); o == nil || o.Zone != state.ZBattlefield || o.Controller != p {
+				return false
+			}
+			reserved[id] = true
+			continue
+		}
+		var avail []state.ObjID
+		for _, oid := range e.Game().Zone(part.Zone, p) {
+			if reserved[oid] {
+				continue
+			}
+			if e.MatchesSpecFrom(spec, oid, p, id) {
+				avail = append(avail, oid)
+			}
+		}
+		if int32(len(avail)) < part.N {
+			return false
+		}
+		for i := int32(0); i < part.N; i++ {
+			reserved[avail[i]] = true
+		}
+	}
+	for _, part := range cost.Draw {
+		// Draw cost parts (Draw<N/Spec>): the cast flow draws the PAYER; a
+		// spec naming a trigger-only role (Player.TriggeredPlayer and friends)
+		// has no binding here and is unpayable -- never offered -- rather than
+		// silently drawing nobody. A dynamic part (Draw<X/Spec>) additionally
+		// needs its SVar-resolved count to evaluate at payment; an
+		// unresolvable body withholds the whole cost (fail closed, the
+		// fixLifeXCost direction), never an unpayable offer with a zero draw.
+		if _, ok := CastFlowDrawPlayer(part.Spec, p); !ok {
+			return false
+		}
+		if part.Dyn != "" {
+			if _, ok := DrawCostCount(e, id, p, part); !ok {
+				return false
+			}
+		}
+	}
+	// GainLife<N/Player...> cost parts: the payment needs at least one alive
+	// player the part's spec names relative to the payer (a player has to be
+	// there to gain the life). A part whose spec matches nobody -- the only
+	// payer alive, or an unevaluable spec -- leaves the cost unpayable and
+	// therefore unoffered, the fail-closed direction. The same helper the
+	// payment uses resolves the candidates, so gate and settlement agree.
+	for _, part := range cost.GainLife {
+		if len(GainLifeCostPlayers(e, p, part)) == 0 {
+			return false
+		}
+	}
+	if o := e.Game().Obj(id); o != nil {
+		for _, part := range cost.SubCounter {
+			// An announced SubCounter<X/Kind> part's count is the cast's X,
+			// bounded by the source's counter count at the X ask; the offer
+			// gate makes no assumption about the not-yet-chosen value.
+			if part.Announced {
+				continue
+			}
+			// A part whose removal-target field names something other than the
+			// source needs a battlefield candidate the payer controls with
+			// enough counters (Ghave's "remove a +1/+1 counter from a creature
+			// you control"), reserved against the earlier parts the same way.
+			// A source-anchored part keeps the pre-existing source read.
+			if !costvocab.SubCounterTargetsSource(part.Target) {
+				if !filteredSubCounterPayable(e, p, id, part, reserved, &sacd) {
+					return false
+				}
+				continue
+			}
+			if SubCounterAvailable(o, part.Spec) < part.N {
+				return false
+			}
+		}
+		if ActivationTapCostUnavailable(o, cost) {
+			return false
+		}
+	} else if len(cost.SubCounter) > 0 || cost.Tap {
+		return false
+	}
+	return true
+}
+
+// filteredSubCounterPayable reports whether a filtered counter-removal part is
+// payable. A wildcard part sums its counters across candidates
+// (SubCounterPartPayers, CR 118.3). The counters come off before the
+// sacrifices settle, so a permanent a Sac part claimed (*sacd) still pays them:
+// The Filigree Sylex removes ten oil counters from among permanents, itself
+// the only one, then sacrifices itself (CR 118.3, 601.2h). The payers join
+// reserved, mirroring the ask stage's reservation (candidates are in zone
+// order; a board change before the ask aborts there), and leave *sacd so a
+// later part cannot draw on them again.
+func filteredSubCounterPayable(e Engine, p state.PlayerID, id state.ObjID, part costvocab.CostPart, reserved map[state.ObjID]bool, sacd *[]state.ObjID) bool {
+	view := reserved
+	if len(*sacd) > 0 {
+		view = make(map[state.ObjID]bool, len(reserved))
+		for oid := range reserved {
+			view[oid] = true
+		}
+		for _, oid := range *sacd {
+			delete(view, oid)
+		}
+	}
+	payers, ok := SubCounterPartPayers(e, p, id, part, view)
+	if !ok {
+		return false
+	}
+	for _, oid := range payers {
+		reserved[oid] = true
+		*sacd = slices.DeleteFunc(*sacd, func(s state.ObjID) bool { return s == oid })
+	}
+	return true
+}
+
+func exilePartsPayable(g *state.Game, matches func(string, state.ObjID, state.PlayerID, state.ObjID) bool, blocked func(CostBlock, state.ObjID, CostCause) bool, p state.PlayerID, id state.ObjID, cost *costvocab.Cost, ability bool, reserved map[state.ObjID]bool) bool {
+	castObj := g.Obj(id)
+	if _, ok := ExileFromTopCards(g.Zone(state.ZLibrary, p), cost.ExileFromTop); !ok {
+		return false
+	}
+	for _, part := range cost.Exile {
+		zones := exileCostZones(part)
+		wholeZone := costvocab.IsWholeZoneExileSpec(part.Spec)
+		var avail []state.ObjID
+		for _, zone := range zones {
+			selfInZone := !ability && castObj != nil && castObj.Zone == zone
+			for _, oid := range ExileCostCandidates(g, zone, p, part) {
+				if reserved[oid] || (selfInZone && oid == id) {
+					continue
+				}
+				if zone == state.ZBattlefield && blocked(BlockExile, oid, CostCauseForAbility(ability)) {
+					continue
+				}
+				if wholeZone || (part.Referent != 0 && oid == part.Referent) ||
+					(part.Referent == 0 && matches(part.Spec, oid, p, id)) {
+					avail = append(avail, oid)
+				}
+			}
+		}
+		if int32(len(avail)) < part.N {
+			return false
+		}
+		// An open-ended "N or more" part (Exile<1+/...>): a set-level
+		// withTotal* floor must be reachable from the candidates. An
+		// announced right-hand side (withTotalCMCEQX) is chosen by the
+		// announcement, which xAsk bounds to the reachable totals, so N
+		// candidates are enough here. Only the minimum N is reserved.
+		if part.AtLeast && part.Group.Active() && part.Group.Var == "" &&
+			!GroupFeasible(GroupValues(g, avail, part.Group), int(part.N), part.Group, part.Group.N) {
+			return false
+		}
+		if wholeZone {
+			for _, oid := range avail {
+				reserved[oid] = true
+			}
+			continue
+		}
+		for i := int32(0); i < part.N; i++ {
+			reserved[avail[i]] = true
+		}
+	}
+	return true
+}
+
+func exileCostZones(part costvocab.CostPart) []state.Zone {
+	if part.ZoneSet == 0 {
+		if part.Zone == 0 {
+			return []state.Zone{state.ZHand}
+		}
+		return []state.Zone{part.Zone}
+	}
+	var zones []state.Zone
+	for _, zone := range []state.Zone{state.ZBattlefield, state.ZGraveyard} {
+		if part.ZoneSet&(1<<zone) != 0 {
+			zones = append(zones, zone)
+		}
+	}
+	return zones
+}

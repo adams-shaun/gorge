@@ -1,0 +1,162 @@
+package effects
+
+import (
+	"github.com/adams-shaun/gorge/engine/cards"
+	"github.com/adams-shaun/gorge/engine/decision"
+	"github.com/adams-shaun/gorge/engine/events"
+	"github.com/adams-shaun/gorge/engine/state"
+)
+
+func init() { Register("Demonstrate", effDemonstrate) }
+
+// effDemonstrate implements DB$ Demonstrate (CR 702.144): the resolution of
+// the demonstrate trigger both the printed K:Demonstrate expansion
+// (engine/cards/kw_demonstrate.go) and the granted-keyword synthesis
+// (engine/rules/trigger_granted.go's checkGrantedDemonstrateTriggers) queue. The
+// oracle text the body serves: "Whenever you cast this spell, you may copy
+// it. If you do, choose an opponent to also copy it. Each copy becomes a
+// token."
+//
+// The two "may/choose" halves are real mid-resolution asks (the
+// transport: Ctx.Demonstrate* fields, rebuilt by rules' "demonstrate" resume
+// arm and consumed and cleared at the top of this walk):
+//
+//   - Stage 0, the election: "you may copy it" -- a yes/no KChoose to the
+//     caster (the trigger's controller). A decline ends the trigger having
+//     copied nothing. The no-host deterministic answer (an effects-package
+//     test double, a fuzz run) is the decline under one Note.
+//
+//   - Stage 1, the opponent: "choose an opponent to also copy it" -- a
+//     one-pick KChoose over the caster's living opponents in AliveFrom
+//     order. Zero living opponents means the clause has no candidate (only
+//     the caster's copy exists); ONE means a decision nobody could answer
+//     differently, so the copies are recorded without an ask (the
+//     strict-supersets convention, the battle-protector precedent). The
+//     no-host deterministic answer is the first opponent under one Note.
+//
+// Both copies are emitted only once the opponent clause is settled (the
+// caster's copy first, then the chosen opponent's): an emission between the
+// two asks would put a stack spell on top of the demonstrate wrapper, and the
+// opponent ask's resume point -- the top of the stack -- would then re-enter
+// the COPY's resolution instead of this body's. Each copy is an ordinary
+// StackCopy mint (the same event effCopySpellAbility emits) keeping the
+// original's targets -- the standing copy-keeps-targets stand-in
+// (the printed carriers' oracle adds "Players may
+// choose new targets for their copies", a choice this build cannot pose). A
+// creature-spell copy becomes a token when it RESOLVES, through the standing
+// CR 707.10g fold in events.Apply's Move case (enteredFrom ZStack + IsCopy ->
+// IsToken) -- the reminder text's "each copy becomes a token", no new mint
+// machinery. A copy is never a cast (it emits StackCopy, never PutOnStack),
+// so a demonstrate copy cannot re-fire a demonstrate trigger.
+func effDemonstrate(h Host, c *Ctx, sa *cards.SA) {
+	g := h.Game()
+	// The spell: Defined$ TriggeredSpellAbility, the same read
+	// effCopySpellAbility's TriggeredSpellAbility arm makes -- the cast
+	// spell rides Remembered (the TriggerPush's IDs). The ability-object
+	// role stays first for symmetry, though a SpellCast trigger never
+	// carries one.
+	var spell state.ObjID
+	if id := c.TriggerAbility; id != 0 {
+		spell = id
+	} else {
+		for _, t := range c.Remembered {
+			if !t.IsPlayer && t.Obj != 0 {
+				spell = t.Obj
+				break
+			}
+		}
+	}
+	if spell == 0 {
+		return
+	}
+	// The source spell must actually be on the stack; a copy of something
+	// that already left it is a no-op, the same totality stance as every
+	// other effect primitive.
+	so := g.Obj(spell)
+	if so == nil || so.Zone != state.ZStack || !spellCopyAllowed(h, spell) {
+		return
+	}
+	name := ""
+	if f := so.Face(); f != nil {
+		name = f.Name
+	}
+
+	// The may-copy election.
+	d := &decision.Decision{Player: c.Controller, Kind: decision.KChoose,
+		Source: c.Source, Min: 1, Max: 1, ResumeKind: "demonstrate",
+		ResumeSA: sa, ResumeTarget: 0,
+		Prompt: "Demonstrate: copy " + name + "?"}
+	d.Options = append(d.Options,
+		decision.Option{Index: 0, Kind: "yes", Label: "Yes — copy", Player: c.Controller},
+		decision.Option{Index: 1, Kind: "no", Label: "No", Player: c.Controller})
+	if ans, ok := AskTape(h, d); ok {
+		// The election's answer in hand: a decline ends the trigger, a yes
+		// goes on to the opponent clause below.
+		if len(ans) == 0 || ans[0].Kind != "yes" {
+			return
+		}
+	} else {
+		// No host to ask (the fuzz and test path): the deterministic
+		// decline -- a may-copy the engine cannot ask is never copied.
+		h.Emit(events.Event{Kind: events.Note, Obj: c.Source,
+			Text: "demonstrate copy resolved as the decline (no engine host to ask)"})
+		return
+	}
+
+	// The opponent choice: "choose an opponent to also copy it". The
+	// candidate list is the caster's living opponents in AliveFrom scan
+	// order, the deterministic order every player scan here uses.
+	var opps []state.PlayerID
+	for _, p := range g.AliveFrom(c.Controller) {
+		if p != c.Controller {
+			opps = append(opps, p)
+		}
+	}
+	if len(opps) == 0 {
+		// No living opponent: the choice has no candidate, so only the
+		// caster's copy exists.
+		demonstrateCopies(h, c, spell, c.Controller)
+		return
+	}
+	if len(opps) == 1 {
+		// A decision nobody could answer differently is never posted (the
+		// strict-supersets convention, the battle-protector precedent): one
+		// living opponent means both copies are recorded without an ask.
+		demonstrateCopies(h, c, spell, c.Controller, opps[0])
+		return
+	}
+	d = &decision.Decision{Player: c.Controller, Kind: decision.KChoose,
+		Source: c.Source, Min: 1, Max: 1, ResumeKind: "demonstrate",
+		ResumeSA: sa, ResumeTarget: 1,
+		Prompt: "Choose an opponent to also copy " + name}
+	for j, p := range opps {
+		d.Options = append(d.Options, decision.Option{Index: j, Kind: "player",
+			Player: p, Label: g.SeatFacingName(p)})
+	}
+	if ans, ok := AskTape(h, d); ok {
+		// The opponent pick in hand. An answer naming no player keeps only
+		// the caster's copy.
+		copiers := []state.PlayerID{c.Controller}
+		for _, o := range ans {
+			if o.Kind == "player" {
+				copiers = append(copiers, o.Player)
+				break
+			}
+		}
+		demonstrateCopies(h, c, spell, copiers...)
+		return
+	}
+
+	h.Emit(events.Event{Kind: events.Note, Obj: c.Source,
+		Text: "demonstrate opponent resolved as the first opponent (no engine host to ask)"})
+	demonstrateCopies(h, c, spell, c.Controller, opps[0])
+}
+
+// demonstrateCopies makes one copy per copier, in order, so the caster comes
+// first: "players who copy this spell may choose new targets for their copies"
+// (CR 702.144a).
+func demonstrateCopies(h Host, c *Ctx, spell state.ObjID, copiers ...state.PlayerID) {
+	for _, p := range copiers {
+		emitCopy(h, c, false, events.Event{Kind: events.StackCopy, Obj: spell, Player: p, Amount: 1}, nil)
+	}
+}

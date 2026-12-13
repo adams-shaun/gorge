@@ -1,0 +1,8 @@
+family: StaticKind
+name: StatMustBlock
+value: 28
+forge: MustBlock
+census: stat MustBlock all=8 std=0 mbc=0 sole=6
+state: slotobj 112 (must-block target)
+status: active
+ticket: dsd-t17b-static-modes

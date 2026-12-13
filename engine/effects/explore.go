@@ -1,0 +1,146 @@
+package effects
+
+import (
+	"github.com/adams-shaun/gorge/engine/cards"
+	"github.com/adams-shaun/gorge/engine/decision"
+	"github.com/adams-shaun/gorge/engine/events"
+	"github.com/adams-shaun/gorge/engine/state"
+)
+
+// Explore is Forge's ExploreEffect (api:Explore, CR 701.44a — 42 raw corpus
+// files carry a `DB$ Explore` body or an `AB$/SP$ Explore` action: the
+// Ixalan/LCI explore mechanic — Merfolk Cave-Diver, Queen's Agent, Twists and
+// Turns, the Map token's activated ability, ...). "A creature explores by
+// revealing the top card of their library. If it's a land card, its owner
+// puts it into their hand. Otherwise, its owner puts a +1/+1 counter on the
+// creature, then puts the card back on top of their library or into their
+// graveyard" (the LCI wording the corpus's SpellDescriptions spell out).
+//
+// Per explorer and per Num$ (default 1):
+//
+//   - The replacement tier is consulted FIRST (CR 614.4's window is before
+//     the process): ActionReplaced runs any R:Event$ Explore replacement's
+//     ReplaceWith$ body in place and this explorer's own process is skipped
+//     entirely — "instead it explores, then it explores again" replaces the
+//     whole reveal/counter/move process with the body's own fresh explores.
+//   - The top card is revealed publicly (one non-Secret ids-Note, the same
+//     shape the Dig window reveal and effReveal's public arm emit).
+//   - A land moves library → hand and the explore records.
+//   - A nonland poses the destination KChoose ("put the card back or put it
+//     into your graveyard"). Options are ordered state-changing-first —
+//     option 0 "into your graveyard", option 1 "back on top" — so the no-host
+//     stand-in and botpolicy's clamp both bin the card deterministically (the
+//     no-host / TapOrUntap discipline). The +1/+1 counter and the destination
+//     move are applied TOGETHER after the answer arrives, in CR order
+//     (counter before destination): one code path for the answered and
+//     no-host shapes. The ask therefore precedes the counter in
+//     the event log by one recorded election — a DecisionAsk/Made marker
+//     pair, no state change, and the counter-before-destination order the
+//     rule states is preserved in every state-changing event.
+//   - The explore is recorded by one events.Explore marker (trig:Explores
+//     matches it; Apply folds nothing).
+//
+// Defined$ selectors and the ValidTgts$ target ask resolve through the
+// ordinary machinery (Defined falls back to the source for a body that names
+// neither — the bare `DB$ Explore` self-explore trigger shape). Num$ resolves
+// through the ordinary Num evaluator (a literal 2 is the common carrier; an
+// SVar/X body resolves at resolution time).
+func init() {
+	Register("Explore", effExplore)
+}
+
+// effExplore resolves every Defined$ creature through its explore process.
+// SubAbility$ chains are resolved by the ordinary Resolve walk, not here.
+func effExplore(h Host, c *Ctx, sa *cards.SA) {
+	n := Num(h, c, sa, "Num", 1)
+	for _, t := range Defined(h, c, sa) {
+		if t.IsPlayer {
+			continue
+		}
+		for i := int32(0); i < n; i++ {
+			exploreOnce(h, c, sa, t.Obj)
+		}
+	}
+}
+
+// exploreOnce runs one explore process for explorer. An explorer that has left
+// the battlefield still explores, by its last known controller (CR 701.44c), and
+// an empty library still counts as exploring (CR 701.44b).
+func exploreOnce(h Host, c *Ctx, sa *cards.SA, explorer state.ObjID) {
+	g := h.Game()
+	ctrl := lastKnownController(g, c, explorer)
+	// CR 614.4: the replacement window is before the process. A matching
+	// R:Event$ Explore replacement's body has now run (inside the host call)
+	// and this explorer's own process is replaced whole.
+	if h.ActionReplaced(events.Event{Kind: events.Explore, Obj: explorer, Player: ctrl}) {
+		return
+	}
+	lib := g.Zone(state.ZLibrary, ctrl)
+	if len(lib) == 0 {
+		h.Emit(events.Event{Kind: events.Explore, Obj: explorer, Player: ctrl})
+		return
+	}
+	top := lib[0]
+	// The public reveal: the same non-Secret ids-Note the Dig window reveal
+	// and effReveal's public arm emit ("X reveals Forest #12").
+	h.Emit(events.Event{Kind: events.Note, Player: ctrl, IDs: []state.ObjID{top}})
+	if revealed := g.Obj(top); revealed != nil && revealed.Face() != nil && revealed.Face().IsLand() {
+		ev := moveZoneEvent(c, top, state.ZLibrary, state.ZHand)
+		ev.Player = ctrl
+		h.Emit(ev)
+		h.Emit(events.Event{Kind: events.Explore, Obj: explorer, Player: ctrl,
+			IDs: []state.ObjID{top}, Amount: 1})
+		return
+	}
+	// The LCI nonland shape: the +1/+1 counter, then "put the card back or
+	// put it into your graveyard" — a real election. Options are ordered
+	// state-changing-first (option 0 the graveyard, option 1 back on top) so
+	// a host that cannot ask and botpolicy's clamp both take option 0 and the
+	// game always moves. Both options are always legal, so the
+	// strict-supersets never-ask rule does not apply. The counter and the
+	// destination move are applied together after the answer (see the doc:
+	// the CR counter-before-destination order is preserved in the event
+	// stream; the recorded election precedes it).
+	// CR 400.7, 701.44c: an explorer that left and came back is a new object;
+	// the old one still explores but no counter can go on anything.
+	gone := (c.SourceReturned && explorer == c.Source) || triggeredReferentMoved(c, sa, explorer)
+	d := &decision.Decision{Player: ctrl, Kind: decision.KChoose, Min: 1, Max: 1,
+		Source: c.Source, ResumeKind: "explore", ResumeSA: sa,
+		ResumeTarget: int(explorer),
+		Prompt:       "Put the revealed card back on top of your library or into your graveyard?"}
+	d.Options = []decision.Option{
+		{Index: 0, Kind: "graveyard", Label: "Put it into your graveyard", Obj: top, Player: ctrl},
+		{Index: 1, Kind: "top", Label: "Put it back on top of your library", Obj: top, Player: ctrl},
+	}
+	if ans, ok := AskTape(h, d); ok {
+		// The "explore" answer in hand (any answer but "top" sends the
+		// card to the graveyard).
+		applyNonlandExplore(h, explorer, gone, ctrl, top, len(ans) == 0 || ans[0].Kind != "top")
+		return
+	}
+
+	// No host (an effects-package test double, a fuzz run): option 0, the
+	// state-changing choice — the exact mirror of botpolicy's clamp answer.
+	applyNonlandExplore(h, explorer, gone, ctrl, top, true)
+}
+
+// applyNonlandExplore applies a nonland explore's outcome: the +1/+1 counter
+// on the explorer if it is still there and was not replaced (the counter comes before the card's
+// destination), then the destination move (into the graveyard, or back on top
+// — a stay, no event), then the one events.Explore record both shapes share.
+func applyNonlandExplore(h Host, explorer state.ObjID, gone bool, ctrl state.PlayerID, card state.ObjID, toGraveyard bool) {
+	g := h.Game()
+	if o := g.Obj(explorer); !gone && o != nil && o.Zone == state.ZBattlefield {
+		h.Emit(events.Event{Kind: events.CounterChange, Obj: explorer, Counter: "P1P1", Amount: 1})
+	}
+	if toGraveyard {
+		if co := g.Obj(card); co != nil && co.Zone == state.ZLibrary {
+			ev := events.Event{Kind: events.MoveZone, Obj: card,
+				From: state.ZLibrary, To: state.ZGraveyard}
+			ev.Player = co.Owner
+			h.Emit(ev)
+		}
+	}
+	h.Emit(events.Event{Kind: events.Explore, Obj: explorer, Player: ctrl,
+		IDs: []state.ObjID{card}, Amount: 0})
+}

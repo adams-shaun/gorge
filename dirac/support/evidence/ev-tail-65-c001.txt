@@ -1,0 +1,296 @@
+A-Celebrity Fencer
+A-Geology Enthusiast
+A-Imperial Subduer
+A-Tenured Inkcaster
+A-Uurg, Spawn of Turg
+Aberrant Researcher
+Absolute Grace
+Abu Ja'far
+Aether Figment
+Aliban's Tower
+Alpha Deathclaw
+Always Watching
+Amulet of Vigor
+Angel of the Ruins
+Apostle of Purifying Light
+Appetite for the Unnatural
+Aqueous Form
+Arcane Flight
+Arcbound Whelp
+Attunement
+Banewasp Affliction
+Bastion Protector
+Battle-Rage Blessing
+Beacon of Immortality
+Blisterstick Shaman
+Blood Burglar
+Bogstomper
+Bolt Hound
+Boss Uramon, Shadow's Reach
+Bounteous Kirin
+Box of Free-Range Goblins
+Brawler's Plate
+Brightcap Badger
+Brink of Madness
+Burning Cloak
+Burning Sun's Fury
+Burning-Fist Minotaur
+Call to the Feast
+Canyon Lurkers
+Catacomb Slug
+Cavalry Pegasus
+Cazur, Ruthless Stalker
+Centaur Nurturer
+Chandra's Outburst
+Chaosphere
+Civil Servant
+Clarion Cathars
+Copperhoof Vorrac
+Corpse Churn
+Corrosive Mentor
+Cryptic Pursuit
+Dakmor Lancer
+Darkblast
+Dawn of Hope
+Deadeye Tormentor
+Death-Rattle Oni
+Deathgazer
+Debtors' Transport
+Devastation Tide
+Devout Witness
+Dictate of Erebos
+Diplomatic Escort
+Dispense Justice
+Distress
+Drifting Shade
+Drooling Groodion
+Dry Spell
+Dwarven Armory
+Dwarven Patrol
+Eidolon of Inspiration
+Elvish Branchbender
+Embereth Shieldbreaker
+Emberstrike Duo
+Embodiment of Fury
+Embraal Bruiser
+Empress Galina
+Enter the God-Eternals
+Era of Enlightenment
+Etched Champion
+Ettercap
+Excise the Imperfect
+Explosive Growth
+Eyeblight Cullers
+Faith Healer
+Falkenrath Celebrants
+Fallaji Excavation
+Fallaji Vanguard
+Fanged Flames
+Field-Tested Frying Pan
+Fire Nation's Conquest
+Flame-Kin Zealot
+Flensermite
+Font of Fortunes
+Forest
+Formless Genesis
+Fortifying Draught
+Furnace Spirit
+Gaea's Cradle
+Ganax, Astral Hunter
+Ghoulraiser
+Gilded Pinions
+Gitaxian Anatomist
+Glimmer of Genius
+Glorious Anthem
+Gold Myr
+Golgari Locket
+Graceblade Artisan
+Grateful Apparition
+Gremlin Infestation
+Grip of the Roil
+Grotag Bug-Catcher
+Gryffwing Cavalry
+Guardian of Vitu-Ghazi
+Guardians of Koilos
+Happy Hogan, Dauntless Driver
+Headsplitter
+Hedron Detonator
+Hellion Crucible
+Herald of the Dreadhorde
+Hero of Leina Tower
+Hibernation
+Homicidal Seclusion
+Hope Tender
+Horned Cheetah
+Horned Helm
+Hungering Hydra
+Hunter's Ambush
+Incursion Specialist
+Industrial Advancement
+Inner Sanctum
+Insatiable Gorgers
+Instill Infection
+Ishkanah, Grafwidow
+Island
+Ixalli's Keeper
+Jagwasp Swarm
+Jhessian Infiltrator
+Jhoira's Toolbox
+Joint Exploration
+Joraga Visionary
+Kabuto Moth
+Kami of the Crescent Moon
+Kangee's Lieutenant
+Kardur's Vicious Return
+Kazandu Tuskcaller
+Kefnet's Last Word
+Kenku Artificer
+Kheru Bloodsucker
+Kranioceros
+Leonin Iconoclast
+Light of Day
+Lightning Visionary
+Livaan, Cultist of Tiamat
+Losheel, Clockwork Scholar
+Maestros Initiate
+Magma Phoenix
+Makeshift Mauler
+Manacles of Decay
+Marchesa's Smuggler
+Mask of Riddles
+Merchant of Secrets
+Minor Misstep
+Momentary Blink
+Moon-Circuit Hacker
+Mortis Dogs
+Mother Bear
+Mountain
+Mournwillow
+Murderous Redcap
+Mycoid Shepherd
+Myr Quadropod
+Mystic Snake
+Nimble-Blade Khenra
+Ninth Bridge Patrol
+Norn's Disassembly
+Nosy Goblin
+Novice Knight
+Obelisk of Urd
+Observant Alseid
+Oko, Thief of Crowns
+On Serra's Wings
+On Thin Ice
+Ore-Scale Guardian
+Oreskos Swiftclaw
+Organic Extinction
+Perilous Forays
+Petrified Field
+Pick Up the Pace
+Pitiless Plunderer
+Plains
+Priests of Norn
+Primeval Herald
+Prison Sentence
+Prodigal Pyromancer
+Prodigal Sorcerer
+Profaner of the Dead
+Professor's Warning
+Propaganda
+Proper Burial
+Protocol Knight
+Quakebringer
+Quest for Renewal
+Rakdos Shred-Freak
+Rapid Hybridization
+Reach Through Mists
+Reckless Brute
+Reinforced Ronin
+Reptilian Reflection
+Reservoir Kraken
+Resounding Silence
+Restless Apparition
+Rhys the Exiled
+Rogue Elephant
+Rotting Rats
+Run Out of Town
+Ruthless Cullblade
+Ruthless Invasion
+Safeguard
+Sage Aven
+Sarinth Steelseeker
+Satyr Piper
+Scavenger Drake
+Scorched Earth
+Scouring Swarm
+Scrap
+Sculpting Steel
+Seraph of the Sword
+Serpentine Ambush
+Serrated Scorpion
+Shadows' Verdict
+Shang-Chi, Martial Mentor
+Shao Jun
+Shauku, Endbringer
+Shimmerdrift Vale
+Shinen of Flight's Wings
+Shinka Gatekeeper
+Sickening Dreams
+Siegecraft
+Skitterskin
+Skybind
+Skyfire Kirin
+Slavering Nulls
+Spark of Creativity
+Spectral Force
+Spined Basher
+Spirit of the Spires
+Spontaneous Combustion
+Stark's Ingenuity
+Starlit Angel
+Stern Constable
+Stitch in Time
+Stormclaw Rager
+Stream of Life
+Strength of Lunacy
+Stromgald Crusader
+Sunbathing Rootwalla
+Swamp
+Sworn Defender
+Sylvan Ranger
+Talruum Minotaur
+Tephraderm
+Throne of Bone
+Thunderblust
+Tibalt, the Fiend-Blooded
+Tide Skimmer
+Tonic Peddler
+Tormented Soul
+Tormenting Voice
+Trip Noose
+Trophy Mage
+Turbulent Fen
+Uktabi Orangutan
+Ultron the Annihilator
+Umara Mystic
+Undercity Informer
+Underworld Hermit
+Underworld Sentinel
+Verdant Automaton
+Verdant Haven
+Vile Requiem
+Vorrac Battlehorns
+Vorstclaw
+Vulshok Gauntlets
+Walker of the Wastes
+Wall of Fire
+Whip-Spine Drake
+Wilderness Hypnotist
+Winds of Rebuke
+Windswept Heath
+Winged Words
+Wish Good Luck
+Wishcoin Crab
+Withstand Death
+Woodland Cemetery
+Wurmcalling
+Zombie Master

@@ -1,0 +1,196 @@
+package rules
+
+import (
+	"fmt"
+
+	"github.com/adams-shaun/gorge/engine/cards"
+	"github.com/adams-shaun/gorge/engine/rules/chars"
+	"github.com/adams-shaun/gorge/engine/rules/pay"
+	"github.com/adams-shaun/gorge/engine/state"
+)
+
+func spellScope(mode string) costScope    { return costScope{Kind: "Spell", Mode: mode} }
+func foretellScope() costScope            { return costScope{Kind: "Foretell", Mode: "foretell"} }
+func abilityScope(ab *cards.SA) costScope { return costScope{Kind: "Ability", Ab: ab} }
+
+// castSaMayPlaySource is the card-level MayPlaySource token a cost static's
+// ValidCard$ may carry (castSaTokens' flag entry of the same spelling).
+const castSaMayPlaySource = "CastSa Spell.MayPlaySource"
+
+// specialActionScope prices a CR 116.2 special action that is neither a
+// spell nor an activated ability but still has a cost the CR 601.2f
+// modifiers reach -- Forge prices these as static abilities (ValidSpell$
+// Static.<X>). The modes: "unlock" (CR 309.5 Room unlock), and the CR 708.6
+// turn-face-up actions "morphup" (Morph and Megamorph -- Forge's isMorphUp)
+// and "disguiseup" (Disguise). Kind "Static" is never Type$ Spell or Type$
+// Ability (Forge's Type$ gate requires isSpell / isActivatedAbility), carries
+// no commander tax and no targets.
+func specialActionScope(mode string) costScope { return costScope{Kind: "Static", Mode: mode} }
+
+// modeIsCastFaceDown reports whether a cast mode puts the spell on the stack
+// face down (CR 708.4): the morph family's {3} cast. It is the one reading of
+// Forge's SpellAbility.isCastFaceDown the ValidSpell$ Spell.isCastFaceDown
+// constraint shares with the cast flow's own faceDown mark (beginCast sets
+// pendingCast.faceDown for exactly these modes).
+func modeIsCastFaceDown(mode string) bool {
+	return modeIsCastFaceDownSet.Has(mode)
+}
+
+// manaFeasibleGrant is manaFeasible with the may-play ignore-colour rider
+// passed explicitly (a pendingCast's pc.mayPlayIgnore, or the offer-side
+// MayPlayRider derivation), and the payer's PayLifeInsteadOf:B
+// grant derived here. Both widen the leaf payable check the same way the
+// payment (resolveManaWith) widens it, so an offered cast, an offered
+// announcement face and the charged total can never disagree on a
+// K'rrik-shaped or MayPlayIgnoreColor$-shaped cost either. The descriptor is
+// the caller's: post-announcement costs (pc.resolvedMana and friends) have
+// WithX folded their X into Generic, so they must arrive through
+// paymentForCast — a paymentFor-built descriptor from a folded cost would
+// hide every CostContainsX batch from the target-repricing gates exactly
+// where the offer and the payment both admit it.
+func (e *Engine) manaFeasibleDescriptor(p state.PlayerID, d paymentDescriptor, c Cost, mods costMods, taxGeneric, delve int32, rider pipRider) bool {
+	return e.manaFeasibleDescriptorKind(p, d, c, mods, taxGeneric, delve, rider, d.SAKind())
+}
+
+// manaFeasibleDescriptorKind is manaFeasibleDescriptor with the ValidSA$ side
+// selected by the caller: the priced offer walk keeps its historical
+// spell/activated split (pay.SAKindFor) rather than the descriptor's class
+// split, so rerouting its restricted pool through this entry does not change
+// which ManaConvert statics a special-action payment reads.
+func (e *Engine) manaFeasibleDescriptorKind(p state.PlayerID, d paymentDescriptor, c Cost, mods costMods, taxGeneric, delve int32, rider pipRider, kind pay.SAKind) bool {
+	pl := e.G.Players[p]
+	av := pay.AvailableFor(asPayer(e), p, d)
+	// A floating restricted batch whose admission reads the paid cost's shape
+	// is readable only once its announcement pips resolve: the unresolved cost
+	// that built av above carries no twobrid generic, so the batch is admitted
+	// for a generic face it could not pay. Supply the feasibility walk with the
+	// batch filtered per composed leaf instead (CR 106.6, 107.4e). With no
+	// restricted batch the per-leaf read is the fixed pool, and the common path
+	// builds no supplier.
+	var avail func(cost Cost) (state.Mana, [8]state.Mana)
+	if len(pl.RestrictedMana) > 0 {
+		template := d
+		template.Cost = nil
+		avail = func(cost Cost) (state.Mana, [8]state.Mana) {
+			leaf := template.Priced(&cost)
+			// The raw cost's X marker survives composition: WithX clears Cost.X
+			// when XMin folds, but the payment still contains an X component.
+			leaf.XAnnounced = template.XAnnounced || leaf.XAnnounced
+			leafAv := pay.AvailableFor(asPayer(e), p, leaf)
+			return leafAv.Pool, leafAv.Typed
+		}
+	}
+	return mods.FeasibleAnyAvail(c, av.Pool, pl.Snow, av.Typed, pl.Life, taxGeneric, delve,
+		asEval(e).PayLifeInsteadOfB(p), rider, asEval(e).Conv(p, d.ID, kind), avail)
+}
+
+// manaFeasiblePoolP is manaFeasiblePool over pointers: *c and *mods are only
+// read, and the common pool-floor refusal never copies either.
+func (e *Engine) manaFeasiblePoolP(p state.PlayerID, id state.ObjID, ability bool, c *Cost, mods *costMods, taxGeneric, delve int32, pool state.Mana, typed [8]state.Mana) bool {
+	// Without an announcement walk feasibleAny is exactly its composed leaf,
+	// whose first answer is the pool-unit floor (poolUnitsFloor): decide that
+	// here, before the payer's grant and conversion reads the search needs.
+	if !mods.FaceSensitiveP(c) || c.AnnPipCountP() == 0 {
+		if int64(pool.Total()) < composedPoolFloor(mods, c, taxGeneric, delve) {
+			return false
+		}
+	}
+	pl := &e.G.Players[p]
+	return mods.FeasibleAny(*c, pool, pl.Snow, typed, pl.Life, taxGeneric, delve,
+		asEval(e).PayLifeInsteadOfB(p),
+		asEval(e).MayPlayRider(p, id),
+		asEval(e).Conv(p, id, pay.SAKindFor(ability)))
+}
+
+// manaFeasiblePriced is manaFeasible's priced-mode entry: hyp nil keeps the
+// ordinary real-pool gate, hyp non-nil prices the feasibility against the
+// potential walk's hypothetical bound (engine/rules/legal.go legalActionsPriced).
+func (e *Engine) manaFeasiblePriced(p state.PlayerID, desc paymentDescriptor, c Cost, mods costMods, taxGeneric, delve int32, hyp *state.Mana) bool {
+	return e.manaFeasiblePricedP(p, desc, &c, &mods, taxGeneric, delve, hyp)
+}
+
+// manaFeasiblePricedP is manaFeasiblePriced over pointers (*c and *mods are
+// only read). The priced pool is manaAvailableFor's, whose descriptor matters
+// only to a RestrictedMana batch: without one it is the floating pool and the
+// raw tally verbatim, and under hyp both are replaced outright. The restricted
+// real-pool case is the one that builds the descriptor (a Cost copy), because
+// its admission has to be re-filtered per announcement leaf.
+func (e *Engine) manaFeasiblePricedP(p state.PlayerID, desc paymentDescriptor, c *Cost, mods *costMods, taxGeneric, delve int32, hyp *state.Mana) bool {
+	pl := &e.G.Players[p]
+	var pool state.Mana
+	var typed [8]state.Mana
+	switch {
+	case desc.NoMana:
+		// The zero-spend shape's payment (stat:ManaRestriction, Hogaak): the
+		// payment may spend no mana, whatever a hypothetical bound or a
+		// restricted batch would widen it to. AvailableFor answers the same
+		// empty pool for the descriptor-based entries below.
+		pool, typed = state.Mana{}, [8]state.Mana{}
+	case hyp != nil:
+		// A hypothetical bound is a pure mana bound (see costPayablePool),
+		// so its typed partition is the raw tally.
+		pool, typed = e.potentialPoolFor(p, desc.Priced(c), *hyp), pl.ManaUnits()
+	case len(pl.RestrictedMana) == 0 && desc.OnlyTag == "" && !desc.NoMana:
+		pool, typed = pl.Pool, pl.ManaUnits()
+	default:
+		// The restricted pool is real, and its admission can depend on the
+		// announcement faces the walk has not chosen yet; route through the
+		// descriptor entry, which filters the batch per composed leaf.
+		return e.manaFeasibleDescriptorKind(p, desc.Priced(c), *c, *mods, taxGeneric, delve,
+			asEval(e).MayPlayRider(p, desc.ID), pay.SAKindFor(desc.Class == paymentActivated))
+	}
+	return e.manaFeasiblePoolP(p, desc.ID, desc.Class == paymentActivated, c, mods, taxGeneric, delve, pool, typed)
+}
+
+// effectZoneOK reports whether a static whose EffectZone$ reads v applies
+// while its source sits in zone z. Forge's default is the battlefield, and
+// the corpus names zones with Forge's comma-separated All/Battlefield/Stack/
+// Graveyard/Hand/Library/Exile/Command words; anything unrecognised denies
+// (the same fail-closed direction every unparseable static qualifier takes),
+// because wrongly applying a hand-or-library static is exactly the class of
+// over-reach the zone gate exists to prevent.
+func effectZoneOK(v string, z state.Zone) bool { return chars.EffectZoneOK(v, z) }
+
+// staticEffectZoneOK is effectZoneOK over st's own EffectZone$, through the
+// code stored at load (chars.EffectZones).
+func staticEffectZoneOK(st cards.Static, z state.Zone) bool { return chars.StaticEffectZoneOK(st, z) }
+
+// composedPoolFloor is composeFeasibleP(m, c, taxGeneric, delve)
+// .PoolUnitsFloor(). Under the zero composition (costModsZero) on a cost
+// with no XMin and no negative Life/Snow, apply only clamps Generic and the
+// coloured pips at zero, so the floor is computed from *c directly instead
+// of materialising the composed Cost; walkSkipVerify checks it against the
+// composition.
+func composedPoolFloor(m *costMods, c *Cost, taxGeneric, delve int32) int64 {
+	if !pay.CostModsZero(m) || c.XMin != 0 || c.Life < 0 || c.Snow < 0 {
+		cc := pay.ComposeFeasibleP(m, c, taxGeneric, delve)
+		return cc.PoolUnitsFloor()
+	}
+	g := addClampedGeneric(addClampedGeneric(c.Generic, 0), int64(taxGeneric))
+	if g > delve {
+		g -= delve
+	} else {
+		g = 0
+	}
+	n := int64(g)
+	for _, letter := range pipLetters {
+		if letter == 'B' {
+			continue
+		}
+		if k := c.Colored[state.ManaIndex(letter)]; k > 0 {
+			n += int64(k)
+		}
+	}
+	if walkSkipVerify {
+		if cc := pay.ComposeFeasibleP(m, c, taxGeneric, delve); cc.PoolUnitsFloor() != n {
+			panic(fmt.Sprintf("rules: zero-composition pool floor %d disagrees with the composed %d", n, cc.PoolUnitsFloor()))
+		}
+	}
+	return n
+}
+
+var modeIsCastFaceDownSet = state.NewNameSet(
+	"morphed",
+	"megamorphed",
+	"disguised",
+)

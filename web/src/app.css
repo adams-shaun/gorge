@@ -1,0 +1,183 @@
+/*
+ * The design system. See archived 2026-09-06-client-design-system.md (docs/design/ARCHIVE.md).
+ *
+ * Two registers, deliberately unlike each other: FELT is the board — warm,
+ * dark, tactile, card art dominant, chrome almost absent. INSTRUMENT is the
+ * rails — cooler, flatter, denser, hairline structure and tabular figures,
+ * where the engine explains what it did. The seam between them is the
+ * identity: most Magic clients are uniformly cool blue-grey, and this product's
+ * selling point is that the machine is visible.
+ *
+ * Saturation MEANS something here. A saturated colour is mana, card colour, or
+ * seat identity. Nothing decorative is saturated.
+ */
+
+:root {
+  /* Felt — the board. Warm near-black with a green-brown cast, like a card
+     table under low light. Not a tinted black standing in for #000. */
+  --felt: #1c1915;
+  /* the felt is lit toward the centre of the table */
+  --felt-lit: #25211b;
+  --felt-raised: #221e19;
+  --felt-sunk: #110f0c;
+  --edge-felt: #3a352d;
+
+  /* Instrument — the rails. Cooler and bluer than the felt; the temperature
+     difference is the register marker and should be felt without being read. */
+  --instrument: #14171c;
+  --instrument-raised: #1b1f26;
+  --edge-inst: #353a43;
+  --edge-w: 2px;
+
+  --ink: #ece6da;
+  --ink-inst: #cfd3d8;
+  --ink-dim: #a8a195;
+  --ink-faint: #6f695f;
+
+  /* Mana keeps its conventional identities: colour is the sport's native
+     language and a player reads it faster than any label. */
+  --mana-w: #f5eedb;
+  --mana-u: #4a8fd4;
+  --mana-b: #5b4e6b;
+  --mana-r: #d0473e;
+  --mana-g: #4a9e63;
+  --mana-c: #9a958c;
+
+  /* The three state colours. Every
+     other hue comes from cards, mana symbols and seat colours.
+       gilt       you: your seat, your priority, the primary action, a
+                  selected option;
+       verdigris  a legal choice: an offered target, a playable card, a
+                  blocker candidate;
+       ember      attacking, damage. */
+  --gilt: #d4ad62;
+  --verdigris: #6fb7ae;
+  --ember: #e0533f;
+  /* State. Warm when the initiative is yours, cool when you are merely being
+     offered a window (survey #5) — now spoken in gilt and verdigris. */
+  --initiative: var(--gilt);
+  --offered: var(--verdigris);
+  --danger: var(--ember);
+
+  --sp-1: 0.25rem;
+  --sp-2: 0.5rem;
+  --sp-3: 0.75rem;
+  --sp-4: 1rem;
+  --sp-6: 1.5rem;
+  --sp-8: 2rem;
+  /* The persistent Feedback button is fixed in the viewport's bottom-right
+     corner (FeedbackButton.svelte): --feedback-h is its height and
+     --feedback-clear the whole corner it owns (its bottom offset, height and
+     one more gap above). A prompt that can reach that corner reserves it. */
+  --feedback-h: 1.75rem;
+  --feedback-clear: calc(var(--sp-2) + var(--feedback-h) + var(--sp-2));
+
+  /* The board clock is one compact instrument row in a real centre lane.
+     The clearance is named because card rows must never be allowed to consume
+     it; Board and PhaseTrack share the row height so the reservation and the
+     painted band cannot drift apart. The clearance is one spacing step: the
+     visible row-to-bar gap is this token plus Quadrant's own content padding
+     and the cell padding, and fb-20260916T200757Z halved that gap (37px per
+     side measured -> 17px) after the player called the old band wasted. */
+  --phase-track-row-h: 1.9rem;
+  --hot-strip-h: 2.25rem;
+  --phase-instrument-h: calc(var(--phase-track-row-h) + var(--hot-strip-h));
+  --phase-card-clearance: var(--sp-1);
+  /* Opening-hand thumbnails shrink to this floor before the fixed one-row
+     layout clips; the full CardDetail remains the reading surface. */
+  --opening-card-min-w: 2rem;
+  /* One gameplay-card scale: hand, creatures, artifacts and lands. */
+  --play-card-w: 104px;
+
+  /* Plex was drawn for technical material; the slight mechanical squareness
+     suits an instrument, and its tabular figures are real. Mono is for VALUES
+     — the transcript, chain heads, sequence numbers, counts — never for
+     decorative small labels. */
+  --font-ui: 'IBM Plex Sans', ui-sans-serif, system-ui, 'Segoe UI', Roboto, sans-serif;
+  --font-data: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  /* The game's voice: prompt titles, seat names, life totals, the turn label. */
+  --font-serif: 'Cormorant Garamond', 'Iowan Old Style', Georgia, serif;
+
+  /* 10 and 11 exist for one reason: the board tile is a 90px box and the
+     scale's smallest step does not fit inside it. Three components had each
+     invented their own sub-12px size (9px, 10px, 11px) — exactly the drift a
+     token system is for. Two steps below 12, and nothing below 10, which is
+     the floor at which Plex's figures stay countable. */
+  --t-10: 0.625rem;
+  --t-11: 0.6875rem;
+  --t-12: 0.75rem;
+  --t-14: 0.875rem;
+  --t-16: 1rem;
+  --t-20: 1.25rem;
+  --t-28: 1.75rem;
+  --t-40: 2.5rem;
+
+  --radius: 3px;
+  --radius-card: 5px;
+
+  /* The one lift in the client: an object that has left the surface — the
+     hover inspector, the recently-resolved card. Two components had already
+     invented the same shadow separately. Nothing else casts one; the felt is
+     flat and the instrument is flatter. */
+  --shadow-lift: 0 10px 28px rgb(0 0 0 / 0.5);
+
+  color-scheme: dark;
+  font: var(--t-16) / 1.45 var(--font-ui);
+  color: var(--ink);
+  background: var(--felt);
+
+  /* Tabular figures everywhere: a life total that reflows as it changes is
+     harder to read at a glance than one that does not. */
+  font-variant-numeric: tabular-nums;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--felt);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+#app {
+  min-height: 100svh;
+}
+
+/* Values read in a mono face with tabular figures: sequence numbers, chain
+   heads, life, counts. This is the instrument's voice. */
+.data {
+  font-family: var(--font-data);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--t-12);
+  letter-spacing: -0.01em;
+}
+
+/* Keyboard focus stays visible everywhere — part of the quality floor, not a
+   decoration to be styled away per component. */
+:where(a, button, [tabindex]):focus-visible {
+  outline: 2px solid var(--initiative);
+  outline-offset: 2px;
+  border-radius: var(--radius);
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+/* Motion answers actions. The only unprompted motion in this client is a
+   permanent's ring when it changes and the pending -> stack transition; there
+   are no entrance animations and no hover transitions on everything. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,542 @@
+package rules
+
+import (
+	"github.com/adams-shaun/gorge/engine/effects"
+	"github.com/adams-shaun/gorge/engine/rules/pay"
+
+	"github.com/adams-shaun/gorge/engine/decision"
+	"github.com/adams-shaun/gorge/engine/state"
+)
+
+// plannedCastPayment is the cast's planned payment (pay.PlannedCastPayment).
+type plannedCastPayment = pay.PlannedCastPayment
+
+// The spec §6 PaymentFallback vocabulary. It is closed: a plan that stops
+// names exactly one of these on the manual window the cast returns to.
+const (
+	paymentFallbackCostChanged       = pay.FallbackCostChanged
+	paymentFallbackSourceChanged     = pay.FallbackSourceChanged
+	paymentFallbackProductionChanged = pay.FallbackProductionChanged
+	paymentFallbackChoiceRequired    = pay.FallbackChoiceRequired
+)
+
+// paymentPlanFallback stops automation for the rest of the cast: the witness
+// is dropped so no later re-entry can resume it, the reason is recorded for
+// the ordinary manual window, and completed activations (and the mana they
+// floated) stay exactly as they are -- no rollback, no substitute source.
+func (e *Engine) paymentPlanFallback(pc *pendingCast, reason string) {
+	if pc == nil || pc.Payment == nil {
+		return
+	}
+	pc.PaymentFallback = &decision.PaymentFallback{PlanID: pc.Payment.Plan.ID, Reason: reason}
+	e.PaymentStats.RecordFallback(reason)
+	pc.Payment = nil
+	pc.PaymentNext = 0
+}
+
+// castPaymentMana is the mana a pending cast's CR 601.2h payment charges: the
+// composed total less announced creature contributions (paymentMana), less a
+// spell's Delve credit. The mana window prices it, payCast pays it, and a
+// payment plan still describes the payment only while its witnessed Cost
+// equals it.
+func (e *Engine) castPaymentMana(pc *pendingCast) Cost {
+	mana := e.paymentMana(pc)
+	if !pc.isAbility() {
+		mana.Generic -= int32(len(pc.delve))
+		if mana.Generic < 0 {
+			mana.Generic = 0
+		}
+	}
+	return mana
+}
+
+// paymentPlanCheck revalidates the selected witness against the pending cast
+// before each planned activation and once more after the last (spec §6): the
+// resolved mana cost, the remaining steps' life + damage against the caster's
+// life, the global gates, every remaining step's source and exact alternative
+// (consequence included), and that the floating pool plus the remaining
+// production still settles exactly as witnessed. ValidateCastPayment checked the same
+// witness at Submit while the card was in hand; this reads the cast after its
+// announcements (targets, sacrifices, discards, delve), so a delve exile or a
+// convoked creature that changed the mana to pay is a cost change. It is a
+// pure read and returns the fallback reason, or "" while the rest of the plan
+// is exactly executable.
+//
+// The global gates are the offer's. The pool gate reads the floating pool the
+// plan starts from, so it applies before the first activation only: after
+// that the plan's own production (a snow land's, a rock's typed mana)
+// legitimately floats. The interference gate applies before every later
+// activation. Submit ran it for the first, and a change between Submit and
+// this window surfaces in that first activation's actual production or its
+// interruption, both of which the executor checks.
+func (e *Engine) paymentPlanCheck(pc *pendingCast) string {
+	reason, _, _, _ := e.paymentPlanCheckUnits(pc)
+	return reason
+}
+
+// paymentPlanCheckUnits is paymentPlanCheck also returning the source census
+// it validated against (nil on an early return, which never reads one) and,
+// when the check passed and a step remains, the resolved next step (ok), so
+// the executor's immediately following step resolution reuses both rather
+// than taking the identical census and resolving the identical step again at
+// the unchanged state.
+func (e *Engine) paymentPlanCheckUnits(pc *pendingCast) (string, []windowManaUnit, pay.Alt, bool) {
+	// A pure read: one zone-entry index serves every remaining step.
+	defer pay.PaymentPlanQueryEnd(asPayer(e), pay.PaymentPlanQueryBegin(asPayer(e)))
+	plan := pc.Payment.Plan
+	rider := pipRider{AnyColor: pc.mayPlayIgnore, AnyType: pc.mayPlayIgnoreType}
+	if !pc.isAbility() {
+		rider = rider.Or(pay.ConvRider(asEval(e).Conv(pc.player, pc.card, pay.SASpell))) // a creature spell under Vizier (payment_plan.go)
+	}
+	// The plan's Cost names the alternative it was built for: the folded cost,
+	// or (under an AnyColor rider) a pinned cost keeping a relaxed coloured pip
+	// funded from a coloured unit. Matching that wire cost re-derives the exact
+	// cost the executor spends; desc, the pool and the settle all read it.
+	cost, ok := pay.PlanManaUnderRiderMatching(e.castPaymentMana(pc), rider, plan.Cost)
+	if plan.Version != decision.PaymentPlanV1 || !ok {
+		return paymentFallbackCostChanged, nil, pay.Alt{}, false
+	}
+	next := pc.PaymentNext
+	// The lethal guard, re-read before every step (spec §6): the remaining
+	// steps' disclosed life + damage must still leave the caster alive. A
+	// life total lowered since the offer (or by an earlier step's replaced
+	// damage) stops the plan before the next activation. Each remaining
+	// step's consequence itself is re-derived with its alternative below
+	// (paymentPlanStepReady): a changed one is production_changed.
+	if pain := pay.PlanRemainingPain(plan, next); pain > 0 && pain >= int64(e.G.Players[pc.player].Life) {
+		return paymentFallbackCostChanged, nil, pay.Alt{}, false
+	}
+	if next > 0 && next < len(plan.Activations) && e.paymentPlanManaInterference() {
+		return paymentFallbackProductionChanged, nil, pay.Alt{}, false
+	}
+	// Only the remaining steps' sources are resolved below (and the
+	// executor resolves the next of them), so the census is taken for those
+	// sources alone (paymentPlanManaUnitsOnly: exactly the full census's
+	// units for them).
+	// The id list is borrowed from the engine's pool; it must be non-nil
+	// (nil asks for every source).
+	only := e.idsBorrow()
+	if only == nil {
+		only = make([]state.ObjID, 0, len(plan.Activations))
+	}
+	for _, pa := range plan.Activations[min(next, len(plan.Activations)):] {
+		only = append(only, pa.Source)
+	}
+	units := e.paymentPlanManaUnitsOnly(pc.player, only)
+	e.idsRelease(only)
+	// A permanent elected to a tap cost (pc.Taps) or committed to a
+	// Convoke-family contribution cannot also pay the mana: one permanent may
+	// not pay two costs of the same cast/activation (CR 601.2g-h, 602.2b).
+	// The election runs before this window, so a witness armed earlier may
+	// still name it. Reject a step that would tap the committed permanent or
+	// consume it (sacrifice/return); a step that only spends life or deals
+	// damage leaves it untapped on the battlefield and stays legal.
+	for _, pa := range plan.Activations {
+		if !e.convokeCommitted(pc, pa.Source) {
+			continue
+		}
+		step, ok := pay.PaymentPlanStepAlternative(asPayer(e), units, pa)
+		if !ok || step.Ma == nil || pay.AbilityCompiledCost(asPayer(e), step.Ma).Cost.Tap {
+			return paymentFallbackSourceChanged, units, pay.Alt{}, false
+		}
+		if c := step.Consequence; c.Sacrifice || c.ReturnToHand {
+			return paymentFallbackSourceChanged, units, pay.Alt{}, false
+		}
+	}
+	// An other-sacrifice step sacrifices exactly the victims the witness
+	// names: one that left, changed or became ineligible stops the plan.
+	if !pay.PlanVictimsLegal(asPayer(e), pc.player, units, plan.Activations, next) {
+		return paymentFallbackSourceChanged, units, pay.Alt{}, false
+	}
+	desc := paymentForCast(pc, cost)
+	pool := pay.PlanPool(asPayer(e), pc.player, &desc)
+	var first pay.Alt
+	for i, pa := range plan.Activations {
+		// A source named twice is never a V1 witness (the planner taps each
+		// source at most once); the plans are a handful of steps, so a scan
+		// of the earlier steps replaces a set.
+		for _, prev := range plan.Activations[:i] {
+			if prev.Source == pa.Source {
+				return paymentFallbackSourceChanged, units, pay.Alt{}, false
+			}
+		}
+		if i < next {
+			continue // completed: its checked production already floats.
+		}
+		step, reason := pay.PaymentPlanStepReady(asPayer(e), pc.player, units, pa)
+		if reason != "" {
+			return reason, units, pay.Alt{}, false
+		}
+		if i == next {
+			first = step
+		}
+		pool = pay.ManaAdd(pool, step.Mana)
+	}
+	payment, ok := resolveManaWith(cost, pool, state.Mana{}, [8]state.Mana{}, e.G.Players[pc.player].Life, false, pipRider{}, nil)
+	if !ok || pay.ManaAmount(payment.Pool) != plan.PoolAfter {
+		return paymentFallbackProductionChanged, units, pay.Alt{}, false
+	}
+	return "", units, first, next < len(plan.Activations)
+}
+
+// executePlannedManaActivationUnits is executePlannedManaActivation over a
+// source census the caller took at this exact state (paymentPlanCheckUnits,
+// with nothing run in between); nil takes a fresh one. ready reports that
+// the caller's check also resolved the step to run (checked), at the same
+// state and with the same census, so it is not resolved again.
+func (e *Engine) executePlannedManaActivationUnits(pc *pendingCast, units []windowManaUnit, checked pay.Alt, ready bool) bool {
+	pa := pc.Payment.Plan.Activations[pc.PaymentNext]
+	// Activate the exact alternative the step names -- the one whose ability
+	// identity AND production equal the witness -- never the first ability
+	// sharing the identity: a dual land's intrinsic {U} and {R} abilities are
+	// both {intrinsic, basic_land}, and a step asking it for {R} must not
+	// activate its {U} ability.
+	if units == nil {
+		units = e.paymentPlanManaUnits(pc.player)
+		ready = false
+	}
+	step := checked
+	if !ready {
+		var reason string
+		step, reason = pay.PaymentPlanStepReady(asPayer(e), pc.player, units, pa)
+		if reason != "" {
+			e.paymentPlanFallback(pc, reason)
+			return false
+		}
+	}
+	if walkCacheVerify {
+		// The checked census (restricted to the plan's sources) and step
+		// must be exactly what a fresh full census resolves here.
+		fresh, reason := pay.PaymentPlanStepReady(asPayer(e), pc.player, e.paymentPlanManaUnits(pc.player), pa)
+		if reason != "" || !pay.PlanSameStep(fresh, step) {
+			panic("payment plan executor: the checked step is stale")
+		}
+	}
+	ma := step.Ma
+	if pc.Announced {
+		// An Auto-fill step of an announced window is an in-window
+		// activation too: Undo last tap and Cancel cast may reverse it.
+		e.beginWindowTap(pc, pa.Source, step.Tier == pay.TierNormal)
+	}
+	pc.PaymentNext++ // a synchronous continuation may re-enter payCast.
+	// The planner already resolved the exact ability to run: the original for
+	// fixed production, or a withProduced copy carrying the selected colour
+	// for Any/Combo/Chosen/ColorIdentity. Resolve step.exec while retaining
+	// step.ma as the compiled original for activation limits and replay, so no
+	// colour prompt is posed at execution.
+	exec := pay.AlternativeExec(step)
+	mark := len(e.L.Events)
+	// This is a spell's CR 601.2g payment window: the call the manual
+	// "activate" answer makes (activateManaPayment), never the distinct
+	// cumulative/triggered-cost window, which is not open during a cast.
+	e.resolveManaAbilityRefOriginal(pc.player, pa.Source, exec, ma,
+		pay.GainedManaRefFor(asPayer(e), pc.player, pa.Source, ma), true, false, true, pa.Sacrifices)
+	if e.pending != nil {
+		// The activation posed a real decision (a replacement's colour
+		// choice, say). Keep what completed, cancel the remaining steps, and
+		// let that decision's answer resume the cast manually. Only a pending
+		// decision is an interruption: e.choosing can still name the
+		// cast-time ask answered before this window (a sacrifice, discard or
+		// delve pick) and says nothing about this activation.
+		e.paymentPlanFallback(pc, paymentFallbackChoiceRequired)
+		return true
+	}
+	if e.cast != pc {
+		return true // the activation itself settled or reversed the cast.
+	}
+	if !pay.PaymentPlanProducedExactly(asPayer(e), pc.player, mark, pa.Produces) {
+		// The source produced something other than its step: stop before
+		// any further planned source; the manual window names the reason.
+		e.paymentPlanFallback(pc, paymentFallbackProductionChanged)
+	}
+	// Ordinary manually selected mana is resumed by the answer handler.  A
+	// payment-plan activation is selected internally, so resume the cast here
+	// to re-validate and run the next step, settle the funded cost, or pose
+	// the manual window after a fallback.
+	e.continueCast()
+	return true
+}
+
+// manaWindowAsk implements CR 601.2g: if the total cost includes a mana
+// payment, the player gets a chance to activate mana abilities before paying
+// (601.2h). The engine poses a mid-cast KChoose window -- one "activate"
+// option per untapped mana-ability source the player controls, then a "done"
+// option -- only when the pool alone cannot pay the resolved total cost and
+// at least one such source is untapped; a caster who already has the mana, or
+// has no untapped source, has nothing a window could enable, so payCast
+// proceeds straight to payment. "The pool alone" is literal here: a {B} pip
+// the payer's PayLifeInsteadOf:B grant could settle with 2 life is not
+// counted as paid, so the window opens and the mana-or-life choice is the
+// payer's (the grant is suspended only for this gate; the payment still
+// spends the life when the payer answers "done"). Answering routes
+// through castAnswer
+// (chooseCast): "activate" taps the source and resolves its mana abilities
+// (a tap consumes it, so it is not re-offered) and continueCast re-enters
+// payCast to re-price the window; "done" sets windowDone so payCast pays.
+//
+// A selected payment plan runs here first, one step per re-entry, each step
+// revalidated before it runs (paymentPlanCheck). It returns true only when a
+// decision is pending or the cast has settled or reversed; a plan that stops
+// falls through to this ordinary window, which then carries its
+// PaymentFallback.
+func (e *Engine) manaWindowAsk() bool {
+	pc := e.cast
+	if pc == nil || pc.WindowDone {
+		return false
+	}
+	if pc.Payment != nil {
+		reason, units, step, ready := e.paymentPlanCheckUnits(pc)
+		if reason != "" && e.rearmAutoPay(pc) {
+			reason, units, step, ready = e.paymentPlanCheckUnits(pc)
+		}
+		if reason != "" {
+			if e.reverseStrandedPayment(pc) {
+				return true
+			}
+			if e.autoPayArmedOnly(pc) {
+				// The ordinary window armAbilityAutoPay leaves when the planner
+				// declines; no seat chose this witness, so nothing fell back.
+				pc.Payment = nil
+			} else {
+				e.paymentPlanFallback(pc, reason)
+			}
+		} else if pc.PaymentNext < len(pc.Payment.Plan.Activations) && e.executePlannedManaActivationUnits(pc, units, step, ready) {
+			return true
+		}
+	}
+	mana := e.castPaymentMana(pc)
+	if !mana.HasManaPayment() {
+		return false
+	}
+	// A pool that already pays the total cost needs no window (nothing to
+	// gain by activating more mana abilities here). The descriptor carries
+	// the announced-X marker so a CostContainsX batch sees the X payment.
+	// The check deliberately suspends the payer's PayLifeInsteadOf:B grant
+	// (costPayableClassLife's lifeGrant false): a {B} pip K'rrik could settle
+	// with 2 life is NOT "already paid" by the pool, so the window must open
+	// and let the payer choose an untapped source over the life. Answering
+	// "done" still spends the life through the ordinary payment, which keeps
+	// the grant.
+	if pay.CostPayableClassLife(asPayer(e), pc.player, paymentForCast(pc, mana),
+		pipRider{AnyColor: pc.mayPlayIgnore, AnyType: pc.mayPlayIgnoreType}, mana, false) {
+		return false
+	}
+	if e.reverseStrandedPayment(pc) {
+		return true
+	}
+	if pc.Announced {
+		// Announce then pay: the "select mana" window, posed even with no
+		// untapped source left so the caster can undo or cancel. A plan
+		// (Auto-fill) that ran every step yet left the pool short falls back
+		// into it with its reason, as a planned cast does.
+		if pc.Payment != nil {
+			reason := e.paymentPlanCheck(pc)
+			if reason == "" {
+				reason = paymentFallbackProductionChanged
+			}
+			e.paymentPlanFallback(pc, reason)
+		}
+		return e.announcedManaWindowAsk(pc, mana)
+	}
+	var sources []state.ObjID
+	for _, id := range pay.ManaSourceIDs(e.G, pc.player) {
+		if !e.convokeCommitted(pc, id) && e.untappedManaSourceFor(pc.player, id, paymentForCast(pc, mana)) &&
+			// CR 601.2g: a source that can no longer add a colour the
+			// announced composition absorbs is withheld from the window
+			// (see paymentSourceUseful); if NO source remains the payment
+			// is stranded and the cast aborts exactly as a Done on the
+			// unclamped window would. A census-offered activation
+			// (pc.censusWindow) keeps every source: its lands pay the fee of
+			// the production the planner cannot price, not a pip.
+			(pc.censusWindow || e.paymentSourceUseful(pc, pc.player, id)) {
+			sources = append(sources, id)
+		}
+	}
+	if len(sources) == 0 {
+		// A planned cast that just fell back must still pose the window:
+		// the recorded reason (spec §6) is the contract the manual window
+		// carries to the payer, and a Done on it is exactly the CR 601.2h
+		// rewind the silent fall-through would emit without the ask. Only a
+		// cast with no fallback pending falls through to payment.
+		if pc.PaymentFallback == nil {
+			return false
+		}
+	}
+	if pc.Payment != nil {
+		// Every step ran and checked, yet the pool cannot pay: the manual
+		// window never appears during a planned cast without saying why.
+		reason := e.paymentPlanCheck(pc)
+		if reason == "" {
+			reason = paymentFallbackProductionChanged
+		}
+		e.paymentPlanFallback(pc, reason)
+	}
+	name := e.G.Obj(pc.card).Face().Name
+	d := &decision.Decision{Player: pc.player, Kind: decision.KChoose, Min: 1, Max: 1,
+		Prompt: "Activate mana abilities to pay for " + name, Source: pc.card}
+	if pc.PaymentFallback != nil {
+		f := *pc.PaymentFallback
+		d.PaymentFallback = &f
+	}
+	for _, id := range sources {
+		opt := decision.Option{Index: len(d.Options), Kind: "activate",
+			Obj: id, Label: "Activate " + e.G.Obj(id).Face().Name + " for mana"}
+		// The same beyond-tap cost marker legal.go's priority-window offer
+		// carries, so the one "activate" option shape stays consistent across
+		// both ask sites; this ask sits on a choose decision, which
+		// every auto path refuses, so the marker changes no classification.
+		if marker := e.manaActivationCostMarker(e.availableManaAbilities(pc.player, id)); marker != "" {
+			opt.Cost = marker
+		}
+		d.Options = append(d.Options, opt)
+	}
+	d.Options = append(d.Options, decision.Option{Index: len(d.Options), Kind: "done", Label: "Done"})
+	e.choosing = chooseCast
+	e.ask(d)
+	return true
+}
+
+// convokeCommitted reports whether id is already committed to this cast's
+// payment: a Convoke/Harmonize/Improvise election (pc.convoke) or a Conspire
+// tap election (pc.taps -- the election records the creatures before payCast's
+// pay.EmitChoiceCosts taps them, so an elected creature must be excluded from the
+// mana window and from a later convoke announcement, or it could be activated
+// for mana and then tapped a second time), or the source of an activation
+// whose own cost has {T}.
+func (e *Engine) convokeCommitted(pc *pendingCast, id state.ObjID) bool {
+	return pc.Committed(&pc.PaidCost, id) || (pc.cost.Tap && id == pc.card)
+}
+
+// untappedManaSource reports whether id is an untapped permanent under
+// the player p's control with at least one unrestricted mana ability. It
+// is the PAYMENT-WINDOW gate only -- every call site (the CR 601.2g
+// cast window, a ward payment, a cumulative-upkeep payment) runs while
+// the payer holds no priority -- so an InstantSpeed$ True mana ability
+// (Lion's Eye Diamond, "Activate only as an instant") does not make its
+// source eligible: the ability is activatable at priority, never inside
+// a payment window (CR 605.4 defers to the ability's own timing
+// restriction).
+func (e *Engine) untappedManaSource(p state.PlayerID, id state.ObjID) bool {
+	for _, ma := range e.availableManaAbilities(p, id) {
+		if pay.InstantSpeedOnly(ma) {
+			continue
+		}
+		return true
+	}
+	return false
+}
+
+// untappedManaSourceFor is untappedManaSource for one payment: a source whose
+// every available mana ability is governed by a RestrictValid$ this payment
+// cannot spend adds nothing to it (CR 106.6; Forge offers only the abilities
+// whose mana meets the restrictions of the ability being paid for), so a
+// window for desc does not list it.
+func (e *Engine) untappedManaSourceFor(p state.PlayerID, id state.ObjID, desc paymentDescriptor) bool {
+	for _, ma := range e.availableManaAbilities(p, id) {
+		if pay.InstantSpeedOnly(ma) {
+			continue
+		}
+		if valid := effects.ManaOf(ma).RestrictValid; valid != "" && !pay.RestrictValidMatches(asPayer(e), p, desc, valid, id) {
+			continue
+		}
+		return true
+	}
+	return false
+}
+
+// hasUntappedManaSourceFor is hasUntappedManaSource for one payment
+// (untappedManaSourceFor).
+func (e *Engine) hasUntappedManaSourceFor(p state.PlayerID, desc paymentDescriptor) bool {
+	for _, id := range pay.ManaSourceIDs(e.G, p) {
+		if e.untappedManaSourceFor(p, id, desc) {
+			return true
+		}
+	}
+	return false
+}
+
+// hasUntappedManaSource reports whether p controls ANY untapped permanent
+// with a usable mana ability -- the condition under which the 601.2g window
+// could supply the mana a pool alone cannot.
+func (e *Engine) hasUntappedManaSource(p state.PlayerID) bool {
+	for _, id := range pay.ManaSourceIDs(e.G, p) {
+		if e.untappedManaSource(p, id) {
+			return true
+		}
+	}
+	return false
+}
+
+// installPaidCostLists publishes the cards this cast/activation's cost exiled
+// (pc.exiles) and revealed (pc.reveals) onto the engine keyed by the stack
+// object it just minted, in stable cost order. Resolution loads them into
+// effects.Ctx.Exiled/Revealed so the `Exiled$<Property>` /
+// `Revealed$<Property>` count refs and `Defined$ Exiled`/`Revealed` read the
+// exact cards the cost paid (Forge's SpellAbility.getPaidList rows). It is the
+// sacrificedLKI discipline: engine-only scratch (a log-only reconstruction
+// rebuilds it because payCast re-executes), cloned with the engine, removed
+// with the stack object by the shared MoveZone cleanup. Empty lists are not
+// recorded -- an absent entry and an empty one read the same legitimate zero.
+func (e *Engine) installPaidCostLists(pc *pendingCast) {
+	if pc.stackObj == 0 {
+		return
+	}
+	if len(pc.Exiles) > 0 {
+		if e.castExiled == nil {
+			e.castExiled = make(map[state.ObjID][]state.ObjID)
+		}
+		e.castExiled[pc.stackObj] = append([]state.ObjID(nil), pc.Exiles...)
+	}
+	if len(pc.Reveals) > 0 {
+		if e.castRevealed == nil {
+			e.castRevealed = make(map[state.ObjID][]state.ObjID)
+		}
+		e.castRevealed[pc.stackObj] = append([]state.ObjID(nil), pc.Reveals...)
+	}
+	if len(pc.Discards) > 0 {
+		if e.castDiscarded == nil {
+			e.castDiscarded = make(map[state.ObjID][]state.ObjID)
+		}
+		e.castDiscarded[pc.stackObj] = append([]state.ObjID(nil), pc.Discards...)
+	}
+	if len(pc.Blights) > 0 {
+		if e.castCounterPut == nil {
+			e.castCounterPut = make(map[state.ObjID][]state.ObjID)
+		}
+		e.castCounterPut[pc.stackObj] = append([]state.ObjID(nil), pc.Blights...)
+	}
+	if len(pc.Taps) > 0 {
+		if e.castTapped == nil {
+			e.castTapped = make(map[state.ObjID][]state.ObjID)
+		}
+		e.castTapped[pc.stackObj] = append([]state.ObjID(nil), pc.Taps...)
+	}
+	if len(pc.returns) > 0 {
+		if e.castReturned == nil {
+			e.castReturned = make(map[state.ObjID][]state.ObjID)
+		}
+		e.castReturned[pc.stackObj] = append([]state.ObjID(nil), pc.returns...)
+	}
+	if n := pc.countersRemoved(); n > 0 {
+		if e.castCountersRemoved == nil {
+			e.castCountersRemoved = make(map[state.ObjID]int32)
+		}
+		e.castCountersRemoved[pc.stackObj] = n
+	}
+}
+
+// countersRemoved is the number of counters pc's SubCounter cost parts
+// remove: an announced (SubCounter<X/KIND>) part counts the announced X, a
+// fixed part its N (a SubCounter<All/KIND> part's N is the pile fixed at
+// payment, pay.FixLifeXCost). trigBoard.LiveActivation reads the same count.
+func (pc *pendingCast) countersRemoved() int32 {
+	var n int32
+	for _, part := range pc.cost.SubCounter {
+		if part.Announced {
+			n += pc.x
+		} else {
+			n += part.N
+		}
+	}
+	return n
+}

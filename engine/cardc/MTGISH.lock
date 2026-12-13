@@ -1,0 +1,8 @@
+# Pin of the mtgish data cardc reads (docs/design/2026-11-23-typed-script-values/PLAN.md).
+repo https://github.com/i5jb/mtgish
+upstream https://github.com/i5jb/mtgish
+base 4f6512cfb08500617b6304ae1b5baf131f158a12
+ref 4f6512cfb08500617b6304ae1b5baf131f158a12
+sha256 bec57c115956a46d2b355179cfd1f12b3fac70cb1d884802cb0cdfa53bd30770 data/mtgish.lines.json
+sha256 529d8c04b1a74b127edcc37e14e6ee99a3a9068ace45f5623a3422ff22bb4c2d LICENSE
+sha256 dae27196672815fc46c71ed1bb52b5fdbf91aff844cb5bb50e07c1dcd028141d typescript_types/oracle_cards.d.ts

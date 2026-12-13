@@ -1,0 +1,14 @@
+{
+  "card": "Blazing Shoal",
+  "class": "options",
+  "why": "the engines offer different options; 74 games in the corpus",
+  "repro": {
+    "pool": "custom",
+    "surface": "autopay",
+    "seed": 1,
+    "pair": 0,
+    "policy": "random",
+    "mulligans": 0,
+    "file": "blazing_shoal_hosted_cmdr_focus"
+  }
+}

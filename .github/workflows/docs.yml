@@ -1,0 +1,230 @@
+# Build the public documentation site (mkdocs.yml, docs/site/) and publish it
+# to GitHub Pages. A push to develop or a PR that touches the paths below runs
+# the same strict build as a check; only main (push, cron, manual run) deploys.
+#
+# The set-support tables are rendered here, not measured: the compliance
+# oracle (oraclediff) lives in gorge-compliance, whose nightly CI publishes its
+# per-set status to an orphan docs-data branch, and dirac's per-set
+# figures are read from the committed dirac/docs/support.md.
+name: docs
+
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - docs/site/**
+      - mkdocs.yml
+      - scripts/docs_sets.py
+      - scripts/docs_sets_test.py
+      - scripts/docs_cert.py
+      - scripts/docs_cert_test.py
+      - scripts/docs_slices_test.py
+      - scripts/dirac_slices_summary.py
+      - scripts/docs_web_test.py
+      - scripts/docs_perf_figs.py
+      - scripts/docs_perf_figs_test.py
+      - scripts/docs_flags.py
+      - scripts/docs_flags_test.py
+      - scripts/docs_magezero_figs.py
+      - web/src/lib/layoutprofile.ts
+      - web/src/components/PlaySettingsPanel.svelte
+      - dirac/docs/support.md
+      - cmd/pkgmap/**
+      - scripts/docs_compliance_stub.py
+      - .github/workflows/docs.yml
+  # A PR builds the site strictly but never
+  # deploys it, so a broken link fails before it reaches the public site.
+  pull_request:
+    paths:
+      - docs/site/**
+      - mkdocs.yml
+      - scripts/docs_sets.py
+      - scripts/docs_sets_test.py
+      - scripts/docs_cert.py
+      - scripts/docs_cert_test.py
+      - scripts/docs_slices_test.py
+      - scripts/dirac_slices_summary.py
+      - scripts/docs_web_test.py
+      - scripts/docs_perf_figs.py
+      - scripts/docs_perf_figs_test.py
+      - scripts/docs_flags.py
+      - scripts/docs_flags_test.py
+      - scripts/docs_magezero_figs.py
+      - web/src/lib/layoutprofile.ts
+      - web/src/components/PlaySettingsPanel.svelte
+      - dirac/docs/support.md
+      - cmd/pkgmap/**
+      - scripts/docs_compliance_stub.py
+      - .github/workflows/docs.yml
+  # A daily rebuild picks up gorge-compliance's docs-data, written by its
+  # nightly job (cron 09:41 UTC, which GitHub often starts hours late), so
+  # this runs well after it.
+  schedule:
+    - cron: '17 17 * * *'
+  # gorge-compliance dispatches this when its docs/engines/ changes, so the
+  # "For engine authors" pages are rebuilt without a gorge push.
+  repository_dispatch:
+    types: [docs-compliance]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: docs/site/requirements.txt
+
+      - name: Install MkDocs
+        run: pip install -r docs/site/requirements.txt
+
+      # The "For engine authors" pages (compliance/engines/*) are owned by
+      # gorge-compliance: take its main's docs/engines/ (sparse, docs/ only)
+      # into the site tree. Without them the build still passes: the
+      # scripts/docs_compliance_stub.py hook stubs each missing page.
+      - name: Check out the compliance engine docs
+        uses: actions/checkout@v4
+        with:
+          repository: adams-shaun/gorge-compliance
+          ref: main
+          path: .compliance-docs
+          sparse-checkout: docs/engines
+          sparse-checkout-cone-mode: true
+
+      - name: Copy the compliance engine docs into the site
+        run: |
+          mkdir -p docs/site/compliance/engines
+          cp .compliance-docs/docs/engines/* docs/site/compliance/engines/
+          rm -rf .compliance-docs
+
+      # Corpus-free and ~1 s: the per-tier package tables and the tier graph
+      # (cmd/pkgmap, classification in docs/site/architecture/packages.tiers.json).
+      - name: Generate the package map
+        run: go run ./cmd/pkgmap > docs/site/architecture/_generated_packages.md
+
+      # The per-set card-support tables (support/_generated_sets.md, included
+      # by sets.md): gorge-compliance's nightly compliance job publishes its
+      # per-set status (Level A for every set, Level B for the printed sets)
+      # to its orphan docs-data branch; dirac's per-set acceptance is
+      # read from dirac/docs/support.md. Without docs-data the tables still render,
+      # with the gorge columns marked as not available.
+      # The Web client pages (web/layouts.md, web/gameplay.md) name the
+      # client's layout presets and play settings; fail if the source moved.
+      - name: Check the web client pages against the client source
+        run: python3 scripts/docs_web_test.py
+
+      # The engines' flags page (engines/flags.md) is rendered from each tool's flag declarations
+      # (scripts/docs_flags.py); fail if a flag was added, removed or reworded without regenerating it.
+      - name: Check the engines' flags page against the tools' flag declarations
+        run: python3 -m unittest discover -s scripts -p 'docs_flags_test.py'
+
+      # The performance figures are drawn from docs/site/performance/data/perf.json.
+      - name: Check the performance figures against their data
+        run: python3 -m unittest discover -s scripts -p 'docs_perf_figs_test.py'
+
+      # The lockstep slice table: the newest slices-summary artifact a main run of ci.yml's dirac-slices job
+      # uploaded (scripts/dirac_slices_summary.py). Without one (none yet, expired, a fork's read-only token)
+      # the page says "not measured" and the build still passes.
+      - name: Fetch the newest lockstep slice summary
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p .slices
+          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=slices-summary&per_page=30" \
+            --jq '[.artifacts[] | select(.expired == false and .workflow_run.head_branch == "main")][0].workflow_run.id' 2>/dev/null || true)
+          if [ -n "$id" ] && [ "$id" != null ] && gh run download "$id" --repo "$GITHUB_REPOSITORY" -n slices-summary -D .slices 2>/dev/null; then
+            echo "lockstep slice summary from run $id"
+          else
+            echo "no slices-summary artifact; the lockstep slices render as not measured"
+          fi
+
+      - name: Render the per-set support tables
+        run: |
+          python3 -m unittest discover -s scripts -p 'docs_sets_test.py'
+          python3 -m unittest discover -s scripts -p 'docs_slices_test.py'
+          args=(--dirac-support dirac/docs/support.md)
+          if [ -s .slices/slices-summary.json ]; then args+=(--slices .slices/slices-summary.json); fi
+          carddb=docs/site/support/_generated_carddb.md
+          rm -f "$carddb"
+          if git fetch --depth=1 https://github.com/adams-shaun/gorge-compliance.git docs-data 2>/dev/null; then
+            d=$(mktemp -d)
+            for f in status-A.jsonl status-B.jsonl meta.json; do git show "FETCH_HEAD:$f" > "$d/$f"; done
+            args+=("$d/status-A.jsonl" --level-b "$d/status-B.jsonl" --meta "$d/meta.json")
+            # carddb's finished snippet (sections headline, sets, freshness),
+            # rendered by gorge-compliance; gorge only includes it.
+            git show "FETCH_HEAD:sets-carddb.md" > "$carddb" 2>/dev/null || rm -f "$carddb"
+          else
+            echo "no gorge-compliance docs-data branch; the gorge columns render as not available"
+          fi
+          if [ ! -s "$carddb" ]; then
+            echo "no sets-carddb.md on docs-data; the carddb sections render as not available"
+            for sec in headline sets freshness; do
+              printf '<!-- --8<-- [start:%s] -->\n*carddb data not available.*\n\n<!-- --8<-- [end:%s] -->\n' "$sec" "$sec"
+            done > "$carddb"
+          fi
+          python3 scripts/docs_sets.py "${args[@]}"
+
+      # The set-certification pages (support/certification.md and one page per
+      # set under support/cert/): gorge's certloop publishes counts, card
+      # names, levels, reasons and ticket ids to gorge-compliance's orphan
+      # cert-data branch. Without the branch the overview page renders as
+      # "not measured" and the build still passes.
+      - name: Render the certification pages
+        run: |
+          python3 -m unittest discover -s scripts -p 'docs_cert_test.py'
+          args=()
+          if git fetch --depth=1 https://github.com/adams-shaun/gorge-compliance.git cert-data 2>/dev/null; then
+            c=$(mktemp -d)
+            for f in cert-sets.jsonl cert-cards.jsonl cert-meta.json; do
+              git show "FETCH_HEAD:$f" > "$c/$f" 2>/dev/null || true
+            done
+            args+=(--cert-data "$c")
+          else
+            echo "no gorge-compliance cert-data branch; the certification pages render as not measured"
+          fi
+          python3 scripts/docs_cert.py "${args[@]}"
+
+      - name: Build the site
+        run: mkdocs build --strict
+
+      # --strict never parses Mermaid (Material renders it in the browser), so
+      # a diagram syntax error would ship as an error box: parse every diagram
+      # with the Mermaid the site loads, in the runner's Chrome.
+      - name: Parse every Mermaid diagram
+        run: python3 scripts/docs_mermaid_check.py site
+
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          path: site
+
+  # Only main publishes; develop pushes and PRs stop at the strict build.
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

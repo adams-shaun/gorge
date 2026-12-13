@@ -1,0 +1,1475 @@
+package rules
+
+import (
+	"regexp"
+	"strconv"
+	"strings"
+
+	"github.com/adams-shaun/gorge/engine/cards"
+	"github.com/adams-shaun/gorge/engine/decision"
+	"github.com/adams-shaun/gorge/engine/events"
+	"github.com/adams-shaun/gorge/engine/rules/pay"
+	"github.com/adams-shaun/gorge/engine/state"
+)
+
+// beginCast starts the cast flow for opt (a "cast" priority option): resolve
+// which cost opt pays (the base/alternative cost as before, or the
+// kicked/surged/flashback cost opt.Mode names), build the pendingCast, and
+// run its first stage.
+func (e *Engine) beginCast(p state.PlayerID, opt decision.Option) {
+	e.beginCastWithPayment(p, opt, nil)
+}
+
+// beginCastWithPayment is the authoritative normal-cast entry with an
+// optional, already admitted payment witness.  It intentionally takes no
+// client cast descriptor: the selector is resolved against the offered action
+// in Submit before this point.
+func (e *Engine) beginCastWithPayment(p state.PlayerID, opt decision.Option, selection *decision.PaymentSelection) {
+	e.beginCastWith(p, opt, selection, false)
+}
+
+// beginCastAnnounced begins an announced cast (Intent.Announce): the ordinary
+// cast transaction with no witness, whose CR 601.2g window is the announced
+// "select mana" window (engine/rules/announce_pay.go).
+func (e *Engine) beginCastAnnounced(p state.PlayerID, opt decision.Option) {
+	e.beginCastWith(p, opt, nil, true)
+}
+
+func (e *Engine) beginCastWith(p state.PlayerID, opt decision.Option, selection *decision.PaymentSelection, announced bool) {
+	id := opt.Obj
+	o := e.G.Obj(id)
+	if o == nil {
+		return
+	}
+	from := o.Zone
+	// The no-progress suppression state as it stood before this proposal.
+	// The alternate-face routes below flip the card (a FlipFace is a
+	// state-changing event to emit's suppression-clearing rule), but that
+	// flip is part of the provisional proposal: an aborted cast flips it
+	// back (CR 733.1). See emitProposalFlip.
+	preSuppress, preAborts := e.suppressedCast, e.castAborts
+	var faceBefore *uint8
+	if opt.Mode == "modal_spell" {
+		if modalSpellBack(o) == nil {
+			return
+		}
+		e.flipProposalFace(o, &faceBefore, preSuppress, preAborts)
+	}
+	if opt.Mode == "room_alt" {
+		if roomAlternateCastFace(o) == nil {
+			return
+		}
+		e.flipProposalFace(o, &faceBefore, preSuppress, preAborts)
+	}
+	// CR 714: the same flip mechanism serves the Adventure spell face. From
+	// the hand the cast flips to the Adventure spell face (adventure_alt);
+	// everything downstream -- rawBaseCost, targets, timing, resolution --
+	// then reads the flipped face, because o.Face() is Faces[FaceIdx]. An
+	// aborted proposal restores the pre-flip face via pc.faceBefore (CR
+	// 733.1), the same reversal a Room cast takes. The adventure-zone recast
+	// (adventure_recast) needs no flip: off the stack the card is already
+	// its main face (CR 715.4, events.Apply's MoveZone fold).
+	if opt.Mode == "adventure_alt" {
+		if adventureSpellFace(o) == nil {
+			return
+		}
+		e.flipProposalFace(o, &faceBefore, preSuppress, preAborts)
+	}
+	if opt.Mode == "adventure_recast" {
+		if o.Zone != state.ZExile || adventureSpellFace(o) == nil || o.FaceIdx != 0 {
+			return
+		}
+	}
+	// CR 720.3: casting an omen card as an Omen flips to the inset spell face,
+	// exactly as an Adventure cast does. Everything downstream (rawBaseCost,
+	// targets, timing, resolution) then reads the flipped face; an aborted
+	// proposal restores the pre-flip face via pc.faceBefore (CR 733.1). There
+	// is no recast route: CR 720.4 gives the card only its normal
+	// characteristics off the stack, and a resolved Omen is shuffled into its
+	// library.
+	if opt.Mode == "omen_alt" {
+		if omenSpellFace(o) == nil {
+			return
+		}
+		e.flipProposalFace(o, &faceBefore, preSuppress, preAborts)
+	}
+	// CR 702.127a: the Aftermath half -- the alternate face of a Split card --
+	// is cast only from its owner's graveyard. From the graveyard the cast
+	// flips to the alternate face before the ordinary cast transaction;
+	// rawBaseCost, targets and resolution then read the aftermath face
+	// (rawBaseCost's default below already pays the FLIPPED face's printed
+	// mana cost, which is what aftermath charges). An aborted proposal
+	// restores the pre-flip face via pc.faceBefore (CR 733.1), the same
+	// reversal a Room or Adventure cast takes.
+	if opt.Mode == "aftermath" {
+		if o.Zone != state.ZGraveyard || aftermathAlternateFace(o) == nil {
+			return
+		}
+		e.flipProposalFace(o, &faceBefore, preSuppress, preAborts)
+	}
+	// CR 709.4: the alternate half of a non-Room split card (mode split_alt)
+	// is cast from hand exactly like a Room door or an Adventure spell face:
+	// one FlipFace to the chosen half before the ordinary cast transaction,
+	// after which rawBaseCost, targets and resolution all read that half. An
+	// aborted proposal restores the pre-flip face via pc.faceBefore.
+	if opt.Mode == "split_alt" {
+		if splitAlternateCastFace(o) == nil {
+			return
+		}
+		e.flipProposalFace(o, &faceBefore, preSuppress, preAborts)
+	}
+	// CR 310.11: the defeated battle's owner casts it TRANSFORMED (mode
+	// defeat_cast). The exiled battle is its front face; one FlipFace to the
+	// back face before the ordinary cast transaction, after which targets and
+	// resolution read the back face exactly like the Room/Adventure/Split
+	// flips above, and an aborted proposal restores the front face via
+	// pc.faceBefore (CR 733.1). The cast is free (cost switch below) and
+	// bypasses the ordinary timing gate like Suspend's: it is part of the
+	// defeat, which happens in a combat the owner is usually not the active
+	// player of, so a creature- or sorcery-timed back face must still be
+	// castable (every Siege back face is printed exactly for this cast).
+	if !flipTransformedCast(e, o, opt.Mode, &faceBefore, preSuppress, preAborts) {
+		return
+	}
+	f := o.Face()
+	if f == nil {
+		return
+	}
+
+	var optionalCost Cost
+	// Which cost this pays is opt.AltCostIndex, not always adjustedCost:
+	// legalActions gates each "cast" option on that
+	// specific option's own cost being payable, so beginCast must charge
+	// that same cost. An out-of-range AltCostIndex (a stale option from a
+	// board state that no longer holds the granting static) falls back to
+	// the base cost rather than indexing out of bounds.
+	//
+	// The cost stored here is the RAW selected cost, with no cost modifiers
+	// (CR 601.2f): RaiseCost/ReduceCost are applied later, in manaToPay,
+	// once {X} is folded into Generic. adjustedCost's modifier-into-generic
+	// form must not be stored here, or a spell with an {X} in it would have
+	// its reduction applied before X is known (and lost), and a
+	// flashback/alternative recast would drop the modifiers entirely.
+	cost := pay.RawBaseCost(asPayer(e), p, id)
+	var announceAlt *altCostView
+	// altKey is the MayPlayLimit$ identity of the may-play static whose
+	// alternative this cast pays (mayPlayAltView.key); stamped on the cast
+	// below so the static's once-per-turn count sees it.
+	altKey := ""
+	if opt.AltCostIndex > 0 && opt.Mode == "mayplay" {
+		// A may-play cast at one of its permission's alternatives
+		// (mayPlayCastAlts, the list the may-play spell walk offered the
+		// index from: Valgavoth's life payment, Warped Space's {0}). The
+		// castModeMayplay arm below keeps the permission's RaiseCost$ and
+		// skips its free-cast read; the extras fold below still applies.
+		if alts := e.mayPlayCastAlts(p, id, e.mayPlayPlainGrant(p, id)); opt.AltCostIndex-1 < len(alts) {
+			cost = alts[opt.AltCostIndex-1].cost
+			altKey = alts[opt.AltCostIndex-1].key
+		}
+	} else if opt.AltCostIndex > 0 && opt.Mode != altMode(altWarp) {
+		if alts := e.alternativeCosts(p, id); opt.AltCostIndex-1 < len(alts) {
+			cost = alts[opt.AltCostIndex-1].cost
+			announceAlt = &alts[opt.AltCostIndex-1]
+		}
+	}
+	selectedMode := opt.Mode
+	if strings.HasPrefix(selectedMode, "blitzed_grant_") {
+		// Keep a unique offer mode for each grant cost, but use canonical Blitz
+		// semantics for the rest of the cast pipeline.
+		opt.Mode = altMode(altBlitz)
+	}
+	if strings.HasPrefix(selectedMode, "webslinged_grant_") {
+		// Web-slinging (CR 702.188a-family): the same grant-cost convention as
+		// blitzed_grant_N above -- a unique offer mode per grant cost, canonical
+		// web-slinging semantics for the rest of the cast pipeline (the charge
+		// below and modeFlags' flag both key the canonical mode).
+		opt.Mode = "web-slinging"
+	}
+	if strings.HasPrefix(selectedMode, "sneaked_grant_") {
+		// Sneak (CR 702.190a): the same grant-cost convention as blitzed_grant_N
+		// above -- a unique offer mode per grant cost, canonical sneak
+		// semantics for the rest of the cast pipeline (the charge below,
+		// modeFlags' flag and the returncost defender capture all key the
+		// canonical mode).
+		opt.Mode = "sneak"
+	}
+	switch castModeCodes.Code(string(opt.Mode)) {
+	case castModeKicked:
+		if kc, ok := kickerCost(f); ok {
+			cost = cost.Plus(kc)
+		}
+	// CR 702.101b: a Fuse cast pays BOTH halves' printed mana costs as one
+	// combined cost; the card itself stays at its front face (no FlipFace),
+	// and the pay-time FlagFused provenance makes resolution run both halves.
+	case castModeFuse:
+		if ff, fa := fusedSplitFaces(o); ff != nil {
+			cost = e.fuseCost(ff, fa)
+		}
+	case castModeKickedParts:
+		// The and/or Kicker's per-part modes (legal.go offers one option per
+		// independently payable part): each mode adds exactly the parts its
+		// name promises. An out-of-range or unparseable form (a stale option
+		// or a face whose Kicker changed) falls back to the base cost --
+		// the same no-crash read the AltCostIndex fallback below takes.
+		if c1, c2, ok := twoPartKickerCosts(f); ok {
+			switch castKickerModeCodes.Code(string(opt.Mode)) {
+			case castKickerModeKicked1:
+				cost = cost.Plus(c1)
+			case castKickerModeKicked2:
+				cost = cost.Plus(c2)
+			default:
+				cost = cost.Plus(c1).Plus(c2)
+			}
+		}
+	case castModeSurged:
+		if sc, ok := surgeCost(f); ok {
+			cost = sc
+		}
+	case castModeDisturb, castModeConverted:
+		// CR 702.146a / 702.162a: the FRONT face's disturb or MTMtE cost replaces the mana cost.
+		if dc, ok := flippedCastCost(castModeCodes.Code(string(opt.Mode)), o.Card.Faces[0]); ok {
+			cost = dc
+		}
+	case castModeEntwined:
+		// Entwine (CR 702.42a): the additional cost is paid ON TOP of the
+		// printed mana cost -- the Buyback shape. The offer gate priced the
+		// SAME read (legal.go's offer), so the two stages cannot disagree.
+		// The mode announcement then forces every eligible mode in
+		// castModeAsk; a stale option whose keyword is gone still pays the
+		// base cost alone (no fake charge), and the cast_mode answer falls
+		// back to the ordinary single-mode bounds.
+		if ec, ok := entwineCost(f); ok {
+			cost = cost.Plus(ec)
+		}
+	case castModeBuyback:
+		if bc, ok := buybackCost(f); ok {
+			cost = cost.Plus(bc)
+		}
+	case castModeOffspring:
+		// Offspring (CR 702.175a): the additional cost is paid ON TOP of the
+		// mana cost ("You may pay an additional [cost] as you cast this
+		// spell"), never a substitution -- the Buyback shape. The cost is
+		// resolved through the DERIVED keyword read (e.offspringCost), so a
+		// layer-6 grant (Zinnia) charges the GRANTED parameter, and a stale
+		// option whose keyword is gone pays the plain base cost rather than
+		// stranding. The offer gate priced the SAME derived read
+		// (engine/rules/legal.go's hand and command-zone walks), so the two stages
+		// cannot disagree.
+		if oc, ok := e.offspringCost(id); ok {
+			cost = cost.Plus(oc)
+		}
+	case castModeReplicated:
+		// Replicate (CR 702.56a): the mode marks the intent to pay the
+		// optional replicate cost. The PAYMENT COUNT is a cast announcement
+		// of its own (CR 601.2b), settled by replicateAsk before the
+		// Convoke/X stages and folded into cost there, so a declined count
+		// leaves an exactly plain cast and the offer gate's own base+1
+		// composition is never silently charged for a different count. The
+		// parameter itself is captured onto the pendingCast after its
+		// construction (the suspend block below), keeping this switch's
+		// cost-folding contract intact.
+	case castModeMultikicked:
+		// Multikicker (CR 702.43): the same shape as "replicated" above --
+		// the mode marks the intent to pay the optional multikicker cost;
+		// the PAYMENT COUNT is settled by multikickAsk before the Convoke/X
+		// stages and folded into cost there, so this case folds NOTHING. A
+		// declined count leaves an exactly plain cast (modeFlags maps this
+		// mode to ""), and the pay-time CastInfo rides the trailing
+		// FlagMultikicked event.
+	case castModeHarmonize:
+		if hc, ok := e.harmonizeCostFor(id); ok {
+			cost = hc
+		}
+	case castModeSuspend:
+		if sc, ok := suspendCost(f); ok {
+			cost = sc.cost
+		}
+	case castModeSuspendCast:
+		cost = Cost{}
+	case castModeDefeatCast:
+		// CR 310.11: the defeated battle's owner casts the back face without
+		// paying its mana cost.
+		cost = Cost{}
+	case castModePlot:
+		// CR 701.34a: the plot ACTION pays the K:Plot colon parameter. Not a
+		// cast: payCast's plot branch intercepts before the stack push, and
+		// continueCast never reaches the target/push stages for this mode.
+		if raw, ok := f.KeywordCostParam("Plot"); ok {
+			cost = ParseCost(raw)
+		}
+	case castModePlotCast:
+		// CR 701.34d: the plotted card's later cast is free -- no mana cost,
+		// no raises; targets and resolution run the ordinary stages.
+		cost = Cost{}
+	case castModePreparedCopy:
+		// CR 722.3c: the prepared designation's exile copy is cast as a
+		// copy of the prepare spell, with targets and resolution running the
+		// ordinary stages. It is NOT free: the reminder grants only "you may
+		// cast a copy of its spell" (no "without paying its mana cost"), so
+		// CR 601.2f charges the copy's own printed mana cost -- the default
+		// rawBaseCost above, which reads the copy's prepare-spell face (Forge's
+		// prepared effect is likewise a plain MayPlay$ True grant).
+	case castModeForetell:
+		// CR 702.143a: the Foretell ACTION pays {2} and exiles the card face
+		// down -- never the keyword's own colon parameter, which prices the
+		// LATER cast (the foretell_cast case below).
+		cost = Cost{Generic: 2}
+	case castModeForetellCast:
+		// CR 702.126a: use the explicit keyword cost, or the printed-cost
+		// reduction carried by an effect's ForetoldCost$ designation.
+		if fc, ok := foretellCost(f); ok {
+			cost = fc
+		} else {
+			// The option walk fails closed for this shape; retain a harmless
+			// fallback for stale options submitted after the designation changed.
+			cost = Cost{Generic: 2}
+		}
+	case castModeAirbendCast:
+		// CR 701.65a: the airbent card's recast pays {2} rather than its mana
+		// cost. Cost modifiers (CR 601.2f) apply later in manaToPay, exactly
+		// like the other alternative-cost recasts.
+		cost = Cost{Generic: 2}
+	case castModeFlashback:
+		cost = e.flashbackCostFor(id, opt)
+	case castModeBeamMeUp:
+		cost = e.beamMeUpCostFor(id, opt)
+	case castModeMayplay, castModeBargained:
+		// engine/rules/mayplay.go granted this play from a non-hand zone. The
+		// printed cost is paid (the default below) unless the granting
+		// static said MayPlayWithoutManaCost$ True, in which case the mana
+		// part is free while non-mana additional costs still apply
+		// (CR 118.9) -- so this mode folds into the withSpellAbilityExtras
+		// condition below, exactly like a plain cast. CR 118.3a: the
+		// granting static's RaiseCost$ surcharge is then added on top
+		// through the SAME helper the offer walk (legal.go's may-play spell
+		// walk) used, so the offered cost and the charged cost structurally
+		// cannot disagree. A raise the helper could not price leaves
+		// mayPlayGrant withholding the card; the cast never reaches here.
+		// A MayPlayText$-typed option names its permission, so a card cast
+		// through ONE of several matching statics pays exactly that
+		// static's riders (mayPlayPermFreeRaise); an untyped option keeps
+		// the aggregate read.
+		free, raise, hasRaise, priced := e.mayPlayPermFreeRaise(p, id, opt.MayPlayPerm)
+		if free && opt.AltCostIndex == 0 {
+			cost = Cost{}
+		}
+		if hasRaise && priced {
+			cost = cost.Plus(raise)
+		}
+	case castModeMiracle:
+		// A Miracle cast pays the miracle cost in place of the card's normal
+		// cost (CR 702.94a). A missing keyword (offer routed here only from a
+		// Miracle offer, and only while the card is in hand) falls back to the
+		// empty cost so a stale cast cannot strand.
+		if mc, ok := e.miracleCost(id); ok {
+			cost = mc
+		} else {
+			cost = Cost{}
+		}
+	case castModeEscape:
+		if ec, ok := e.escapeCost(id); ok {
+			cost = ec
+		} else {
+			cost = Cost{}
+		}
+	case castModeRetrace:
+		// Retrace (CR 702.81a): a graveyard cast paying the printed mana cost
+		// PLUS the additional discard-a-land cost -- never a substitution, so
+		// the printed base (cost's rawBaseCost seed) stays and only the
+		// additional part is folded on. The offer gate priced exactly this
+		// composition (legal.go's graveyard walk) and proved a land payable;
+		// a stale option whose keyword is gone folds nothing, degrading to a
+		// plain cast rather than charging a discard that was never offered.
+		// The derived keyword (e.HasKeyword), exactly what the offer gate
+		// reads: a continuous grant (Six's "nonland permanent cards in your
+		// graveyard have retrace") is not on the printed face, and reading
+		// f here offered the grant's cast but charged no discard -- a free
+		// graveyard recast loop (Jeweled Lotus).
+		if e.hasKeywordH(id, kwhRetrace) {
+			cost = cost.Plus(retraceExtra())
+		}
+	case castModeJumpstart:
+		// Jump-start (CR 702.84a): a graveyard cast paying the printed mana
+		// cost PLUS the additional discard-a-card cost -- never a
+		// substitution, exactly the retrace shape. The offer gate priced this
+		// composition and proved a card payable; the same stale-option
+		// degradation applies (a jumpstart mode whose keyword is gone folds
+		// nothing rather than charging an unoffered discard).
+		if e.hasKeywordH(id, kwhJumpStart) {
+			cost = cost.Plus(jumpstartExtra())
+		}
+	case castModeAltCostKeyword:
+		// The alternative-cost keyword family (engine/rules/altcast_modes.go): the
+		// row's printed keyword parameter in place of the mana cost, read by
+		// the ONE reader the offer gate used, so charge and offer cannot
+		// drift. Blitz grant instances keep distinct offer modes so each
+		// grant's cost stays selectable beside printed Blitz. A stale option
+		// whose keyword is gone falls back to the empty cost rather than the
+		// printed mana cost.
+		cost = Cost{}
+		if m := altCastFor(opt.Mode); m != nil && m.cost == altCostBlitzInstance {
+			for _, bc := range e.blitzCosts(p, id) {
+				if bc.mode == selectedMode {
+					cost = bc.cost
+					break
+				}
+			}
+		} else if m != nil {
+			if c, ok := altRowCost(e, m, id, f, opt.AltCostIndex); ok {
+				cost = c
+			}
+		}
+	case castModePrototype:
+		// CR 718.3a: the prototyped cast pays the K:Prototype inset cost in
+		// place of the printed mana cost. The same colon-cut the offer used
+		// (KeywordCostParam), and a stale option whose keyword is gone falls
+		// back to the empty cost like the alternative-cost family rather than
+		// charging the printed cost.
+		cost = Cost{}
+		if raw, _, _, ok := state.PrototypeParams(f); ok {
+			cost = ParseCost(raw)
+		}
+	case castModeCleaved:
+		// Cleave (CR 702.148a, engine/rules/cleave.go): the cleave ability's
+		// Cost$ in place of the mana cost, through the ONE reader the offer
+		// gate used. A stale option whose cleave ability is gone falls back
+		// to the empty cost like the keyword family above.
+		cost = Cost{}
+		if c, ok := e.cleaveCost(f); ok {
+			cost = c
+		}
+	case castModeWebSlinging:
+		// Web-slinging (CR 702.188a-family, Marvel's Spider-Man): the
+		// web-slinging cost replaces the mana cost AND the composed Cost
+		// carries the mandatory Return<1/Creature.YouCtrl+tapped> additional
+		// cost, settled by the ordinary Return machinery (returnAsk asks,
+		// payCast moves the chosen permanent to its owner's hand beside the
+		// other payments). webSlingingCosts is the ONE reader the offer and
+		// this charge call, so the two stages cannot drift; a stale option
+		// whose keyword is gone falls back to the empty cost like the keyword
+		// family above rather than charging the printed mana cost.
+		cost = Cost{}
+		for _, wc := range e.webSlingingCosts(p, id) {
+			if wc.mode == selectedMode {
+				cost = wc.cost
+				break
+			}
+		}
+	case castModeSneak:
+		// Sneak (CR 702.190a): the printed or granted sneak cost replaces the
+		// mana cost AND the composed Cost carries the mandatory
+		// Return<1/Creature.YouCtrl+attacking+unblocked> additional cost,
+		// settled by the ordinary Return machinery (returnAsk asks, payCast
+		// moves the chosen attacker to its owner's hand beside the other
+		// payments). sneakCosts is the ONE reader the offer and this charge
+		// call, so the two stages cannot drift; a stale option whose keyword
+		// is gone falls back to the empty cost rather than charging the
+		// printed mana cost.
+		cost = Cost{}
+		for _, sc := range e.sneakCosts(p, id) {
+			if sc.mode == selectedMode {
+				cost = sc.cost
+				break
+			}
+		}
+	case castModeMayhem:
+		// Mayhem (the Doom Prevails keyword): a graveyard cast paying the
+		// mayhem cost in place of the mana cost -- the alternative-cost
+		// substitution family, the Miracle shape. The discard-this-turn
+		// provenance gate is the OFFER's gate (legal.go's graveyard walk via
+		// mayhemDiscardedThisTurn); the charge only re-reads the cost through
+		// the same helper, so offer and charge cannot drift, and a stale
+		// option whose keyword is gone falls back to the empty cost like the
+		// family above. The mode's flag (state.FlagMayhem) is the whole of
+		// what the cast records: Sandman's Quicksand's Card.CastSa
+		// Spell.Mayhem condition reads it; there is no exile tail to gate.
+		if mc, ok := e.mayhemCastCost(id); ok {
+			cost = mc
+		} else {
+			cost = Cost{}
+		}
+	case castModeMutated:
+		// Mutate (CR 702.140a): the mutate cast pays the MUTATE cost in place
+		// of the mana cost -- the same substitution the offer gate priced
+		// (legal.go's offerCastable(p, id, mc, spellScope("mutated"), ...)).
+		// Without this case the pendingCast charges the PLAIN mana cost, which
+		// only ever passes unnoticed when the two costs are payable from the
+		// same pool (Everquill Phoenix's {3}{R} mutate vs {2}{R}{R} plain, both
+		// payable from RRRR -- Huntmaster Liger's {2}{W} mutate vs {3}{W} plain
+		// aborts the cast at the target stage instead). mutateCost applies the
+		// same colon-cut and Unknown/X withhold the offer gate used; a stale
+		// option whose keyword is gone falls back to the empty cost like the
+		// keyword family above.
+		if mc, ok := mutateCost(f); ok {
+			cost = mc
+		} else {
+			cost = Cost{}
+		}
+	case castModeMorphed:
+		// Morph / Megamorph / Disguise (CR 702.37a/702.168a/702.169a): the
+		// face-down cast pays {3} in place of the mana cost -- the same
+		// substitution shape the alternative-cost family below charges
+		// (miracle and friends). The keyword's own colon parameter is the
+		// LATER turn-face-up cost, never paid now; it stays printed on the
+		// face, and the pay-time CastInfo's mode flag (modeFlags) records
+		// which family rode so the later turn-face-up action can validate
+		// and pay against it. The offer gate (engine/rules/legal.go's hand walk)
+		// priced this same {3} through spellScope(fam)'s modifiers, so the
+		// charge and the offer cannot disagree, and the fixed {3} has no
+		// keyword parameter to fall back on (a stale option degrades to a
+		// still-legal {3} cast rather than a free one).
+		cost = Cost{Generic: 3}
+	case castModeMayflash:
+		// MayFlashCost (CR 702.8, the "as though it had flash" alternate
+		// cast): the printed mana cost is paid PLUS the keyword's colon
+		// parameter -- the oracle wording is "pay {2} MORE to cast it", so
+		// this is base.Plus(extra), never a substitution. The offer gate
+		// (legal.go's hand walk) priced exactly this composition, so a stale
+		// option whose keyword is gone folds nothing rather than charging a
+		// cost the gate never proved payable. The extra's non-mana parts
+		// (tapXType<Tegwyll's Scouring>, Behold<Molten Exhale>) are settled
+		// by the ordinary tap/choice-cost machinery after this fold.
+		if mc, ok := mayflashExtraCost(f); ok {
+			cost = cost.Plus(mc)
+		}
+	case castModeEmerged, castModeOffering:
+		// Emerge (CR 702.119a): the emerge cast pays the printed K:Emerge cost
+		// in place of the mana cost AND sacrifices a creature, whose mana
+		// value reduces the cost. The reduction is NOT applied here -- the
+		// creature is not chosen until sacAsk settles the Sac part -- so this
+		// arm composes the emerge cost with the mandatory sacrifice and marks
+		// the cast; applyEmergeReduction folds the chosen creature's mana value
+		// out of pc.cost once the choice is in. A stale option whose keyword is
+		// gone falls back to the empty cost like the keyword family above, and
+		// without the Sac part the cast is an ordinary (over-charged) emerge;
+		// the offer gate only ever routes here with the keyword present.
+		if ec, ok := sacReducedBase(f, cost, castModeCodes.Code(opt.Mode)); ok {
+			cost = ec
+		} else {
+			cost = Cost{}
+		}
+	}
+	// CR 601.2b/f/h: a spell's own SpellAbility may carry an explicit Cost$
+	// (Forge's SP Cost) naming an additional cost -- most commonly a
+	// sacrifice (Altar's Reap's "1 B Sac<1/Creature>", the CR 601.2h example).
+	// The mana part of that Cost$ REPLACES the printed mana (it is the same
+	// cost the card already charges), so only its non-mana parts
+	// (Sac/Discard/SubCounter/Tap) are additional and fold into the total cost here; a
+	// re-added mana part would double charge. Only a plain cast (and the
+	// "conspired" mode, whose offer gate priced the same extras -- the
+	// replicated/multikicked modes keep the older no-fold divergence) reaches
+	// this (pc.ability < 0 and no alternative/flashback recast), and a spell
+	// with no SP Cost$ contributes nothing.
+	if opt.Mode == "optionalcost" {
+		// The offer stores the selected optional part in AltCostIndex's
+		// companion-independent mode; legalActions has already proved it payable.
+		// The actual non-mana payment is settled by the ordinary cost stages.
+		if opt.AltCostIndex <= 0 {
+			return
+		}
+		parts := e.optionalCostViews(e.collectCostStatics(), p, id)
+		if opt.AltCostIndex > len(parts) {
+			return
+		}
+		// The offer priced withSpellAbilityExtras(f, convokeBase).Plus(extra)
+		// (legal.go), so fold the same SpellAbility Cost$ extras here before
+		// the optional part: the charge must match the gate, or a spell that
+		// carries BOTH an OptionalCost static and a spell-ability additional
+		// cost undercharges by that additional cost. Zero corpus carriers pair
+		// the two today, so this is the structural agreement, not a behaviour
+		// change (the fold is a no-op without a SpellAbility Cost$).
+		cost = pay.WithSpellAbilityExtras(f, cost)
+		cost = cost.Plus(parts[opt.AltCostIndex-1])
+		optionalCost = parts[opt.AltCostIndex-1]
+	}
+	if (opt.AltCostIndex > 0 && (opt.Mode == "mayplay" || opt.Mode == "")) || opt.AltCostIndex == 0 && (opt.Mode == "" || opt.Mode == "mayplay" || opt.Mode == "modal_spell" || opt.Mode == "room_alt" ||
+		opt.Mode == "adventure_alt" || opt.Mode == "omen_alt" || opt.Mode == "aftermath" || opt.Mode == "split_alt" || opt.Mode == "conspired" || castAnswerCodes.Code(opt.Mode) == castAnswerTeamworkMode || opt.Mode == "casualty" || castModeCodes.Code(opt.Mode) == castModeBargained || opt.Mode == "mayflash" || opt.Mode == "retrace" || opt.Mode == "jumpstart" || opt.Mode == "prototype" ||
+		// CR 702.34a/601.2f: flashback replaces only the mana cost; the
+		// spell's own additional cost (Eviscerator's Insight's sacrifice,
+		// Electric Revelation's discard) is still paid. The offer gate
+		// (legal.go's flashback walk) folds the same extras.
+		opt.Mode == "flashback" || opt.Mode == "escape" || opt.Mode == beamMeUpMode || flippedFaceMode(opt.Mode) ||
+		// CR 702.138a, 118.9d: escape is an alternative cost, so the spell's
+		// own additional cost (Village Rites' sacrifice, Thrill of
+		// Possibility's discard) is still paid on top of the escape cost.
+		// The offer gate (legal_walk_alt.go's escape walk) folds the same
+		// extras, so an unpayable additional cost is never offered.
+		// CR 701.34d, 118.9: the plotted free cast waives only the mana
+		// cost; the spell's own additional cost (Corrupted Conviction's
+		// sacrifice) is still paid. The offer (legal_walk_alt.go) folds the
+		// same extras.
+		castModeCodes.Code(opt.Mode) == castModePlotCast) {
+		cost = pay.WithSpellAbilityExtras(f, cost)
+	}
+	// Convoke and Harmonize are announced only after X/mode/pip choices have
+	// formed the total cost (convokeAsk). Do not preselect creatures here:
+	// doing so let one of those creatures activate a mana ability before its
+	// delayed Tap payment.
+	// The either-or additional cost (AlternateAdditionalCost) is a CHOICE,
+	// not a fixed component, so the parts are only captured here and the ask
+	// (altAddAsk) folds the chosen part into cost before any other cost stage
+	// runs (castPaysAltAdd names the modes that carry it). The plain and
+	// may-play OFFER gates prove at least one part is payable; for the other
+	// modes the ask aborts the cast when none is (CR 733.1).
+	tax := int32(0)
+	if opt.Mode != "foretell" {
+		tax = e.commanderTaxAmount(p, id)
+	}
+	scope := spellScope(opt.Mode)
+	if opt.Mode == "foretell" {
+		scope = foretellScope()
+	}
+	mods := e.costModifiers(p, id, scope)
+	// The SVar-fixed PayLife<X> conversion (fixLifeXCost) -- the same helper
+	// offerCastable shaped the offered cost with, so the stored cost and the
+	// gated charge agree. A fixed face's value folds into Life here; the
+	// withheld (unresolvable-body) shape cannot reach this line through any
+	// offer gate, and a stale option that does degrades to a no-op before
+	// anything is pushed or charged.
+	converted, ok := pay.FixLifeXCost(asPayer(e), p, id, cost)
+	if !ok {
+		return
+	}
+	cost = converted
+	// A RaiseCost static's non-mana Cost$ (Soul Immolation's `Cost$ Blight<X>`,
+	// Grafted Identity's creature sacrifice, the Champion cycle's BeholdExile)
+	// is carried in mods.extra so the OFFER gate (composedOfferCost, which
+	// applies mods) enforces it and the CHARGE prices it. The pending cast's
+	// own cost must carry it too, because every non-mana cost stage -- xAsk's
+	// X announcement, sacAsk, blightCostAsk, the settle and costAnnouncesX --
+	// reads pc.cost, not the composed charge. Fold it in here once and drop
+	// it from mods so manaToPay's mods.apply cannot count the same part twice.
+	cost, ok = e.foldRaiseExtra(p, id, cost, &mods)
+	if !ok {
+		return
+	}
+	// An either-or additional cost (AlternateAdditionalCost, CR 601.2b/f)
+	// applies however the spell is cast: a may-play permission (Tinybones'
+	// stash casting an opponent's Eaten Alive), flashback (CR 702.34a), an
+	// alternative cost or a free cast replace the mana cost only (CR 118.9,
+	// 118.9d), so the cast still asks for the sacrifice or the {3}{B}. Only
+	// the special actions that run through this flow without casting the
+	// spell (suspend, plot, foretell) and a face-down cast (CR 708.4: the
+	// face-down spell has no costs of its own) skip it.
+	e.cast = e.newCast(p, id, from, opt.Mode, -1)
+	e.cast.cost, e.cast.faceBefore, e.cast.mods, e.cast.taxGeneric, e.cast.optionalCost =
+		cost, faceBefore, mods, tax, optionalCost
+	if castPaysAltAdd(opt.Mode) {
+		e.cast.altAddParts = altAddCostParts(f)
+	}
+	// Emerge (CR 702.118a): sacAsk folds the chosen sacrifice's mana value out
+	// of pc.cost once the mandatory creature sacrifice is settled. The mark is
+	// set here, beside the cost the switch composed, so the charge and the
+	// reduction can never disagree about what cast they belong to.
+	if opt.Mode == "emerged" {
+		e.cast.emerge = true
+	}
+	// Morph family (CR 702.37a/702.168a/702.169a): the mark is set beside
+	// the cost the switch composed, so the {3} charge and the face-down
+	// entry marker can never disagree about which cast they belong to.
+	if opt.Mode == "morphed" || opt.Mode == "megamorphed" || opt.Mode == "disguised" {
+		e.cast.faceDown = true
+	}
+	// Escalate (the modal additional cost "pay this for each mode chosen
+	// beyond the first"): the cost is carried as its raw keyword parameter
+	// and re-parsed by the cast_modes answer handler -- the same
+	// string-survives-Clone convention the replicate capture below documents.
+	// Escalate rides the plain cast (no separate option exists): the CR
+	// 601.2b mode answer's chosen count is what prices it, so the capture is
+	// mode-blind.
+	if s, ok := f.KeywordParam("Escalate"); ok && strings.TrimSpace(s) != "" {
+		e.cast.escalateParam, e.cast.escalateSet = s, true
+	}
+
+	// Strive (CR 702.52, "this spell costs <cost> more for each target
+	// beyond the first"): the same raw-parameter capture as Escalate. Strive
+	// rides the plain cast (no separate option exists): the CR 601.2c target
+	// answer's chosen count is what prices it, so repriceForTargets folds it
+	// into pc.cost once the targets are known.
+	if s, ok := f.KeywordParam("Strive"); ok && strings.TrimSpace(s) != "" {
+		e.cast.striveParam, e.cast.striveSet = s, true
+	}
+
+	// kw:MayFlashSac (CR 702.8): capture the rider's condition now, before
+	// CR 601.2a puts the spell on the stack, so the empty-stack half of
+	// sorcerySpeed is the board the caster announced into rather than this
+	// spell's own push. An ability proposal (pc.ability >= 0) never reads it:
+	// payCast's flag arm is gated on !pc.isAbility().
+	e.cast.offSorcery = e.offSorceryAtCast(p)
+	// The announce-bearing alternative (the Shoal cycle) rides the selected
+	// cast SA into the transaction: xAsk's announce arm and exAsk's binding
+	// read the captured value.
+	if announceAlt != nil && announceAlt.announce != "" {
+		e.cast.announceX = announceAlt.announce
+	}
+	if announceAlt != nil {
+		e.cast.mayPlayPerm = announceAlt.mayPlayKey
+		e.cast.altOnlyTag = announceAlt.manaRestriction
+		e.cast.altCostPaid = faceWantsAltCost(e.G.Obj(id).Face())
+	}
+	// CR 903.8: the commander tax, owed on whatever cost this cast pays
+	// (the base/alternative/kicked/flashback/surged/miracle cost resolved
+	// above) -- the exact same commanderTaxAmount the command-zone offer
+	// gated castable on, over the same board, so this charge and that offer
+	// can never disagree. It is 0 outside the Commander format and off the
+	// command zone.
+	//
+	// The tax is captured as a separate generic amount (taxGeneric) rather
+	// than folded into cost, because every non-mana stage reads pc.cost; each
+	// composition (manaToPay and the window probes) joins it to the total
+	// generic BEFORE the 601.2f modifiers, so a reduction may take it off and
+	// a floor measures it (pay.CostMods.ApplyTaxedTo).
+	if opt.Mode == "suspend" {
+		if sc, ok := suspendCost(f); ok && sc.timeX {
+			e.cast.suspendTimeX, e.cast.suspendMinX = true, sc.minTime
+		}
+	}
+	// Replicate (CR 702.56a): the cost field is carried as its raw keyword
+	// parameter and re-parsed by replicateAsk and the answer handler -- a
+	// string survives the intent boundary's pendingCast Clone without
+	// deep-copying cost slices, and ParseCost is deterministic.
+	if opt.Mode == "replicated" {
+		if _, ok := replicateCost(f); ok {
+			e.cast.replicateParam, e.cast.replicateSet = f.KeywordCostParam("Replicate")
+		}
+	}
+	// Multikicker (CR 702.43): the cost field is carried as its raw keyword
+	// parameter and re-parsed by multikickAsk and the answer handler -- the
+	// same string-survives-Clone convention the replicate capture above
+	// documents.
+	if opt.Mode == "multikicked" {
+		if _, ok := multikickerCost(f); ok {
+			e.cast.multikickParam, e.cast.multikickSet = f.KeywordCostParam("Multikicker")
+		}
+	}
+	// Squad (CR 702.157): the per-payment cost field is carried as its raw
+	// keyword parameter and re-parsed by squadAsk and the answer handler -- the exact
+	// string-survives-Clone convention the replicate capture above documents.
+	if opt.Mode == "squadded" {
+		if _, ok := squadCost(f); ok {
+			e.cast.squadParam, e.cast.squadSet = f.KeywordCostParam("Squad")
+		}
+	}
+	// Conspire (CR 702.78a) is param-less: the mode itself marks the intent
+	// and conspireSet records it for conspireAsk. The tap election is posed
+	// by conspireAsk (not a cost part -- the fixed "two creatures you control
+	// sharing a colour with the spell" has no Cost$ spelling), and the taps
+	// settle through pc.taps exactly like every other tap cost.
+	if opt.Mode == "conspired" {
+		e.cast.conspireSet = true
+	}
+	if opt.Mode == "casualty" {
+		if info, ok := e.casualtySpec(id); ok {
+			if info.variable {
+				e.cast.casualtyVariable = true
+				e.cast.casualtyN = 0
+			} else {
+				e.cast.casualtyN = info.threshold
+			}
+		} else {
+			e.cast.casualtyN = -1
+		}
+	}
+	// CR 401.5's MayPlayIgnoreColor$ rider: "you may spend mana as though it
+	// were mana of any color to cast it". Recorded from the grant the offer
+	// gate consulted while the card was still in the granted zone.
+	if opt.Mode == "mayplay" || castModeCodes.Code(opt.Mode) == castModeBargained {
+		rider := asEval(e).MayPlayRider(p, id)
+		e.cast.mayPlayIgnore, e.cast.mayPlayIgnoreType = rider.AnyColor, rider.AnyType
+		e.cast.mayPlayRemembered = e.mayPlayManaConvertRemembered(p, id)
+		e.cast.mayPlayPerm = opt.MayPlayPerm
+		if e.cast.mayPlayPerm == "" {
+			e.cast.mayPlayPerm = altKey
+		}
+		if e.cast.mayPlayPerm == "" {
+			e.cast.mayPlayPerm = e.mayPlayEffectPermKey(p, id)
+		}
+		e.cast.mayPlayHosts = e.mayPlayHostsCovering(p, id)
+		e.cast.mayPlayHostsSet = true
+		// A may-play grant's own ReplaceGraveyard$ Exile rider ("if a spell
+		// cast this way would be put into your graveyard, exile it instead"):
+		// Forge installs it from the permission the spell was put on the stack
+		// through, so this is the same downstream flag a DB$ Play rider sets.
+		// Only the may-play cast rides a permission; a bargained cast does not.
+		if opt.Mode == "mayplay" {
+			e.cast.replaceGraveyard = e.mayPlayReplacesGraveyard(p, id)
+		}
+	}
+	if e.cast != nil {
+		e.cast.costRemembered = e.costRememberedCapture(id)
+	}
+	if selection != nil && e.cast != nil {
+		e.cast.Payment = &plannedCastPayment{ActionID: selection.ActionID, Plan: decision.ClonePaymentPlan(selection.Plan)}
+	}
+	if announced && e.cast != nil {
+		e.cast.Announced = true
+	}
+	e.continueCast()
+}
+
+// convertedManaCostToken matches Forge's ConvertedManaCost placeholder inside
+// a PlayCost$ token, case-insensitively (the corpus spells it exactly this
+// way; the case fold costs nothing).
+var convertedManaCostToken = regexp.MustCompile(`(?i)convertedmanacost`)
+
+// pricePlayCost prices a Play effect's PlayCost$ token for one chosen card:
+// the ConvertedManaCost placeholder is substituted with the card face's mana
+// value (Amped Raptor's "an amount of {E} equal to its mana value") and the
+// result is parsed with the ordinary cost grammar -- PayEnergy<N>, PayLife<N>,
+// a fixed generic, and Discard<N/Spec> all land in the Cost fields the cast
+// flow already asks and charges. SuspendCost is resolved from the chosen
+// card's K:Suspend before that ordinary grammar. A token the grammar reports as
+// unmodelled is NOT degraded the way a printed cost's malformed token would be:
+// PlayCost$ is an ALTERNATIVE to the mana cost (CR 118.9 "rather than paying
+// its mana cost"), so degrading it to one generic would still charge the
+// player full price -- the caller hard-declines instead, ParseUnlessCost-style.
+func pricePlayCost(f *cards.Face, token string) (Cost, bool) {
+	// SuspendCost is the one PlayCost token whose value is another keyword's
+	// cost rather than a standalone cost expression. Read the chosen card's
+	// printed K:Suspend, exactly as the Face of Boe's "pay its suspend cost"
+	// text requires; an absent or malformed Suspend keyword remains a hard
+	// decline.
+	if strings.EqualFold(strings.TrimSpace(token), "SuspendCost") {
+		info, ok := suspendCost(f)
+		if !ok || info.timeX {
+			return Cost{}, false
+		}
+		return info.cost, len(info.cost.Unknown) == 0
+	}
+	s := convertedManaCostToken.ReplaceAllString(token, strconv.FormatInt(int64(f.ManaValue()), 10))
+	c := ParseCost(s)
+	if len(c.Unknown) > 0 {
+		return Cost{}, false
+	}
+	return c, true
+}
+
+// effectLandPlayRefusal is CR 305.2a/305.3 for a land played by an effect
+// (Djinn of Wishes' "you may play that card"): the play is legal only on
+// p's own turn, only while p has a land play left -- the same
+// 1+adjustLandPlays allowance the hand walk offers against, so Exploration's
+// additional land counts and the effect play itself counts toward
+// LandsPlayed -- and only when no CantPlayLand static forbids it
+// (playLandForbidden, the hand walk's gate). It returns the Note text of the
+// first failing limit, or "" when the play is legal. Timing beyond the turn
+// is NOT checked: an effect may play a land during any step of p's turn.
+func (e *Engine) effectLandPlayRefusal(p state.PlayerID, id state.ObjID, from state.Zone) string {
+	switch {
+	case int(p) >= len(e.G.Players) || e.G.Active != p:
+		return "Play cannot play a land on another player's turn"
+	case e.G.Players[p].LandsPlayed >= int32(1+e.adjustLandPlays(p)):
+		return "Play cannot use an additional land drop"
+	case playLandForbidden(e, p, from, id):
+		return "Play cannot play a land a CantPlayLand static forbids"
+	}
+	return ""
+}
+
+// beginPlay is the rules' hand-off for an answered Play effect. It starts a
+// cast from the card's current zone and uses its printed cost unless that
+// specific Play SA said WithoutManaCost$ True (Spinerock Knoll grants a free
+// cast, while Conduit of Worlds requires payment) or carries a PlayCost$
+// alternative (Amped Raptor's energy cast), which REPLACES the mana cost
+// only -- additional costs and cost modifiers ride exactly as an ordinary
+// cast's do (CR 118.9 / 601.2f). The card must still be on the stack of the
+// suspended Play resolution when this runs; a malformed answer degrades to a
+// logged no-op rather than panic. replaceGraveyard carries the Play SA's
+// ReplaceGraveyard$ Exile rider: true stamps the played
+// spell's pay-time CastInfo with state.FlagReplaceGraveyard so the resolution
+// reader exiles it instead of the graveyard. manaConversion carries the Play
+// SA's ManaConversion$ rider (Quistis Trepe, Tinybones, the Pickpocket) onto
+// the pending cast, so only that cast's payment converts (CR 118.14/609.4b).
+func (e *Engine) beginPlay(p state.PlayerID, id state.ObjID, withoutManaCost bool, playCost string, replaceGraveyard, copyCard bool, manaConversion string) {
+	o := e.G.Obj(id)
+	if o == nil || o.Face() == nil {
+		e.emit(events.Event{Kind: events.Note, Player: p, Text: "Play found no card to play"})
+		return
+	}
+	if o.Face().IsLand() {
+		// A "play" permission can play a land, but it does not grant an
+		// additional land play, and it never lifts CR 305.3's turn and count
+		// limits. Lands never become spells or enter the stack.
+		if why := e.effectLandPlayRefusal(p, id, o.Zone); why != "" {
+			e.emit(events.Event{Kind: events.Note, Player: p, Obj: id, Text: why})
+			return
+		}
+		e.cast = e.newCast(p, id, o.Zone, "land", -1)
+		e.continueCast()
+		return
+	}
+	// CR 601.3: a player can begin to cast a spell only if a rule or effect
+	// allows it and no rule or effect prohibits it. The ordinary cast OFFER
+	// runs that prohibition gate (castRestricted -- the CantBeCast family:
+	// Teferi's "only any time they could cast a sorcery", Void Winnower's
+	// even-mana lockout, a card's own "you can't cast this spell unless
+	// ..."). A Play effect begins its cast WITHOUT passing the offer walk,
+	// so the free-cast routes (cascade and Discover's election, an impulse
+	// "you may play it") would otherwise cast a prohibited card for free.
+	// Refuse here with a Note; the card stays in the zone the Play found it
+	// in (cascade's chained tail then bottoms it). A play that cannot name
+	// a castable card is not an error -- CR 601.3 simply withholds the
+	// cast, and the Play's answer is consumed either way.
+	// A free or PlayCost$ cast announces no {X} (CR 107.3b fixes it at 0),
+	// so CR 601.3a's X lookahead applies only to a printed-cost play.
+	var restricted bool
+	if withoutManaCost || playCost != "" {
+		restricted = e.castRestrictedFree(p, id)
+	} else {
+		restricted = e.castRestrictedPrinted(e.activeStatics("CantBeCast"), p, id, nil)
+	}
+	if restricted {
+		e.emit(events.Event{Kind: events.Note, Player: p, Obj: id,
+			Text: "the play cannot cast a restricted card"})
+		return
+	}
+	// Cipher's CopyCard$ True Play rider: the encoded card is NOT moved --
+	// a COPY of it is placed on the stack and cast, and the original stays in
+	// its zone. Mint through a logged event, never by mutating Game here:
+	// replay must derive the same object ID before the subsequent PutOnStack.
+	// The copy starts in the temporary library holding zone, which becomes
+	// the cast's From; CR 707.12 allows this copy of a card to be cast.
+	if copyCard {
+		copyID := e.G.NextID
+		e.emit(events.Event{Kind: events.StackCopy, Obj: id, Player: p,
+			Text: "copy card for play"})
+		o = e.G.Obj(copyID)
+		if o == nil || !o.IsCopy {
+			return
+		}
+		// The Play answer recorded ctx.Play as the offered original before
+		// the cast began (play_tape.go's playAnswerApply). The object this
+		// copy path actually begins is the mint, not the original, so the
+		// PlayDone record (RememberPlayed$/ForgetPlayed$) must name the
+		// copy -- Forge's PlayEffect remembers tgtSA.getHostCard(). The
+		// original deliberately stays in its offered zone, so a begun test
+		// on it would read "never played" and drop the chained "if you do"
+		// rider (Kaervek, the Punisher; Spellweaver Volute).
+		if c := e.resolutionCtx; c != nil && c.Play == id {
+			c.Play = copyID
+		}
+		id = copyID
+	}
+	cost := pay.RawBaseCost(asPayer(e), p, id)
+	if withoutManaCost {
+		cost = Cost{}
+	} else if playCost != "" {
+		// A PlayCost$ alternative replaces the mana cost; an unpriceable
+		// token is a hard DECLINE, never a mana fallback -- the player is
+		// never charged full mana for a "rather than" alternative.
+		alt, ok := pricePlayCost(o.Face(), playCost)
+		if !ok {
+			e.emit(events.Event{Kind: events.Note, Player: p,
+				Text: "Play cannot price its alternative cost (" + playCost + "); the play is declined"})
+			return
+		}
+		// The alternative's non-mana parts must be payable the way an
+		// offered cast's would be (the energy total, the discard
+		// candidates): a YES answer the payment cannot settle is declined
+		// with a Note, not begun and short-changed at the settle.
+		if !pay.NonManaCastable(asPayer(e), p, id, alt, false, "") {
+			e.emit(events.Event{Kind: events.Note, Player: p,
+				Text: "The alternative cost cannot be paid (" + playCost + "); the play is declined"})
+			return
+		}
+		if alt.Life > e.G.Players[p].Life {
+			e.emit(events.Event{Kind: events.Note, Player: p,
+				Text: "The alternative cost cannot be paid (" + playCost + "); the play is declined"})
+			return
+		}
+		cost = alt
+	}
+	// A normal Play cast pays its printed mana cost; a free Play cast does
+	// not; a PlayCost$ cast pays the alternative. All three still pay
+	// non-mana additional costs, exactly as an ordinary cast does (CR
+	// 118.9 / 601.2f). The cost is stored RAW (no cost modifiers folded):
+	// RaiseCost/ReduceCost ride pc.mods and manaToPay applies them after {X}
+	// is folded, the same shape beginCast stores.
+	cost = pay.WithSpellAbilityExtras(o.Face(), cost)
+	converted, ok := pay.FixLifeXCost(asPayer(e), p, id, cost)
+	if !ok {
+		// The offer gate withheld this cost; a stale Play degrades to a no-op.
+		return
+	}
+	cost = converted
+	mods := e.costModifiers(p, id, spellScope(""))
+	// A RaiseCost static's non-mana Cost$ rides mods.extra; fold it into the
+	// pending cost and drop it from mods so the charge cannot double it (the
+	// same agreement beginCast makes).
+	cost, ok = e.foldRaiseExtra(p, id, cost, &mods)
+	if !ok {
+		return
+	}
+	e.cast = e.newCast(p, id, o.Zone, "play", -1)
+	e.cast.cost, e.cast.mods, e.cast.replaceGraveyard = cost, mods, replaceGraveyard
+	e.cast.playManaConversion = manaConversion
+	// CR 903.8: a Play cast from the command zone, free or not, still pays the
+	// commander tax (Geode Golem), as beginCast captures it.
+	e.cast.taxGeneric = e.commanderTaxAmount(p, id)
+	// The either-or additional cost rides a Play cast too, free or not (CR
+	// 118.9d: Etali, Primal Storm casting Eaten Alive still sacrifices a
+	// creature or pays {3}{B}).
+	e.cast.altAddParts = altAddCostParts(o.Face())
+	// Escalate is an additional cost too (CR 118.9d, 702.120a): a free or
+	// may-play cast of a modal spell still pays it per mode beyond the first.
+	if s, ok := o.Face().KeywordParam("Escalate"); ok && strings.TrimSpace(s) != "" {
+		e.cast.escalateParam, e.cast.escalateSet = s, true
+	}
+	e.cast.repriceOnPush = copyCard
+	e.continueCast()
+}
+
+// applyDredge performs a dredged replacement of a draw: mill N cards (N = the
+// dredge card's Dredge number) from p's library into the graveyard, then move
+// the dredge card from p's graveyard to their hand. The ordinary draw was
+// skipped by choosing option 0 in DrawFor's dredge ask.
+func (e *Engine) applyDredge(p state.PlayerID, dredgeID state.ObjID) {
+	o := e.G.Obj(dredgeID)
+	if o == nil || o.Face() == nil {
+		return
+	}
+	n := int32(0)
+	if v, ok := o.Face().KeywordParam("Dredge"); ok {
+		if parsed, err := strconv.Atoi(strings.TrimSpace(v)); err == nil {
+			n = int32(parsed)
+		}
+	}
+	lib := e.G.Zone(state.ZLibrary, p)
+	// A stale or malformed answer must not turn an illegal insufficient-library
+	// dredge into a partial mill: CR 702.55 requires all N cards.
+	if n <= 0 || int(n) > len(lib) {
+		return
+	}
+	for _, id := range lib[:n] {
+		e.emit(events.Event{Kind: events.MoveZone, Obj: id, From: state.ZLibrary, To: state.ZGraveyard})
+	}
+	if dredgeID != 0 && o.Zone != state.ZHand {
+		e.emit(events.Event{Kind: events.MoveZone, Obj: dredgeID,
+			From: o.Zone, To: state.ZHand})
+	}
+}
+
+// resumeOrdinaryDraw re-emits the ordinary draw a declined dredge skipped.
+// DrawFor posed the dredge ask and suspended; a "no" (option 1) means the
+// player draws as normal, which is exactly the Draw event DrawFor would have
+// emitted had no dredger been in the graveyard. Only the library's top card
+// moves; a decline with an empty library is a loss, checked by the SBA.
+func (e *Engine) resumeOrdinaryDraw(p state.PlayerID) {
+	lib := e.G.Zone(state.ZLibrary, p)
+	if len(lib) == 0 {
+		e.markDrawEmpty(p)
+		return
+	}
+	e.emit(events.Event{Kind: events.Draw, Player: p, Obj: libraryDrawCard(e.G, p, lib),
+		From: state.ZLibrary, To: state.ZHand, Secret: true})
+}
+
+// continueCast runs the cast flow's stages in order -- announced
+// Convoke/Harmonize contributions, X, Delve, each Sac and Discard part --
+// stopping (and returning) the instant a stage asks a KChoose;
+// commitCast runs once every stage has settled. A nil e.cast (a chooseCast
+// answer arriving with no flow in progress, only reachable from a
+// hand-built decision) is dropped rather than panicked on, mirroring
+// castAnswer's own guard.
+func (e *Engine) continueCast() {
+	if e.cast == nil {
+		return
+	}
+	// CR 601.2a: a spell reaches the stack before any choice of the cast is
+	// made -- every announcement (601.2b), target (601.2c) and cost choice
+	// (601.2h) below runs with it already there, so no cost can pick the card
+	// being cast. For a spell the cast trigger (601.2i) is held back until
+	// payCast. pushCast is idempotent, so a re-entry after an answer is a
+	// no-op, and the special actions and abilities never push.
+	if e.pushCast() {
+		return
+	}
+	// CR 602.2a: an activated ability is moved to the stack before any 602.2b
+	// choice (601.2b-i). Its "whenever you activate" triggers are held until
+	// payCast, exactly as the old end-of-payment mint fired them.
+	e.pushActivation()
+	// A provenance-keyed cost modifier (Bilbo's "!wasCastFromYourHand"
+	// ReduceCost) was priced from the object before CR 601.2a's push. Now the
+	// PutOnStack is in the log: when the selection pass evaluated such a static
+	// (e.costProvenanceSeen, the noCounterSpend-style transient capture),
+	// re-price the pending cast from the log. For every other cast the
+	// recompute is byte-identical to the offer snapshot (both are the
+	// nil-target base snapshot), so no existing price — and no chain head —
+	// moves.
+	if pc := e.cast; pc != nil && pc.pushed && !pc.provenanceRepriced && (e.CostProvenanceSeen || pc.repriceOnPush) {
+		pc.provenanceRepriced = true
+		// The pending cast's own push is in the log now but is not yet a cast
+		// for pricing (CR 601.2f): a "second spell you cast each turn" gate
+		// must not count the spell being priced, so the compose runs under
+		// the cost-composition exclusion like every other post-push pricing.
+		pc.mods = e.costModifiersForTargets(pc.player, pc.card, spellScope(pc.mode), nil)
+	}
+	// CR 601.2b: a modal spell announces its modes after reaching the stack
+	// and before targets are chosen or costs are paid — before every
+	// additional-cost announcement below, X and every cost choice (601.2h);
+	// the modes are the first announcement after the push. The answer is
+	// cached on the proposed spell so targetAsk can inspect the selected mode
+	// and resolution can execute it without asking again.
+	if e.castModeAsk() {
+		return
+	}
+	// CR 702.47a: the Splice onto Arcane selection follows the mode
+	// announcement; its costs fold into the total every later stage prices.
+	if e.spliceAsk() {
+		return
+	}
+	// Mutate (CR 702.140b): the over/under placement choice is announced
+	// before payment the same way the replicate count is, so the pay-time
+	// CastInfo can carry FlagMutatedTop.
+	if e.mutatePlaceAsk() {
+		return
+	}
+	if e.altAddAsk() {
+		return
+	}
+	// CR 702.168: the Gift promise is announced as a free cast-time choice.
+	// It must settle before CR 601.2c's target ask, because a TargetMin$/Max$
+	// X bound of Count$PromisedGift.2.1 resolves when that ask is built -- a
+	// promise settled after targeting would be invisible to it.
+	if e.giftAsk() {
+		return
+	}
+	e.foldGiftPromise(e.cast)
+	// A RaiseCost part counted by a named announcement (the March cycle,
+	// Explosive Singularity) announces its count before every stage that
+	// pays or prices it: the tap election below, xAsk's discounted X bound
+	// and the exile pick.
+	if e.namedAnnounceAsk() {
+		return
+	}
+	// CR 601.2b: the tap-untapped-permanents election is announced before the
+	// counted additional costs and X, because its count can BE X (601.2b).
+	// Every other cost-object ask is deferred to payment (costObjectAsks,
+	// CR 601.2h).
+	if e.tapPermanentCostAsk() {
+		return
+	}
+	// CR 601.2b: the replicate count (CR 702.55a's optional additional cost,
+	// paid any number of times) is announced before Convoke/Harmonize and X,
+	// whose asks must see and bound against the composed total.
+	if e.replicateAsk() {
+		return
+	}
+	// CR 601.2b: the multikicker count (CR 702.43's optional additional cost,
+	// paid any number of times) is announced the same way -- no Kicker
+	// carrier pairs both keywords (measured over the corpus), so the two
+	// asks never coexist on one cast.
+	if e.multikickAsk() {
+		return
+	}
+	// CR 601.2b: each Defiler's optional "pay 2 life, {G} less" (a
+	// ReduceColor$ OptionalCost static) is announced the same way.
+	if e.defilerAsk() {
+		return
+	}
+	// CR 601.2b: the squad count (CR 702.66's optional additional cost, paid
+	// any number of times) is announced the same way. No corpus carrier pairs
+	// Squad with Replicate/Multikicker/Kicker (measured over the 15 K:Squad
+	// files), so the asks never coexist on one cast.
+	// Chorus of the Conclave's pay-any-amount additional cost (CR 601.2b)
+	// follows the squad ask in the same stage.
+	if preCostAsks(e) {
+		return
+	}
+	// CR 702.78a: the Conspire tap election (two untapped creatures that
+	// share a colour with the spell) is posed before Convoke/X so an elected
+	// creature cannot also be announced as a payment source. See conspireAsk.
+	if e.conspireAsk() {
+		return
+	}
+	if pc := e.cast; pc != nil && castAnswerCodes.Code(pc.mode) == castAnswerTeamworkMode && !pc.teamworkDone {
+		pc.teamworkDone = true
+		var threshold int32
+		if e.stackKeywordPossibleH(pc.card, kwhTeamwork) {
+			for _, keyword := range e.derivedWith(pc.card, state.ZStack).Keywords {
+				head, param, found := strings.Cut(keyword, ":")
+				if found && kwHeadOf(head).ID == kwhTeamwork.ID {
+					if n, err := strconv.ParseInt(strings.TrimSpace(param), 10, 32); err == nil && n > 0 {
+						threshold = int32(n)
+						break
+					}
+				}
+			}
+		}
+		var candidates []state.ObjID
+		var power int32
+		for _, id := range e.G.Zone(state.ZBattlefield, pc.player) {
+			o := e.G.Obj(id)
+			if o != nil && !o.Tapped && e.matchesSpecFrom("Creature.YouCtrl", id, pc.player, pc.card) {
+				candidates = append(candidates, id)
+				power += e.Power(id)
+			}
+		}
+		if threshold > 0 && power >= threshold {
+			d := &decision.Decision{Player: pc.player, Kind: decision.KChoose, Min: 1, Max: len(candidates), AllowNone: true,
+				MinSum: int(threshold), Prompt: "Choose creatures to tap for teamwork (or choose none to decline)", Source: pc.card}
+			// An empty answer declines. No synthetic power-bearing option can be
+			// mixed with creatures by a client's FitRequired/Clamp repair.
+			for _, id := range candidates {
+				d.Options = append(d.Options, decision.Option{Index: len(d.Options), Kind: "teamwork", Obj: id,
+					Label: e.targetName(id), Value: int(e.Power(id))})
+			}
+			e.choosing = chooseCast
+			e.ask(d)
+			return
+		}
+		e.emit(events.Event{Kind: events.Note, Player: pc.player, Obj: pc.card,
+			Text: "teamwork no longer payable; casting without teamwork"})
+	}
+	if e.optionalSacrificeAsk() {
+		return
+	}
+	// CR 601.2b announces Convoke/Harmonize before X: an announced creature
+	// contribution is part of the available payment for X, and cannot be used
+	// as a mana source in the later mana window.
+	if e.convokeAsk() {
+		return
+	}
+	if e.xAsk() {
+		return
+	}
+	// CR 601.2b: Delve exiles its cards before the targets -- the exile is
+	// the announced reduction of the total cost (601.2f).
+	if e.delveAsk() {
+		return
+	}
+	// Emerge's sacrifice (CR 702.118a) reduces the total cost (601.2f), so it
+	// is announced before the targets like the other reductions. Every other
+	// cost object is chosen at payment (costObjectAsks, CR 601.2h).
+	if pc := e.cast; pc != nil && reducesBySac(pc) && e.sacAsk() {
+		return
+	}
+	// Suspend does not put a spell on the stack: its alternate action pays
+	// the keyword cost and exiles the card with time counters. Targets are
+	// chosen only when its later free cast is announced.
+	if e.cast.mode == "suspend" {
+		e.payCast()
+		return
+	}
+	// Foretell (CR 702.143a) is the same shape: the {2} special action is not
+	// a cast -- no stack push, no targets; the card is exiled face down and
+	// its later foretell-cost cast announces its own targets.
+	if e.cast.mode == "foretell" {
+		e.payCast()
+		return
+	}
+	// Plot (CR 701.34a) is the same shape again: the alternative action is
+	// not a cast -- no stack push, no targets; the card is exiled with time
+	// counters and its later free cast announces its own targets at sorcery
+	// timing.
+	if e.cast.mode == "plot" {
+		e.payCast()
+		return
+	}
+	// FlagSuspend is exile provenance, not cast-time state. Clear it when the
+	// mandatory free cast starts so a later unrelated exile move cannot revive
+	// an old suspension. Plot needs no equivalent: its designation is
+	// Object.PlottedTurn, and the exile-departure clear in events.Apply's Move
+	// already drops it as the card leaves exile for the stack (CR 701.34c).
+	if e.cast.mode == "suspend_cast" && !e.cast.suspendCastClear {
+		e.emit(events.Event{Kind: events.CastInfo, Obj: e.cast.card})
+		e.cast.suspendCastClear = true
+	}
+	// CR 601.2b: announce how each hybrid and Phyrexian pip is paid -- which
+	// half of a hybrid, whether a Phyrexian pip is paid with life -- before
+	// targets (601.2c) and payment (601.2h). Runs as one decision per pip.
+	if e.manaAsk() {
+		return
+	}
+	// A twobrid cost deferred its delve ask past the pip announcements
+	// (delveAsk's CR 601.2b defer), so the exiles are picked here, once every
+	// pip is announced and the resolved generic total makes the shortfall
+	// real. delveDone makes the re-entry after the exile picks a no-op, so a
+	// cost without an unresolved twobrid (its ask ran above, before
+	// manaAsk) reaches this call only after delveDone and returns false.
+	if e.delveAsk() {
+		return
+	}
+	// An Optional$ ManaConvert permission is a real CR 601.2 choice. It is
+	// asked after pip announcements, before targets, and the selected arm is
+	// then used consistently by target affordability and final payment.
+	if e.manaConvertAsk() {
+		return
+	}
+	// CR 601.2c: choose targets, now that the object is on the stack. An SA
+	// with no target (or a zero-minimum one with no legal candidate) asks
+	// nothing and the flow proceeds to the chain pre-asks and payCast.
+	if e.targetAskThroughStages() {
+		return
+	}
+	// alltargeted1: the root had no targets of its own (or none legal), but
+	// the SubAbility$ chain may still declare targeting bodies Forge asks
+	// before payment, and the CollectEvidence amount reads the union.
+	if e.postTargetAsks(e.cast) {
+		return
+	}
+	e.payCast()
+}
+
+// costObjectAsks poses the cost-object choices CR 601.2h defers to payment:
+// "The player pays the total cost" -- the objects a cost sacrifices, discards,
+// exiles, returns or taps are chosen as the cost is paid, after the targets
+// (601.2c), the division (601.2d), the evidence ask, the 601.2e recheck and
+// the 601.2g mana abilities. One object pays one cost, so a permanent a mana
+// ability of the window already used is no longer a candidate; a cost that
+// became unpayable that way aborts inside its own ask (CR 733.1). The
+// reductions that ARE the announced total (delve, an emerge sacrifice,
+// convoke/harmonize/waterbend taps, the tap-X election) stay pre-target in
+// continueCast. Each ask is idempotent through its own done flag / part
+// index, so the re-entry an answer makes (castAnswer -> continueCast ->
+// payCast) resumes at the next unsettled part.
+func (e *Engine) costObjectAsks() bool {
+	if e.forageAsk() || e.revealCostAsk() || e.revealCostOrChooseAsk() || e.beholdCostAsk() || e.blightCostAsk() {
+		return true
+	}
+	// A ChooseCreatureType<N> part is paid with the other costs; a Behold of
+	// the chosen type in the same cost waits for the type.
+	if e.chooseTypeCostAsk() || e.beholdCostAsk() {
+		return true
+	}
+	if e.sacAsk() || e.subCounterAsk() || e.discardAsk() || e.exAsk() {
+		return true
+	}
+	if e.returnAsk() {
+		return true
+	}
+	// The sneak and ninjutsu defenders are folded right after the Return cost
+	// is chosen, now at payment.
+	e.foldSneakDefender(e.cast)
+	e.foldNinjutsuDefender(e.cast)
+	if e.putToLibAsk() || e.moveGraveAsk() {
+		return true
+	}
+	return false
+}
+
+type castModeCode uint16
+
+const (
+	castModeKicked castModeCode = iota + 1
+	castModeFuse
+	castModeKickedParts
+	castModeSurged
+	castModeEntwined
+	castModeBuyback
+	castModeOffspring
+	castModeReplicated
+	castModeMultikicked
+	castModeHarmonize
+	castModeSuspend
+	castModeSuspendCast
+	castModeDefeatCast
+	castModePlot
+	castModePlotCast
+	castModePreparedCopy
+	castModeForetell
+	castModeForetellCast
+	castModeAirbendCast
+	castModeFlashback
+	castModeMayplay
+	castModeBargained
+	castModeMiracle
+	castModeEscape
+	castModeRetrace
+	castModeJumpstart
+	castModeAltCostKeyword
+	castModeWebSlinging
+	castModeSneak
+	castModeMayhem
+	castModeMutated
+	castModeMorphed
+	castModeMayflash
+	castModeEmerged
+	castModeOffering
+	castModeLand
+	castModeOptionalcost
+	castModeCleaved
+	castModePrototype
+	castModeBeamMeUp
+	castModeDisturb
+	castModeConverted
+)
+
+var castModeCodes = state.NewStrCodes(append([]state.StrEntry[castModeCode]{
+	state.StrEntry[castModeCode]{Key: "kicked", Val: castModeKicked},
+	state.StrEntry[castModeCode]{Key: "fuse", Val: castModeFuse},
+	state.StrEntry[castModeCode]{Key: "kicked1", Val: castModeKickedParts},
+	state.StrEntry[castModeCode]{Key: "kicked2", Val: castModeKickedParts},
+	state.StrEntry[castModeCode]{Key: "kickedboth", Val: castModeKickedParts},
+	state.StrEntry[castModeCode]{Key: "surged", Val: castModeSurged},
+	state.StrEntry[castModeCode]{Key: "entwined", Val: castModeEntwined},
+	state.StrEntry[castModeCode]{Key: "buyback", Val: castModeBuyback},
+	state.StrEntry[castModeCode]{Key: "offspring", Val: castModeOffspring},
+	state.StrEntry[castModeCode]{Key: "replicated", Val: castModeReplicated},
+	state.StrEntry[castModeCode]{Key: "multikicked", Val: castModeMultikicked},
+	state.StrEntry[castModeCode]{Key: "harmonize", Val: castModeHarmonize},
+	state.StrEntry[castModeCode]{Key: "suspend", Val: castModeSuspend},
+	state.StrEntry[castModeCode]{Key: "suspend_cast", Val: castModeSuspendCast},
+	state.StrEntry[castModeCode]{Key: "defeat_cast", Val: castModeDefeatCast},
+	state.StrEntry[castModeCode]{Key: "disturb", Val: castModeDisturb},
+	state.StrEntry[castModeCode]{Key: "converted", Val: castModeConverted},
+	state.StrEntry[castModeCode]{Key: "plot", Val: castModePlot},
+	state.StrEntry[castModeCode]{Key: "plot_cast", Val: castModePlotCast},
+	state.StrEntry[castModeCode]{Key: "prepared_copy", Val: castModePreparedCopy},
+	state.StrEntry[castModeCode]{Key: "foretell", Val: castModeForetell},
+	state.StrEntry[castModeCode]{Key: "foretell_cast", Val: castModeForetellCast},
+	state.StrEntry[castModeCode]{Key: "airbend_cast", Val: castModeAirbendCast},
+	state.StrEntry[castModeCode]{Key: "flashback", Val: castModeFlashback},
+	state.StrEntry[castModeCode]{Key: "mayplay", Val: castModeMayplay},
+	state.StrEntry[castModeCode]{Key: "miracle", Val: castModeMiracle},
+	state.StrEntry[castModeCode]{Key: "escape", Val: castModeEscape},
+	state.StrEntry[castModeCode]{Key: "retrace", Val: castModeRetrace},
+	state.StrEntry[castModeCode]{Key: "jumpstart", Val: castModeJumpstart},
+	state.StrEntry[castModeCode]{Key: "web-slinging", Val: castModeWebSlinging},
+	state.StrEntry[castModeCode]{Key: "sneak", Val: castModeSneak},
+	state.StrEntry[castModeCode]{Key: "mayhem", Val: castModeMayhem},
+	state.StrEntry[castModeCode]{Key: "mutated", Val: castModeMutated},
+	state.StrEntry[castModeCode]{Key: "morphed", Val: castModeMorphed},
+	state.StrEntry[castModeCode]{Key: "megamorphed", Val: castModeMorphed},
+	state.StrEntry[castModeCode]{Key: "disguised", Val: castModeMorphed},
+	state.StrEntry[castModeCode]{Key: "mayflash", Val: castModeMayflash},
+	state.StrEntry[castModeCode]{Key: "emerged", Val: castModeEmerged},
+	state.StrEntry[castModeCode]{Key: "offering", Val: castModeOffering},
+	state.StrEntry[castModeCode]{Key: "land", Val: castModeLand},
+	// The optional additional-cost cast variant (engine/rules/legal_walk_hand.go's
+	// and legal_walk_alt.go's spellScope("optionalcost")). The mode's
+	// PROVENANCE row lives in modeFlagsCodes' separate table; this row is
+	// the dispatch code, so the cost-composition election derives from the
+	// table and not an eighth `== "optionalcost"` literal compare.
+	state.StrEntry[castModeCode]{Key: "optionalcost", Val: castModeOptionalcost},
+	state.StrEntry[castModeCode]{Key: castModeCleavedWord, Val: castModeCleaved},
+	state.StrEntry[castModeCode]{Key: "prototype", Val: castModePrototype},
+	state.StrEntry[castModeCode]{Key: beamMeUpMode, Val: castModeBeamMeUp},
+}, append(altCastModeEntries(),
+	// The Bargain row's mode word lives in rules/optional_sacrifice.go.
+	state.StrEntry[castModeCode]{Key: optionalSacrifices[optSacBargain].mode, Val: castModeBargained})...)...)
+
+type castKickerModeCode uint16
+
+const (
+	castKickerModeKicked1 castKickerModeCode = iota + 1
+	castKickerModeKicked2
+)
+
+var castKickerModeCodes = state.NewStrCodes(
+	state.StrEntry[castKickerModeCode]{Key: "kicked1", Val: castKickerModeKicked1},
+	state.StrEntry[castKickerModeCode]{Key: "kicked2", Val: castKickerModeKicked2},
+)
+
+// castPaysAltAdd reports whether a cast flow begun in mode pays the card's
+// either-or additional cost (AlternateAdditionalCost). Every way of casting
+// the spell does (CR 601.2b, 601.2f, 118.9d). The exceptions are the special
+// actions that share the cast flow without casting (CR 116.2: suspend's
+// exile, plot, foretell's {2} exile) and a face-down cast, whose spell is a
+// characteristic-less 2/2 (CR 708.4).
+func castPaysAltAdd(mode string) bool {
+	switch mode {
+	case "suspend", "plot", "foretell", "morphed", "megamorphed", "disguised", "land", "modal_land":
+		return false
+	}
+	return true
+}

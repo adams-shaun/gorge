@@ -1,0 +1,22 @@
+{
+  "v": 1,
+  "t": "match_start",
+  "id": 4182,
+  "table": "t1",
+  "match": 7,
+  "seq": 0,
+  "body": {
+    "seats": [
+      {
+        "name": "mono-red-goblins",
+        "deck": "mono-red-goblins",
+        "colour": "#e5484d",
+        "human": true,
+        "deck_id": "mono-red-goblins"
+      }
+    ],
+    "seed": 12345,
+    "spectator": "omniscient",
+    "bot_policy": "bot"
+  }
+}

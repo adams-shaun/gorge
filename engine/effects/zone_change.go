@@ -1,0 +1,2367 @@
+package effects
+
+import (
+	"slices"
+	"strings"
+
+	"github.com/adams-shaun/gorge/engine/cards"
+	"github.com/adams-shaun/gorge/engine/decision"
+	"github.com/adams-shaun/gorge/engine/events"
+	"github.com/adams-shaun/gorge/engine/state"
+)
+
+// thisDefinedAndTgtsKindTab maps a ThisDefinedAndTgts$ token to the kind of
+// resolution it needs (the codeshape ratchet's compiled-vocabulary rule: a
+// value set dispatches through a table, never a string case list).
+var thisDefinedAndTgtsKindTab = state.NewStrTable[thisDefinedAndTgtsKind](
+	state.StrEntry[thisDefinedAndTgtsKind]{Key: "TopOfLibrary", Val: thisDefinedAndTgtsTopOfLibrary},
+	state.StrEntry[thisDefinedAndTgtsKind]{Key: "Self", Val: thisDefinedAndTgtsDefined},
+	state.StrEntry[thisDefinedAndTgtsKind]{Key: "ParentTarget", Val: thisDefinedAndTgtsDefined},
+)
+
+type thisDefinedAndTgtsKind int
+
+const (
+	thisDefinedAndTgtsDefined thisDefinedAndTgtsKind = iota
+	thisDefinedAndTgtsTopOfLibrary
+)
+
+// thisDefinedAndTgtsTargets resolves a ChangeZone's ThisDefinedAndTgts$
+// value: the named extra objects Forge adds to the ability's defined/target
+// set. Self and ParentTarget resolve through the shared Defined$ selector
+// grammar; TopOfLibrary is the top card of the resolving controller's
+// library (Suspend Aggression's "the top card of your library"). An empty
+// result -- an unknown token, or a TopOfLibrary over an empty library -- is
+// the caller's loud-degrade signal, never a silent no-op.
+func thisDefinedAndTgtsTargets(h Host, c *Ctx, value string) []state.Target {
+	var out []state.Target
+	for _, tok := range strings.FieldsFunc(value, func(r rune) bool { return r == ',' || r == '&' }) {
+		tok = strings.TrimSpace(tok)
+		if tok == "" {
+			continue
+		}
+		kind, ok := thisDefinedAndTgtsKindTab.Get(tok)
+		if !ok {
+			return nil
+		}
+		switch kind {
+		case thisDefinedAndTgtsTopOfLibrary:
+			if lib := h.Game().Zone(state.ZLibrary, c.Controller); len(lib) > 0 {
+				out = append(out, state.Target{Obj: lib[0]})
+			}
+		case thisDefinedAndTgtsDefined:
+			out = append(out, DefinedSpec(h, c, tok)...)
+		}
+	}
+	return out
+}
+
+// changeZoneAltDestination resolves ChangeZone's conditional alternate
+// destination (Forge's ChangeZoneEffect.handleAltDest): DestAltSVar$ names an
+// SVar (or inline count expression) evaluated against the resolving host card
+// and compared under DestAltSVarCompare$ (default GE1, i.e. truthy). When the
+// condition holds, the move takes DestinationAlternative$ instead of
+// Destination$.
+//
+// The optional "MANDATORY " prefix is stripped. A mandatory alternate takes
+// the alternate directly; otherwise the controller chooses between the two
+// destinations. If no answer is available, the no-host path preserves the historical
+// deterministic alternate-destination behavior.
+//
+// Unlike CheckSVarHolds's other call sites, an unreadable condition here fails
+// CLOSED to the primary destination (plus a Note): moving a card to a zone the
+// condition cannot justify would be a silently wrong board, whereas keeping
+// the primary is the pre-existing behaviour and therefore replay-safe.
+func changeZoneAltDestination(h Host, c *Ctx, cz *ChangeZoneParams, primary state.Zone) state.Zone {
+	if cz.DestAltSVarText == "" {
+		if !cz.unconditionalZoneChoice(primary) || cz.searchDefersDestination() {
+			return primary
+		}
+		return askUnconditionalDestination(h, c, cz, primary)
+	}
+	holds, evaluated := CheckSVarHolds(h, c, cz.DestAltCond, cz.DestAltSVarCompare)
+	if !evaluated {
+		h.Emit(events.Event{Kind: events.Note, Obj: c.Source, Player: c.Controller,
+			Text: "DestAltSVar$ " + cz.DestAltSVarText +
+				" is not a condition this engine can evaluate; the move takes the primary destination"})
+		return primary
+	}
+	if !holds {
+		return primary
+	}
+	if !cz.DestinationAltKnown {
+		h.Emit(events.Event{Kind: events.Note, Obj: c.Source, Player: c.Controller,
+			Text: "DestAltSVar$ " + cz.DestAltSVarText +
+				" holds but DestinationAlternative$ " + cz.DestinationAltText +
+				" is not a zone this engine models; the move takes the primary destination"})
+		return primary
+	}
+	if cz.DestAltMandatory {
+		return cz.DestinationAlt
+	}
+	if ans, ok := askDestinationChoice(h, c, cz, primary); ok {
+		return ans
+	}
+	h.Emit(events.Event{Kind: events.Note, Obj: c.Source, Player: c.Controller,
+		Text: "DestAltSVar$ " + cz.DestAltSVarText +
+			" holds: no destination answer was available; the alternate destination " + cz.DestinationAltText + " is taken"})
+	return cz.DestinationAlt
+}
+
+// unconditionalZoneChoice reports a DestinationAlternative$ with no
+// DestAltSVar$ that names a different modelled zone and carries no
+// AlternativeDecider$ (Dina's Guidance's "put it into your hand or
+// graveyard", Illuna's "onto the battlefield or into your hand"): Forge's
+// handleAltDest leaves altDestOpt true there, so the controller chooses. The
+// AlternativeDecider$ top-or-bottom family is owned by effChangeZone's
+// position ask, and a same-zone alternative is a position choice.
+func (cz *ChangeZoneParams) unconditionalZoneChoice(primary state.Zone) bool {
+	return cz.DestAltSVarText == "" && cz.DestinationAltText != "" &&
+		cz.AlternativeDecider == "" && cz.DestinationAltKnown && cz.DestinationAlt != primary
+}
+
+// searchDefersDestination reports the library search whose destination ask
+// is posed after the pick, once the found set is final (Forge's
+// changeHiddenOriginResolve calls handleAltDest after chosenCards): the
+// prelude keeps the primary and applyLibrarySearch asks.
+func (cz *ChangeZoneParams) searchDefersDestination() bool {
+	return cz.OriginPresent && !cz.OriginAll && cz.Defined == "" && zoneIn(cz.Origin, state.ZLibrary)
+}
+
+// askUnconditionalDestination is the controller's hand-or-graveyard style
+// choice. With no answer available the primary is kept, so every
+// no-host replay is unchanged, and one Note names both zones.
+func askUnconditionalDestination(h Host, c *Ctx, cz *ChangeZoneParams, primary state.Zone) state.Zone {
+	if to, ok := askDestinationChoice(h, c, cz, primary); ok {
+		return to
+	}
+	h.Emit(events.Event{Kind: events.Note, Obj: c.Source, Player: c.Controller,
+		Text: "DestinationAlternative$ " + cz.DestinationAltText +
+			": no destination answer was available; the primary destination " + primary.String() + " is taken"})
+	return primary
+}
+
+// askDestinationChoice poses the two-option changezone_dest_alt decision.
+func askDestinationChoice(h Host, c *Ctx, cz *ChangeZoneParams, primary state.Zone) (state.Zone, bool) {
+	d := &decision.Decision{Player: c.Controller, Kind: decision.KChoose, Min: 1, Max: 1,
+		Source: c.Source, ResumeKind: "changezone_dest_alt",
+		Prompt: "Choose where to put the selected cards"}
+	d.Options = []decision.Option{
+		{Index: 0, Kind: "destination", Label: primary.String(), Player: c.Controller, Mode: "primary"},
+		{Index: 1, Kind: "destination", Label: cz.DestinationAlt.String(), Player: c.Controller, Mode: "alternate"},
+	}
+	ans, ok := AskTape(h, d)
+	if !ok {
+		return 0, false
+	}
+	if len(ans) > 0 && ans[0].Index == 0 {
+		return primary, true
+	}
+	return cz.DestinationAlt, true
+}
+
+// clearChangeZoneImprint uses the same event as Cleanup's ClearImprinted rider.
+// In particular, ImprintLast replaces rather than appends on every mover.
+func clearChangeZoneImprint(h Host, c *Ctx) {
+	if c.Source == 0 {
+		return
+	}
+	if o := h.Game().Obj(c.Source); o != nil && (len(o.Imprinted) > 0 || len(o.ImprintTokens) > 0 || len(o.SeekFound) > 0) {
+		h.Emit(events.Event{Kind: events.Imprint, Obj: c.Source, Text: "clear"})
+	}
+}
+
+// changeZonePrelude is effChangeZone's entry, up to the dispatch on Origin$:
+// the unread-parameter Note, the UntilHostLeavesPlay bail (stop), Unimprint's
+// pre-move clear, the DestAltSVar$ destination and the unrecognised
+// OriginAlternative$ Note. It runs once per resolution: an ask answered in
+// place continues past it and never re-emits it.
+func changeZonePrelude(h Host, c *Ctx, cz *ChangeZoneParams) (to state.Zone, stop bool) {
+	// A nonempty Destination$ the zone vocabulary does not model (Ante,
+	// PlanarDeck) must fail closed BEFORE any prelude side effect or move:
+	// the compiler's graveyard fallback is only a safe default for an
+	// unmodelled destination when the effect still resolves, and moving the
+	// card to the graveyard for "Ante" is a silently wrong board. Emit one
+	// deterministic Note naming the raw text and stop. An absent/empty
+	// Destination$ keeps the pre-existing graveyard default (no text to
+	// name, and its omission is the established contract). This sits above
+	// noteUnread/clearChangeZoneImprint so nothing is mutated before bailing.
+	if cz.DestinationText != "" && !cz.DestinationKnown {
+		h.Emit(events.Event{Kind: events.Note, Obj: c.Source, Player: c.Controller,
+			Text: "unsupported ChangeZone Destination$ " + cz.DestinationText})
+		return 0, true
+	}
+	// A remembered-player binding alone is not a remembered destroyed object.
+	// Krenko's Buzzcrusher's "for each land destroyed this way" search is
+	// owed only when this resolution actually remembers a land it destroyed;
+	// its RepeatEach binds the current player into Remembered, and that player
+	// target must not stand in for a destroyed card. Do not offer the optional
+	// search with nothing to supply its controller.
+	if cz.OptionalTrue && cz.DefinedPlayer.Text == "RememberedController" && !hasRememberedDestroyedLand(h.Game(), resolvedRemembered(h, c)) {
+		return 0, true
+	}
+	cz.noteUnread(h, c)
+	if exileHostGoneFor(h, c, cz.Riders.Duration) {
+		return 0, true
+	}
+	// Unimprint is a pre-move operation, even when no candidate is moved.
+	// Re-entering after a choice may clear an already empty list; the fold
+	// remains replayable and the later successful move supplies the new card.
+	if cz.Unimprint {
+		clearChangeZoneImprint(h, c)
+	}
+	to = changeZoneAltDestination(h, c, cz, cz.Destination)
+	if cz.OriginPresent && cz.OriginAltPresent && !cz.OriginAltOK {
+		h.Emit(events.Event{Kind: events.Note, Obj: c.Source,
+			Text: "unrecognised ChangeZone OriginAlternative " + cz.OriginAltText})
+	}
+	return to, false
+}
+
+// changeZoneDefinedPlayerNote is the object path's loud read of a Hand-origin
+// DefinedPlayer$ beside a Defined$ that already names the moved objects.
+func changeZoneDefinedPlayerNote(h Host, c *Ctx, cz *ChangeZoneParams, originZones []state.Zone, originAll bool) {
+	if len(originZones) == 1 && originZones[0] == state.ZHand && !originAll &&
+		cz.Defined != "" && cz.DefinedPlayer.Text != "" {
+		h.Emit(events.Event{Kind: events.Note, Obj: c.Source, Player: c.Controller,
+			Text: "DefinedPlayer$ " + cz.DefinedPlayer.Text +
+				" is unread next to Defined$ " + cz.Defined +
+				" (the move goes to the named objects alone)"})
+	}
+}
+
+// hasRememberedDestroyedLand reports whether the resolution remembers a land
+// card that is now in a graveyard -- a land destroyed this way. A remembered
+// player target is not a card and is skipped; a remembered card in any other
+// zone (a LKI read, a changed card, a still-on-battlefield permanent) is not
+// a destroyed land either, so Krenko's Buzzcrusher's optional search is not
+// offered for it.
+func hasRememberedDestroyedLand(g *state.Game, ts []state.Target) bool {
+	for _, t := range ts {
+		if t.IsPlayer || t.Obj == 0 {
+			continue
+		}
+		o := g.Obj(t.Obj)
+		if o == nil || o.Zone != state.ZGraveyard {
+			continue
+		}
+		if f := o.Face(); f != nil && f.IsLand() {
+			return true
+		}
+	}
+	return false
+}
+
+// sourceReturnedSincePush reports that o is the resolving ability's own
+// source, the ability went on the stack while that source was OFF the
+// battlefield (Reassembling Skeleton's "{1}{B}: Return this card from your
+// graveyard to the battlefield tapped"), and the source has crossed the
+// battlefield boundary since (or any zone since: graveyard -> hand ->
+// graveyard): the card back in the graveyard is a new object (CR 400.7) the
+// ability cannot find, so a second activation (or a copy of it, which
+// inherits the push stamp) that resolves after the first returned the card
+// and it died again moves nothing. The
+// battlefield-push case is sourceLeftSincePush's.
+func sourceReturnedSincePush(h Host, c *Ctx, o *state.Object) bool {
+	if o.ID != c.Source || c.ResolvingObj == 0 {
+		return false
+	}
+	ro := h.Game().Obj(c.ResolvingObj)
+	if ro == nil || ro.Source != o.ID || !ro.PushSourceStamped || ro.PushSourceOnBattlefield {
+		return false
+	}
+	// Same zone as at the push, different generation: the card left and came
+	// back, so this is a new object. A source now in another zone was moved
+	// by the activation's own cost (Kogla and Yidaro discards itself from
+	// hand), not replaced by a new object in the zone the effect names.
+	return o.Zone == ro.PushSourceZone && o.ZoneGen != ro.PushSourceZoneGen
+}
+
+// changeZoneSourceGone reports that a ChangeZone mover's object o cannot be
+// moved because it is a new object the resolving ability's source reference
+// cannot find (CR 400.7): the ability went on the stack with its source on
+// the battlefield and that source has since returned to it as a later
+// incarnation (Wydwen, the Biting Gale bounced and recast between her two
+// bounce activations), or an off-battlefield source has crossed a zone since
+// (sourceReturnedSincePush). The kernel's RefSelf move (dirac/interp.go
+// moveRef) no-ops the same way on the source's changed version.
+//
+// Only the push-stamped battlefield branch of sourceLeftSincePush applies
+// here. Its off-battlefield fallback (the source-characteristic LKI record
+// for a trigger whose source left before it was put on the stack) is true for
+// every dies trigger, whose own return-from-graveyard effect must still move
+// the card it remembers (Undying, Persist, Weatherseed Treefolk).
+//
+// Only a source back on the battlefield as a later incarnation counts: one
+// that is elsewhere is the Origin$ precondition's to skip, and an ability whose
+// own cost moved the source must still move it (Craft's exile-then-return,
+// kw_craft.go: Origin$ Exile, Defined$ Self).
+//
+// A mover that names its object through a chain the resolution itself built
+// (Defined$ Remembered, an imprint, a trigger or delayed-trigger capture) is
+// outside this check: the ability's own earlier move of the source ("Exile
+// Joshua, then return it", Phoenix's chapter III) changes its zone and
+// incarnation mid-resolution, and the return must still move it.
+func changeZoneSourceGone(h Host, c *Ctx, cz *ChangeZoneParams, o *state.Object) bool {
+	if sourceReturnedSincePush(h, c, o) {
+		return true
+	}
+	if o.ID != c.Source || c.ResolvingObj == 0 || cz.DefinedRemembered || cz.DefinedImprinted ||
+		cz.DefinedDelayRemembered || cz.DefinedTriggered {
+		return false
+	}
+	ro := h.Game().Obj(c.ResolvingObj)
+	return ro != nil && ro.Source == o.ID && ro.PushSourceOnBattlefield &&
+		o.Zone == state.ZBattlefield && o.Incarnation != ro.PushSourceIncarnation
+}
+
+// imprintSourceGone reports that the resolving ability's source returned to the
+// battlefield as a new object since the ability went on the stack (CR 400.7):
+// Phyrexian Ingester's enters trigger resolving after Blur exiled and returned
+// it. The card the ability exiles is linked to the old object (CR 607.2a), so
+// the new permanent's imprint list stays empty.
+// DebugDelayedExileCreatorIdentity is a test-only hook
+// (dirac/oracle's TestDelayedExileCreatorBlinkedMutation): it restores the
+// unguarded SourceIsNewObject read so a delayed creator-sourced rider drops
+// its affected object when the creator was blinked, and the lockstep pair
+// must diverge again. Never set outside a test.
+var DebugDelayedExileCreatorIdentity = false
+
+func imprintSourceGone(h Host, c *Ctx) bool {
+	if c.ResolvingObj == 0 {
+		return false
+	}
+	ro := h.Game().Obj(c.ResolvingObj)
+	return ro != nil && ro.Source == c.Source && delayedSourceReturned(h.Game(), c)
+}
+
+// delayedSourceReturned is every reader's SourceIsNewObject gate (registry's
+// SourceReturned stamp, CostSpecContext's "another creature" flip,
+// imprintSourceGone): the resolving ability's source is a new object (CR
+// 400.7) — except when the ability is a delayed trigger whose registration
+// names an AFFECTED object (tc.DelayedSelf != 0). CR 603.7/603.7c: the
+// delayed trigger refers to the object it was created for, and that object
+// did not change zones — only the creating permanent did (Thassa blinked
+// Rionya before her token-copy exile rider resolved). The body's Defined$
+// Self still names the affected object, subject only to the
+// affected-object incarnation check (rules' resolveTop). DebugDelayedExileCreatorIdentity
+// reverts to the unguarded read (TestDelayedExileCreatorBlinkedMutation).
+func delayedSourceReturned(g *state.Game, c *Ctx) bool {
+	if c.DelayedSelf != 0 && !DebugDelayedExileCreatorIdentity {
+		return false
+	}
+	return SourceIsNewObject(g, g.Obj(c.ResolvingObj))
+}
+
+// SourceIsNewObject reports that ro, an ability on the stack, has a source on the
+// battlefield that left and returned since ro went on the stack: a new object the
+// ability has no relation to (CR 400.7), not "this creature", and "another creature"
+// can name it.
+func SourceIsNewObject(g *state.Game, ro *state.Object) bool {
+	if ro == nil || !ro.PushSourceStamped {
+		return false
+	}
+	src := g.Obj(ro.Source)
+	return src != nil && src.Zone == state.ZBattlefield && src.Incarnation != ro.PushSourceIncarnation
+}
+
+// delayedRememberedStampMoved reports whether o is a remembered object the
+// delayed trigger registration stamped (TriggerContext.DelayedRememberedStamps)
+// whose Incarnation or ZoneGen differs from that stamp: the object changed
+// zones since (back from the battlefield, or graveyard to exile), so it is a
+// new object the registration cannot find (CR 400.7). An object with no stamp
+// entry -- or a stamp-less registration -- is kept: the same direction
+// dropDelayedRememberedMoved takes, and the read the IsTriggerRemembered
+// filter shares.
+func delayedRememberedStampMoved(o *state.Object, stamps []state.TargetStamp) bool {
+	for _, s := range stamps {
+		if s.Obj == o.ID {
+			return s.Incarnation != o.Incarnation || s.ZoneGen != o.ZoneGen
+		}
+	}
+	return false
+}
+
+// dropDelayedRememberedMoved removes from a Defined$
+// DelayTriggerRemembered[LKI] mover's list every object whose Incarnation or
+// ZoneGen differs from the delayed trigger registration's stamp
+// (TriggerContext.DelayedRememberedStamps): that object changed zones since
+// (back from the battlefield, or graveyard to exile), so it is a new object
+// the delayed trigger cannot find (CR 400.7). Nine-Lives Familiar died, was returned by another effect and died
+// again: its first death's "return it at the beginning of the next end step"
+// returns nothing. An object without a stamp is kept.
+func dropDelayedRememberedMoved(h Host, c *Ctx, targets []state.Target) []state.Target {
+	stamps := c.DelayedRememberedStamps
+	if len(stamps) == 0 {
+		return targets
+	}
+	var out []state.Target
+	for i, t := range targets {
+		moved := false
+		if !t.IsPlayer {
+			if o := h.Game().Obj(t.Obj); o != nil {
+				moved = delayedRememberedStampMoved(o, stamps)
+			}
+		}
+		if moved && out == nil {
+			out = append(make([]state.Target, 0, len(targets)), targets[:i]...)
+		} else if !moved && out != nil {
+			out = append(out, t)
+		}
+	}
+	if out == nil {
+		return targets
+	}
+	return out
+}
+
+// triggeredCardFamilyDefined reports whether a Defined$ reference is (or,
+// for a " & "-joined compound, has a member that is) one of the Triggered-card
+// family spellings, including a dotted qualifier. The move strip below applies
+// to the reference's whole resolved set: a compound "Self & TriggeredCardLKICopy"
+// names the moved object through both members, so only dropping the family
+// member would still let the other spelling reach the new object (CR 400.7).
+func triggeredCardFamilyDefined(r Ref) bool {
+	if r.Has(RefCompound) {
+		for part := range strings.SplitSeq(r.Raw, " & ") {
+			if triggeredCardFamilySelector(strings.TrimSpace(part)) {
+				return true
+			}
+		}
+		return false
+	}
+	return triggeredCardFamilySelector(r.Text)
+}
+
+// triggeredCardFamilySelector is one selector's base code in the Triggered-card
+// family (a dotted qualifier rides after the base).
+func triggeredCardFamilySelector(spec string) bool {
+	base, _, _ := strings.Cut(spec, ".")
+	return definedSpecCodes.Code(base) == definedSpecTriggeredCard
+}
+
+// dropTriggerRememberedMoved removes from a Defined$ TriggeredCard mover's
+// list every non-player target listed in c.TriggerRememberedMoved: the
+// object changed zones between the trigger firing and the start of its
+// resolution, so it is a new object the trigger cannot find (CR 400.7).
+// Moves the resolution itself makes are never listed (CR 400.7j).
+func dropTriggerRememberedMoved(c *Ctx, targets []state.Target) []state.Target {
+	var out []state.Target
+	for i, t := range targets {
+		drop := !t.IsPlayer && slices.Contains(c.TriggerRememberedMoved, t.Obj)
+		if drop && out == nil {
+			out = append(make([]state.Target, 0, len(targets)), targets[:i]...)
+		} else if !drop && out != nil {
+			out = append(out, t)
+		}
+	}
+	if out == nil {
+		return targets
+	}
+	return out
+}
+
+// definedDelayRememberedTargets is Defined(sa) with dropDelayedRememberedMoved
+// applied when the selector is Defined$ DelayTriggerRemembered[LKI]: the
+// Destroy and SacrificeAll movers ("destroy/sacrifice that creature at the
+// beginning of the next end step") and DealDamage's recipients (Sawtooth
+// Ogre's "deals 1 damage to that creature at end of combat") find only the
+// remembered object, as ChangeZone's mover does (CR 400.7).
+func definedDelayRememberedTargets(h Host, c *Ctx, sa *cards.SA) []state.Target {
+	targets := Defined(h, c, sa)
+	switch definedSpecCodes.Code(DefinedRefOf(sa).Text) {
+	case definedSpecDelayTriggerRemembered, definedSpecDelayTriggerRememberedLKI:
+		return dropDelayedRememberedMoved(h, c, targets)
+	}
+	return targets
+}
+
+// tokenCannotChangeZone is CR 111.8: a token that has left the battlefield
+// can't move to another zone or come back onto the battlefield. It stays in
+// its current zone and ceases to exist at the next state-based action
+// (ceaseDeadTokens). A token on the stack legitimately lives there (a spell
+// copy, CR 111.7's stack exemption), and a prepared exile copy (CR 722.3c)
+// was minted directly in exile and is castable there, so neither has left
+// the battlefield. Nor has a copy minted for a CopyPermanent or Myriad entry
+// that a replacement is still moving onto the battlefield (CR 614.1c: Kira
+// Nerys, Firebrand's "enters tapped and attacking" body moves the mint itself):
+// the mint waits unlisted in its owner's library slot, where a token that has
+// left the battlefield for the library is listed. The movers that resolve a
+// Defined/Remembered/Targeted set share this one test.
+func tokenCannotChangeZone(g *state.Game, o *state.Object) bool {
+	return o.IsToken && !o.PreparedExileCopy() && o.Zone != state.ZBattlefield && o.Zone != state.ZStack &&
+		!mintAwaitingEntry(g, o)
+}
+
+// mintAwaitingEntry reports whether the token o is a minted copy whose entry
+// has not happened yet: it sits in the library state the mint leaves it in
+// without being one of its owner's library cards.
+func mintAwaitingEntry(g *state.Game, o *state.Object) bool {
+	return o.Zone == state.ZLibrary && !slices.Contains(g.Zone(state.ZLibrary, o.Owner), o.ID)
+}
+
+// instantCannotEnter is CR 304.4 and 307.4: an instant or sorcery card that
+// would enter the battlefield stays in its previous zone. A script whose
+// target filter names no permanent type (Julian Bashir's "return target card
+// with mana value X or less", printed "creature card") reaches it. A spell on
+// the stack never enters, and a token has no printed instant type. A card put
+// onto the battlefield face down enters with no characteristics (CR 708.2), so
+// it is no instant (Magar of the Magic Strings returns one as a 3/3 creature).
+// A double-faced card put onto the battlefield transformed enters as its back
+// face (CR 711.10a), which is no instant or sorcery either (Esper Origins
+// returns itself as Summon: Esper Maduin).
+func instantCannotEnter(h Host, o *state.Object, to state.Zone, faceDown, transformed bool) bool {
+	if faceDown || (transformed && o.Card != nil && len(o.Card.Faces) >= 2) || to != state.ZBattlefield || o.IsToken || o.Zone == state.ZBattlefield || o.Zone == state.ZStack {
+		return false
+	}
+	return matchesObjectPtr(h.Game(), "Instant,Sorcery", o, &SpecContext{})
+}
+
+// InstantCannotEnter is instantCannotEnter for a caller outside effects that
+// moves a card onto the battlefield by hand (engine/rules/emit.go's
+// sweepExileReturn, the Duration$ UntilHostLeavesPlay return): CR 400.4a
+// keeps an instant or sorcery card in its previous zone. The sweep's return
+// enters face up and untransformed (CR 708.3: face-down entry happens only
+// when the moving effect says so), so both exemptions are false.
+func InstantCannotEnter(h Host, o *state.Object, to state.Zone) bool {
+	return instantCannotEnter(h, o, to, false, false)
+}
+
+// changeZoneMoveSkip repeats the mover loop's per-object skip guards.
+// Origin$, when given, is a precondition: the object must actually be where
+// the script expects, or the movement does not happen. This is also this
+// build's only CR 608.2b guard for ChangeZone: a target moved away by an
+// earlier effect in the same resolution, or by a response that has already
+// resolved, is simply skipped rather than moved a second time or moved from
+// the wrong zone. A CantExile restriction (The Master, Multiplied: "Triggered
+// abilities you control can't cause you to ... exile creature tokens you
+// control") withholds the object from an exile entirely: it never leaves the
+// battlefield, no MoveZone is emitted and none of the inlined riders
+// (exiled-with, RememberChanged, exile-return) run. The shared settle path
+// (settleChangeZoneMoveAs) carries the same guard for every other ChangeZone
+// mover, and effChangeZone's departure-batch pre-pass
+// (changeZoneDepartureBatch) shares this predicate so its victim list cannot
+// drift from the moves.
+func changeZoneMoveSkip(h Host, cz *ChangeZoneParams, o *state.Object, to state.Zone, originAll bool) bool {
+	// CR 111.8 first: an off-battlefield token would otherwise be moved again
+	// inside one resolution, before any state-based action could cease it
+	// (Splash Portal's exile then its DBReturn sub-ability).
+	if tokenCannotChangeZone(h.Game(), o) {
+		return true
+	}
+	// CR 702.26b: a phased-out permanent can't be affected by anything, so a
+	// ChangeZone aimed at it does nothing. The battlefield filters already
+	// exclude it from a targeted or swept move; a Defined$ referent (a delayed
+	// rider naming the object it promised to exile) reaches the mover directly.
+	if o.PhasedOut {
+		return true
+	}
+	if cz.OriginPresent && !originAll && !cz.OriginMask.Has(o.Zone) {
+		return true
+	}
+	if instantCannotEnter(h, o, to, cz.Riders.FaceDownRiders.FaceDown, cz.Riders.Transformed) {
+		return true
+	}
+	return to == state.ZExile && h.ExileBlocked(o.ID, false)
+}
+
+// changeZoneMoveSkipFor is changeZoneMoveSkip for a mover that has its
+// resolving Ctx: a Defined$ TriggeredCard object that a look-back trigger
+// (CR 603.10a) found in exile satisfies an Origin$ Graveyard gate. The script's
+// Origin$ is its assumption of where the card went (Forge), not a rules
+// condition: a replacement (Rest in Peace) sent it to exile instead, and the
+// trigger finds it in the first public zone it moved to (CR 603.6c, 400.7e).
+// The object is the one the trigger fired on (stamped at fire time and not
+// moved since, CR 400.7), so exile is that first zone.
+func changeZoneMoveSkipFor(h Host, c *Ctx, cz *ChangeZoneParams, o *state.Object, to state.Zone, originAll bool) bool {
+	return changeZoneMoveSkip(h, cz, o, to, originAll || originSatisfiedInExile(c, cz, o))
+}
+
+// originSatisfiedInExile reports the CR 603.6c relaxation changeZoneMoveSkipFor
+// applies: Origin$ names the graveyard, the object is a Defined$ TriggeredCard
+// referent that has not moved since the trigger fired, and it sits in exile.
+func originSatisfiedInExile(c *Ctx, cz *ChangeZoneParams, o *state.Object) bool {
+	if !cz.DefinedTriggered || !cz.OriginMask.Has(state.ZGraveyard) || o.Zone != state.ZExile {
+		return false
+	}
+	for _, s := range c.TriggerRememberedStamps {
+		if s.Obj == o.ID {
+			return s.ZoneGen == o.ZoneGen && !slices.Contains(c.TriggerRememberedMoved, o.ID)
+		}
+	}
+	return false
+}
+
+// changeZoneDepartureBatch lists the mover loop's battlefield departures for
+// ONE simultaneous departure batch (CR 614.6/616.1 with 603.10): the members
+// leave as one event, so a departing replacement source among them (Kalitas,
+// Traitor of Ghet) keeps its ActiveZones$ Battlefield replacement for the
+// later members (rules' batchMemberReplActive) and their
+// leaves-the-battlefield triggers see one pre-departure board. A battlefield
+// ENTRY (to == battlefield) departs nothing. The read uses the loop's own
+// skip guards; a member the loop then skips (it re-reads the zone live) is a
+// straggler EndBatchDepartures discards.
+func changeZoneDepartureBatch(h Host, cz *ChangeZoneParams, targets []state.Target, to state.Zone, originAll bool) []state.ObjID {
+	if to == state.ZBattlefield {
+		return nil
+	}
+	var departing []state.ObjID
+	for _, t := range targets {
+		if t.IsPlayer {
+			continue
+		}
+		o := h.Game().Obj(t.Obj)
+		if o == nil || o.Zone != state.ZBattlefield || changeZoneMoveSkip(h, cz, o, to, originAll) {
+			continue
+		}
+		departing = append(departing, o.ID)
+	}
+	return departing
+}
+
+// altDeciderChooser resolves a ChangeZone's AlternativeDecider$ spelling to
+// the ONE player who chooses the targeted card's library position. The two
+// literal owner spellings name the OWNER of this move's own target:
+// TargetedOwner is the resolving ability's target set, and Forge's
+// ThisTargetedOwner is the same referent read from THIS ability (AbilityUtils'
+// ThisTargetedCard), which for a Charm mode is the mode's own target -- exactly
+// the target passed here. The owner answers, never the spell's controller
+// (CR 401.4): Jailbreak Scheme spells its second mode this way. Every other
+// spelling is the ordinary Defined$ player grammar (Forge reads
+// AlternativeDecider with getDefinedPlayers), and it must name exactly ONE
+// player; RememberedOwner is the corpus's other carrier (Tolarian Contempt).
+// knownDefinedTargets is the fail-closed read: an unmodelled selector is
+// "unknown" rather than Defined's source fallback, so an unsupported spelling
+// stays loud instead of quietly asking the caster. A departed target, zero or
+// several players, or an unknown spelling is (0, false); the caller keeps the
+// Note and the primary destination.
+func altDeciderChooser(h Host, c *Ctx, spec string, target *state.Object) (state.PlayerID, bool) {
+	switch spec {
+	case "TargetedOwner", "ThisTargetedOwner":
+		if target != nil {
+			return target.Owner, true
+		}
+		return 0, false
+	default:
+		if ts, ok := knownDefinedTargets(h, c, spec); ok {
+			if ps := playerIDsFromTargets(h, c, spec, ts); len(ps) == 1 {
+				return ps[0], true
+			}
+		}
+		return 0, false
+	}
+}
+
+func effChangeZone(h Host, c *Ctx, sa *cards.SA) {
+	cz := ChangeZoneOf(sa)
+	to, stop := changeZonePrelude(h, c, cz)
+	if stop || exileUntilOpponentMonarchMet(h, c, sa, to) {
+		return
+	}
+	// Set only when an explicit multi-zone Origin$ including Hand falls
+	// through the dedicated walkers above to the object path; the diagnostic
+	// for a resolution that ends up moving nothing is emitted after the move
+	// loop, where `moved` knows the truth.
+	mixedOriginNoteFrom := ""
+	var originZones []state.Zone
+	var originAll bool
+	if cz.OriginPresent {
+		from := cz.OriginText
+		valid := cz.OriginOwnOK
+		originZones, originAll = cz.Origin, cz.OriginAll
+		// OriginAlternative$ is Forge's "and/or" second origin: the zones
+		// named there join Origin$ into ONE candidate set at the
+		// choose-a-card-from-any-of-these-zones step ("search your graveyard,
+		// hand, and/or library"). Every one of the corpus's 62 carriers pairs
+		// it with Origin$ Library; without this merge the exact-Library branch
+		// below sees a library-only origin and silently searches just that.
+		// Compound Origin$ spells use the same union. An object-valued
+		// selector (Eladamri's ChosenCard) has already made its choice, while
+		// a player-valued selector needs a choice from that player's zones.
+		// Parse with the same vocabulary as Origin$. A zone word ParseZones
+		// does not model an origin is noted loudly and dropped from the
+		// merged set while every KNOWN zone keeps searching -- bailing the
+		// whole effect (folding altValid into `valid`) would lose the library
+		// half of invasion_of_arcavios's "library, graveyard, and/or outside
+		// the game", a regression over the pre-OriginAlternative engine,
+		// which still searched the library. (The unrecognised-word Note is
+		// emitted by changeZonePrelude.)
+		hidden := cz.Hidden
+		// ... and the branch excludes every origin the dedicated walkers own:
+		// exactly-Library is the search below, exactly-Hand the hand movers,
+		// a mixed-Hand origin the loud note -- and this branch must sit BEFORE
+		// the unrecognised-Origin bail, because some hidden origins may still
+		// resolve (Burning Wish's wish, whose
+		// SubAbility$ self-exile must run). Origin$ All stays on the object
+		// path too -- every no-Defined$ corpus line naming it carries Defined$
+		// (all eight are Dauthi-shaped replacements), and a game-wide all-zones
+		// pick would offer hidden hand/library cards by name. When a Defined$
+		// DOES name the objects, Forge's resolver takes them without a choose
+		// ask, reveals nothing and shuffles nothing (`!defined` fails both the
+		// reveal and the shuffle conditions) -- exactly what the object path
+		// below already performs, which is why Dauthi Voidwalker's Hidden$
+		// "exile it instead" replacement carries no behaviour of its own
+		// beyond this read. A Hidden$ compound origin naming Sideboard skips
+		// this branch too: the search below is its chooser (Karn, the Great
+		// Creator's -2), and effHiddenPick's game-wide or owner-public fetch
+		// list is the wrong shape for an owner-private sideboard union.
+		if hidden && cz.Defined == "" && !cz.Imprint &&
+			!originAll && !mixedOriginIncludesHand(originZones, originAll) &&
+			!zoneIn(originZones, state.ZLibrary) &&
+			!zoneIn(originZones, state.ZSideboard) &&
+			!(len(originZones) == 1 && originZones[0] == state.ZHand) {
+			effHiddenPick(h, c, sa, cz, to, originZones, originAll, valid, from)
+			return
+		}
+		// Forge's SpellAbility.isHidden() (hasParam("Hidden") ||
+		// the origin zones hold hidden info) routes the resolution through the
+		// hidden-origin resolver (ChangeZoneEffect.changeHiddenOriginResolve)
+		// even when the origin zones are PUBLIC. There the objects are not the
+		// source default: with no Defined$ the fetch list is the origin zones'
+		// cards matching ChangeType$ -- game-wide for a public origin when no
+		// fetch player is named (Kor Skyfisher's bounce, Temur Sabertooth's
+		// "another creature", the graveyard/exile mill follow-ups) or the
+		// DefinedPlayer$/targeted player's own zones (Relic of Progenitus) --
+		// and the resolver asks the chooser to pick ChangeNum$ of them. The
+		// object path below would instead move the Defined() source default
+		// silently (a self-bounce) or skip the player fetchers entirely (a
+		// silent no-op). Hidden sideboard searches resolve here (Burning Wish's
+		// wish, whose SubAbility$ self-exile
+		// must run), which is why the branch sits before the
+		// unrecognised-Origin bail. Origin$ All stays on the object path too
+		// -- every no-Defined$ corpus line naming it carries Defined$ (all
+		// eight are Dauthi-shaped replacements), and a game-wide all-zones
+		// pick would offer hidden hand/library cards by name. When a Defined$
+		// DOES name the objects, Forge's resolver takes them without a choose
+		// ask, reveals nothing and shuffles nothing (`!defined` fails both the
+		// reveal and the shuffle conditions) -- exactly what the object path
+		// below already performs, which is why Dauthi Voidwalker's Hidden$
+		// "exile it instead" replacement carries no behaviour of its own
+		// beyond this read.
+		if !valid {
+			h.Emit(events.Event{Kind: events.Note, Obj: c.Source,
+				Text: "unrecognised ChangeZone Origin " + from})
+			return
+		}
+		// A hidden-origin fetch offers the union from Origin$ and
+		// OriginAlternative$, including a player-selected hand/other-zone pair.
+		// Concrete object selectors stay on the already-answered object path:
+		// Eladamri's ChosenCard was picked by ChooseCard, not this search.
+		// The searching player may fail to find a card with the stated quality (Min
+		// is always zero), and the answer is applied before its SubAbility
+		// runs. The exact-Library spelling is the single-zone case of
+		// the same path; the alternatives are PUBLIC zones (Graveyard, Exile,
+		// Hand) whose candidates join the library's in one option list. A
+		// mixed-Hand alternative (Gate to the Afterlife's Graveyard,Hand) is
+		// deliberately OWNED here rather than by the mixed-origin note below,
+		// because the search IS the origin-aware chooser that note says does not
+		// exist: the fetch player sees their own hand, so no hidden information
+		// is exposed by offering it by name.
+		fetchSelector := changeZoneFetchSelector(h, c, cz)
+		if !originAll && (len(originZones) == 1 || fetchSelector) &&
+			(zoneIn(originZones, state.ZLibrary) || zoneIn(originZones, state.ZSideboard) ||
+				(len(originZones) > 1 && zoneIn(originZones, state.ZHand))) &&
+			(!zoneIn(originZones, state.ZBattlefield) || zoneIn(originZones, state.ZHand)) {
+			// Forge treats a Defined$ that resolves to objects in a hidden
+			// library as the already-selected fetch list, not as the owner of a
+			// fresh whole-library search. This is structural rather than keyed to
+			// Remembered: ChosenCard, TopOfLibrary once resolved, and future
+			// object-valued Defined selectors share the same dispatcher. Only the
+			// single-zone case takes it: with OriginAlternative$ present the
+			// corpus carries no Defined$ (measured 0 of 62), so this is latent
+			// rather than live.
+			if len(originZones) == 1 && moveDefinedLibraryObjects(h, c, sa, cz, to) {
+				return
+			}
+			effSearchLibrary(h, c, sa, cz, to, originZones)
+			return
+		}
+		// An unbound concrete object selector in a mixed-Hand origin must not
+		// become a free search. Keep its object path -- the chooser question the
+		// old note here claimed was unimplemented is answered by the search
+		// path above (one private option list across the named origins, per
+		// fetch player's own zones) and by this object path for a Defined$
+		// that already names its objects -- and leave the diagnostic to the
+		// post-move-loop emission, so a resolution whose objects DID move (a
+		// chosen card, a remembered pair) is not slandered by a note.
+		if mixedOriginIncludesHand(originZones, originAll) {
+			mixedOriginNoteFrom = from
+		}
+		// A ChangeZone from exactly Hand with no object selector is Forge's
+		// hidden-origin hand put-back: the chooser picks ChangeNum$ cards (a
+		// ChangeType$ filter narrows the pool; its absence -- Brainstorm's "put
+		// two cards from your hand on top of your library", Jace, the Mind
+		// Sculptor's [0] -- offers the whole hand). With no Defined$/
+		// DefinedPlayer$/ValidTgts$ the object path below would resolve Defined
+		// to the SOURCE default and then skip every candidate on the Origin$
+		// precondition, a silent no-op, so it routes to a real hand choice
+		// (no ChangeType$ required: the whole 239-line no-selector Origin$ Hand
+		// population routes here, 19 of it untyped).
+		// An SVar or inline count expression is evaluated through Num where the
+		// count grammar supports it (for example Wrenn and Seven's SVar X counts
+		// lands in hand). An unknown count remains loud rather than falling through
+		// to the old source-default no-op: it emits a Note and moves nothing.
+		if len(originZones) == 1 && originZones[0] == state.ZHand && !originAll &&
+			cz.Defined == "" && cz.DefinedPlayer.Text == "" && cz.ValidTgts.Text == "" && !cz.Imprint {
+			if _, supported := handMoveCountOf(h, c, cz); supported {
+				effChangeZoneHand(h, c, sa, cz, to)
+				return
+			}
+			h.Emit(events.Event{Kind: events.Note, Obj: c.Source, Player: c.Controller,
+				Text: "cannot choose ChangeNum$ " + cz.ChangeNum.Text +
+					" cards from hand (a non-literal count is not a bound this engine can evaluate)"})
+			return
+		}
+		// A ChangeZone from exactly Hand whose hand OWNER is selected --
+		// DefinedPlayer$-alone (Kynaios and Tiro's "each player may put a land
+		// card from their hand onto the battlefield", Braids, Conjurer Adept,
+		// Mindleech Ghoul) or ValidTgts$-alone naming the players (Karn
+		// Liberated's "[+4]: Target player exiles a card from their hand",
+		// Kyoki, Sanity's Eclipse) -- is the per-owner hidden-hand shape: one
+		// chooser ask per hand owner, chained through the persisted
+		// Ctx.HandMoveTarget cursor. On the object path Defined() would resolve to the
+		// source (or to targets the Origin$ precondition then skipped because
+		// they are PLAYERS, not hand cards) -- another silent no-op.
+		if len(originZones) == 1 && originZones[0] == state.ZHand && !originAll &&
+			cz.Defined == "" && (cz.DefinedPlayer.Text != "" || cz.ValidTgts.Text != "") {
+			effChangeZoneHandOwners(h, c, sa, cz, to)
+			return
+		}
+		// DefinedPlayer$ alongside a Defined$ that names concrete objects
+		// (Wilt-Leaf Liege's DefinedPlayer$ ReplacedPlayer + Defined$
+		// ReplacedCard, 1 corpus line) keeps the object path -- the moved
+		// objects are already named -- but the owner parameter is unread
+		// there, so the shape is loud about it rather than silent.
+		changeZoneDefinedPlayerNote(h, c, cz, originZones, originAll)
+	}
+	// WithCountersType$/WithCountersAmount$ make the move put counters on the
+	// object it lands with -- the Undying expansion's "return to the battlefield
+	// with a +1/+1 counter" (engine/cards/keywords.go) and a card exiled with TIME
+	// counters (suspend). The CounterChange is emitted AFTER the MoveZone, so it
+	// lands on the moved (new) object's back at its destination, exactly as Move
+	// waiting to run first would want, and the counter survives onto the object
+	// because it is added post-move. A battlefield move instead carries the counters
+	// IN the MoveZone (entryWithCounters): the permanent enters with them
+	// (CR 122.6, 614.1c), so its entry triggers see them. Counter (not the Move carrying it along) is
+	// what keeps engine/events/apply.go's Move from knowing anything about counters.
+	// counterDestination is the one gate every mover shares: a destination that
+	// cannot carry the counters neither parses the amount nor emits anything.
+	withKind := cz.WithCountersType
+	var withAmt int32
+	if withKind != "" && counterDestination(to) {
+		withAmt = withCounterAmount(h, c, cz)
+	}
+	targets := Defined(h, c, sa)
+	targetAskPending := false
+	// ValidTgts$ targeting whose ask was never offered: the placement ask
+	// (rules' pushTrigger) reads only the trigger's OWN Execute SA, so a
+	// deeper sub's ValidTgts$ -- the "when you do" family's shape (Forum
+	// Filibuster's `TrigReturn`, 134 raw corpus T: chains reaching one) --
+	// arrives here with no chosen targets and used to move nothing silently.
+	// Offer the targets now, through the same Host.LegalTargets census the
+	// announcement ask uses (targetZones' Origin$-implied graveyard included),
+	// as a KChoose answered in place via AskTape. A host that cannot ask
+	// takes the deterministic first-max stand-in (the same mirror the
+	// effDig ask's botpolicy arm answers with option 0). The chosen bounds are
+	// TargetMin$/TargetMax$ through the ordinary Num grammar (TrigReturn's
+	// TargetMin$ 0 / TargetMax$ 1 -- "up to one"), clamped to the eligible
+	// count; a bound pair that admits nothing (Min == Max == 0, or no eligible
+	// candidate) poses no ask and moves nothing -- a decision nobody could
+	// answer differently is never emitted.
+	if ans, ok, _ := changeZoneChosenTargetsFor(h, c, sa, &cz.changeZoneTargeting); ok {
+		targets = ans
+		// A nil answer with ok (a posed which-opponent selection, or an empty
+		// recorded pre-ask) leaves the target ask pending: the mixed-origin
+		// note below stays quiet.
+		targetAskPending = ans == nil
+		if ans != nil {
+			captureLinkTargetController(h, c, ans)
+			noteLinkAnswer(c, ans)
+		}
+	}
+	// ThisDefinedAndTgts$ (Suspend Aggression's "exile target nonland
+	// permanent and the top card of your library"): Forge adds the named
+	// extra objects -- Self, TopOfLibrary, ParentTarget -- to the ability's
+	// defined/target set, so the move covers both the chosen target and the
+	// extra card. A value outside that grammar is named loudly rather than
+	// silently dropping the extra object.
+	if cz.ThisDefinedAndTgts != "" {
+		if extra := thisDefinedAndTgtsTargets(h, c, cz.ThisDefinedAndTgts); len(extra) > 0 {
+			targets = append(targets, extra...)
+		} else {
+			h.Emit(events.Event{Kind: events.Note, Obj: c.Source, Player: c.Controller,
+				Text: "ThisDefinedAndTgts$ " + cz.ThisDefinedAndTgts + " is not a selector this engine can resolve; the move keeps the ordinary targets"})
+		}
+	}
+	// The O-Ring return shape (Journey to Nowhere, Leonin Relic-Warder): the
+	// LEAVE-battlefield trigger's Execute is `DB$ ChangeZone | Defined$
+	// Remembered`, and Forge reads the HOST CARD's remembered list there --
+	// the cross-resolution memory RememberTargets$ wrote -- not this build's
+	// Ctx binding. This build's trigger resolutions seed Ctx.Remembered with
+	// the event capture (triggerRemembered), which for a self-trigger is
+	// exactly [{source}], so the ctx set is distinguishable: when the
+	// resolved set is exactly that capture and the source's persistent
+	// Remembered is non-empty, the card's list is what the script meant.
+	// Mid-chain readings are unaffected: a chain that remembered its own
+	// source through the object path below wrote BOTH halves (ctx and
+	// persistent), so the replacement is the same set.
+	if cz.DefinedRemembered {
+		if len(targets) == 1 && !targets[0].IsPlayer && targets[0].Obj == c.Source {
+			if src := h.Game().Obj(c.Source); src != nil && len(src.Remembered) > 0 {
+				targets = append([]state.Target(nil), src.Remembered...)
+			}
+		}
+	}
+	// AlternativeDecider$ chooses which library position receives the
+	// targeted card. The owner, not the spell's controller, answers (the
+	// referent may be the OPPONENT of the caster, and the ask goes to that
+	// seat). Keep the ask after target resolution so TargetedOwner is bound to
+	// the actual referent, and before any move. The one shape modelled is the corpus's uniform
+	// AlternativeDecider shape: ONE targeted card moving to a library whose
+	// primary position is the TOP (or second from top) and whose alternative
+	// position is `-1` (bottom). Other shapes stay LOUD and take the
+	// pre-existing deterministic placement rather than silently offering a
+	// choice the script never posed.
+	altDecider := cz.AlternativeDecider
+	altBottom := false
+	altEngaged := false
+	if altDecider != "" && len(targets) > 0 {
+		primaryPosition := cz.LibraryPositionText
+		altPosition := cz.LibraryPositionAltText
+		shapeOK := to == state.ZLibrary && len(targets) == 1 && !targets[0].IsPlayer &&
+			altPosition == "-1" && (primaryPosition == "" || primaryPosition == "0" || primaryPosition == "1")
+		switch {
+		case !shapeOK:
+			h.Emit(events.Event{Kind: events.Note, Obj: c.Source, Player: c.Controller,
+				Text: "AlternativeDecider$ " + altDecider + " is not the top-or-bottom library shape this engine can ask; the primary destination is taken"})
+		default:
+			chooser, chooserOK := altDeciderChooser(h, c, altDecider, h.Game().Obj(targets[0].Obj))
+			if !chooserOK || int(chooser) >= len(h.Game().Players) {
+				h.Emit(events.Event{Kind: events.Note, Obj: c.Source, Player: c.Controller,
+					Text: "AlternativeDecider$ " + altDecider + " cannot resolve an object owner"})
+			} else {
+				primaryLabel := "top"
+				if primaryPosition == "1" {
+					primaryLabel = "second from top"
+				}
+				d := &decision.Decision{Player: chooser, Kind: decision.KChoose, Min: 1, Max: 1,
+					Source: c.Source, ResumeKind: "changezone_alternative", ResumeSA: sa,
+					Prompt: "Choose your library position",
+					Options: []decision.Option{
+						{Index: 0, Kind: "primary", Label: primaryLabel},
+						{Index: 1, Kind: "bottom", Label: "bottom"},
+					}}
+				if ans, ok := AskTape(h, d); ok {
+					// Answered in place: the answered position.
+					altBottom = len(ans) > 0 && ans[0].Label == "bottom"
+					altEngaged = true
+				} else {
+					// No-host path: the primary placement, deterministically.
+					altBottom = false
+					altEngaged = true
+				}
+			}
+		}
+	}
+	if altDecider == "" {
+		// no AlternativeDecider$: the controller's top-or-bottom ask (Not
+		// Forgotten, Arashin Sovereign; zone_positionchoice.go)
+		altBottom, altEngaged = controllerPositionAsk(h, c, sa, cz, to, targets, originZones, originAll)
+	}
+	forgetOther(h, c, cz.Riders.ForgetOtherRemembered)
+	// ForgetOtherTargets$ True (Journey to Nowhere, Leonin Relic-Warder):
+	// Forge's ChangeZoneEffect.forgetOtherTargets -- forget every previously
+	// remembered object before this effect resolves, so a source that
+	// remembered something earlier (a re-entered O-Ring exiling a second
+	// creature) remembers only its own targets and the return trigger
+	// returns exactly this effect's set. Both halves clear: the resolution's
+	// ctx list and the source's event-backed persistent one.
+	if cz.ForgetOtherTargets {
+		c.Remembered = nil
+		clearEventRemembered(h, c)
+	}
+	// Imprint effects such as Chrome Mox select eligible cards from their
+	// controller's hand. Keep them out of the generic hand mover so their
+	// successful exile can be recorded in the replayable Imprint event.
+	if len(targets) == 1 && targets[0].Obj == c.Source && !targets[0].IsPlayer &&
+		len(originZones) == 1 && originZones[0] == state.ZHand && !originAll && cz.Imprint {
+		targets = nil
+
+		spec := cz.ChangeType
+		for _, id := range h.Game().Zone(state.ZHand, c.Controller) {
+			if o := h.Game().Obj(id); o != nil && MatchesSpecCtx(h.Game(), spec, id, c.SpecContext(c.Controller)) {
+				targets = append(targets, state.Target{Obj: id})
+			}
+		}
+		max := numText(h, c, cz.ChangeNum, 1)
+		if int32(len(targets)) > max {
+			d := &decision.Decision{Player: c.Controller, Kind: decision.KChoose, Min: int(max), Max: int(max), Source: c.Source,
+				ResumeKind: "imprint", ResumeSA: sa, Prompt: "Choose a card to imprint"}
+			for _, target := range targets {
+				o := h.Game().Obj(target.Obj)
+				d.Options = append(d.Options, decision.Option{Index: len(d.Options), Kind: "imprint", Obj: target.Obj, Label: o.Face().Name})
+			}
+			if ans, ok := AskTape(h, d); ok {
+				// Answered in place: the answered cards are the ones moved.
+				targets = targets[:0]
+				for _, id := range tapeAnswerObjs(ans) {
+					targets = append(targets, state.Target{Obj: id})
+				}
+			} else {
+				targets = targets[:max]
+			}
+		}
+
+	}
+	var imprinted []state.ObjID
+	// Forge keeps every DB$ Effect in an implicit "effect" object in the
+	// Command zone, and the corpus's one-shot idiom, a ChangeZone moving the
+	// source from the Command zone to exile, is that effect object
+	// exiling itself -- ending the effect after one use (Deflecting Palm's
+	// RPreventNextFromSource: "the NEXT time the chosen source would deal
+	// damage"). This build has no effect object, so when the chain resolves
+	// inside an Effect-created replacement's body (Ctx.EffectFrame is bound
+	// by rules' seedEffectReplCtx) and the ChangeZone names that frame's own
+	// source, the shape ends exactly that registration. Everywhere else the
+	// ordinary move below runs unchanged (it moves nothing: the named source
+	// is not in the Command zone), so no other resolution changes.
+	if f := c.EffectFrame; f.Source != 0 && f.Source == c.Source && to == state.ZExile && !originAll &&
+		len(originZones) == 1 && originZones[0] == state.ZCommand &&
+		len(targets) == 1 && !targets[0].IsPlayer && targets[0].Obj == c.Source {
+		if f.Stamp != 0 {
+			h.EndEffect(f.Source, f.Stamp)
+		} else {
+			// A source-scoped frame (no per-registration stamp): the idiom ran
+			// from an Effect's OWN body -- its Triggers$ body, or the chain of
+			// the spell/ability that registered it -- so end every Effect-created
+			// registration from that source. The ender's FromEffect marker keeps
+			// the source's printed statics out of it.
+			h.EndEffectSource(f.Source, f.Spare, f.Carrier)
+		}
+		return
+	}
+	// The ImprintOnHost$ ender: the
+	// same "exile the implicit effect object" idiom as the block above, but
+	// keyed on the HOST's imprint instead of the effect's own self-exile.
+	// Forge's Effect with ImprintOnHost imprints the created effect
+	// token on the host card and moves the token to the Command zone; the
+	// corpus's ChangeZone moving the imprinted cards from the Command zone to
+	// exile (Superior Foes of Spider-Man, Furious Rise,
+	// Unstable Amulet, Word of Command, Semester's End -- 5 files) exiles
+	// that token, ending the effect it carries ("you may play that card
+	// until you exile another card with this creature" -- the second dig's
+	// trigger exiles the FIRST effect's token before the new Effect
+	// registers). This build has no effect-token object, so the marker
+	// rides the registrations (state.ContinuousEffect.ImprintOnHost) and
+	// the idiom ends exactly those through Host.EndImprintedEffects. The
+	// ordinary move below still runs: the source's real imprinted cards
+	// (Chrome Mox's) are never in the Command zone in this build, so the
+	// Origin$ precondition skips them exactly as it did before.
+	if to == state.ZExile && !originAll && len(originZones) == 1 &&
+		originZones[0] == state.ZCommand &&
+		cz.DefinedImprinted {
+		h.EndImprintedEffects(c.Source)
+	}
+	if cz.DefinedDelayRemembered {
+		targets = dropDelayedRememberedMoved(h, c, targets)
+	}
+	if cz.DefinedTriggered && len(c.TriggerRememberedMoved) > 0 {
+		targets = dropTriggerRememberedMoved(c, targets)
+	}
+	if optionalConfirmMarker(cz) {
+		targets = changeZoneOptionalConfirm(h, c, cz, targets, to, originAll)
+	}
+	if to == state.ZLibrary && objectPathShuffleOwed(cz) && cz.ShuffleNonMandatory &&
+		!objectPathMayShuffle(h, c, sa, targets) {
+		return
+	}
+	// The battlefield departures of the move loop below are one simultaneous
+	// departure batch; see changeZoneDepartureBatch.
+	if departing := changeZoneDepartureBatch(h, cz, targets, to, originAll); len(departing) > 0 {
+		h.BatchDepartures(departing)
+		defer h.EndBatchDepartures()
+	}
+	// Several objects moved by one ChangeZone move together (Living Death's Defined$
+	// Remembered return, Macabre Reconstruction's two targets), so a "one or more"
+	// trigger on them fires once.
+	if objectTargetCount(targets) > 1 {
+		h.BeginZoneBatch()
+		defer h.EndZoneBatch()
+	}
+	// The objects the move loop actually moved, in move order: ChangeZone's
+	// AtEOT$ affected set is the MOVED objects (some carriers carry
+	// RememberChanged$ and some do not, so the moved set is collected here
+	// rather than read back out of Remembered).
+	var moved []state.ObjID
+	// The Attacking$ entry rider is classified ONCE for the whole call, before
+	// the mover loop: its degrades are one Note per ChangeZone, not one per
+	// moved object. CR 508.4's chooser is the entering permanent's controller:
+	// a single-object move's owner (or GainControl$ player); a multi-object
+	// move whose objects differ falls back to the resolving controller.
+	rider := classifyAttackingEntryText(h, c, cz.Riders.Attacking, to,
+		enteringControllerForAttack(h, c, cz.Riders.Attacking, to, targetOwners(h.Game(), targets), cz.Riders.GainControl))
+	for _, t := range targets {
+		if t.IsPlayer {
+			continue
+		}
+		o := h.Game().Obj(t.Obj)
+		if o == nil {
+			continue
+		}
+		// Origin$ precondition and CantExile guard, shared with the
+		// departure-batch pre-pass above: see changeZoneMoveSkip.
+		if changeZoneMoveSkipFor(h, c, cz, o, to, originAll) || changeZoneSourceGone(h, c, cz, o) {
+			continue
+		}
+		// Inlined rather than routed through settleChangeZoneMove: this loop
+		// carries the exiled-with association and the RememberChanged$
+		// event-backed rider (eventRemember) in a specific order (MoveZone,
+		// exiled-with, RememberChanged, WithCounters) that predates the
+		// shared settle helper, and neither is shared with that helper's
+		// other callers (see settleChangeZoneMoveAs's doc comment). The
+		// MoveZone event itself still goes through moveZoneEvent (every exile
+		// mover shares that one constructor) plus the same Imprint$True/
+		// ExiledWithSource-static IDs augmentation settleChangeZoneMoveAs
+		// applies, so events.Apply's ExiledWith-scalar derivation (o.ExiledWith
+		// = e.IDs[0]) fires here exactly as it does on that path -- Chrome
+		// Mox's own DefinedCards$ ExiledWith read needs it, not just the
+		// distinct ExiledCards list exiledWithAssociation below maintains.
+		ev := moveZoneEvent(c, o.ID, o.Zone, to)
+		// Capture the LKI before the emit: events.Apply's Move fold resets a
+		// battlefield departure's controller to its owner (CR 400.7), so this
+		// is the last point the pre-move controller is readable.
+		if cz.RememberLKI {
+			recordRememberedLKI(h, c, o) // zone_change_lkipt.go
+		}
+		if to == state.ZExile && len(ev.IDs) == 0 && (faceNamesExiledWithSource(h, c.Source) || cz.Imprint || cz.ExiledWithEffectSource) {
+			ev.IDs = []state.ObjID{c.Source}
+		}
+		applyMoveFaceDown(h, c, &cz.Riders.FaceDownRiders, &ev, to)
+		fromZone := o.Zone
+		// A Transformed$ True entry flips to the back face BEFORE the MoveZone
+		// is folded, so events.Apply's Move grants CR 306.5b loyalty for the
+		// face the permanent enters with. See applyTransformed.
+		if to == state.ZBattlefield {
+			applyTransformed(h, c, cz.Riders.Transformed, o.ID)
+			if cz.Tapped {
+				// Tapped$ sets the entry state AFTER the MoveZone, so hold the
+				// entry's CR 603.6b trigger check until the Tap and the
+				// attacking rider have landed (settleInlinedObjectEntry).
+				h.BeginZoneBatch()
+			}
+		}
+		markChangeZoneAttach(h, c, sa, cz, &ev)
+		entryCounters := changeZoneEntryCounters(h.Game(), cz, &ev, o.ID, to, withKind, withAmt)
+		applyStaticEffect(h, c, sa, to, []state.ObjID{o.ID})
+		emitEntryMove(h, c, cz.Riders.GainControl, to, ev)
+		moved = append(moved, o.ID)
+		exiledWithAssociation(h, c, o.ID, to)
+		if to == state.ZExile {
+			recordExileReturnFor(h, c, sa, cz.Riders.Duration, o.ID, fromZone, to)
+		}
+		// RememberLKI$ True (Reanimate's "creature card" whose mana value the
+		// chained lose-life SVar reads, RememberedLKI$CardManaCost) joins the
+		// moved object to the ability's Remembered -- a resolution-local Ctx
+		// value, replayed identically because replay re-runs the same SA. The
+		// two flags stack; an object is not remembered twice.
+		if cz.RememberLKI && !cz.RememberChanged {
+			c.Remembered = append(c.Remembered, state.Target{Obj: o.ID})
+		}
+		if cz.RememberChanged {
+			c.Remembered = append(c.Remembered, state.Target{Obj: o.ID})
+			eventRemember(h, c, o.ID)
+		}
+		eventForgetChanged(h, c, sa, o.ID)
+		if withKind != "" && counterDestination(to) && !entryCounters {
+			emitChangeZoneCounters(h, o.ID, withKind, withAmt)
+		}
+		settleInlinedObjectEntry(h, c, o.ID, sa, cz, to, &rider)
+		// Imprint$ True records the moved card in the source's persistent
+		// imprintedCards association whatever the destination (Forge's
+		// ChangeZoneEffect imprints every card it moved; CR 607.2a's linked
+		// ability then names it). A Return move (Phelia, Exuberant Shepherd's
+		// exiled card to the battlefield, Fishing Gear's optional enter) is
+		// exactly such a move, so the destination is not a gate. The
+		// post-move zone confirms the move landed, and a token is never
+		// imprinted off the battlefield (the same shape the shared settle path
+		// and the library-search mover use).
+		if cz.Imprint {
+			if landed := h.Game().Obj(o.ID); landed != nil && landed.Zone == to &&
+				(to == state.ZExile || !landed.IsToken) {
+				imprinted = append(imprinted, o.ID)
+			}
+		}
+	}
+	if cz.Haunt {
+		emitHaunt(h, c, moved)
+	}
+	if len(imprinted) > 0 && !imprintSourceGone(h, c) {
+		if cz.ImprintLast {
+			clearChangeZoneImprint(h, c)
+			imprinted = imprinted[len(imprinted)-1:]
+		}
+		h.Emit(events.Event{Kind: events.Imprint, Obj: c.Source, IDs: imprinted})
+	}
+	// The mixed-Hand diagnostic, now that the pass's truth is known: every
+	// no-selector/player-selector mixed origin was answered by the search
+	// path's chooser above, and a Defined$ naming its objects moves them
+	// through the Origin$-preconditioned loop -- so only a mixed-Hand
+	// resolution that moved nothing AND left no pending target ask is left
+	// loud.
+	if mixedOriginNoteFrom != "" && len(moved) == 0 && !targetAskPending {
+		h.Emit(events.Event{Kind: events.Note, Obj: c.Source, Player: c.Controller,
+			Text: "no object of the mixed ChangeZone Origin$ " + mixedOriginNoteFrom +
+				" resolution was eligible to move"})
+	}
+	// AtEOT$ (Puppeteer Clique's reanimation: "at the beginning of your next
+	// end step, exile it"): schedule the end-step departure for every object
+	// this move actually moved. Scheduled BEFORE the library shuffle tail --
+	// the same order applyLibrarySearch uses for its own hidden-origin tail.
+	scheduleAtEOT(h, c, sa, moved)
+	// Object-path library shuffle tail (searchmay1): a ChangeZone INTO a
+	// library that states Shuffle$ True shuffles the library of every owner
+	// of its object referents -- even when an object was not in the Origin$
+	// zone and so did not move (CR 701.24c). The four ShuffleNonMandatory$
+	// carriers (Cathartic Parting, Devious Cover-Up, Put Away, Ghostly
+	// Castigator) were asked before the moves (objectPathMayShuffle above)
+	// and reach this tail only on "yes". The mandatory carriers (Turn the
+	// Earth, Quandrix Command, Rite of Renewal, Stream of Consciousness, the
+	// death-trigger "shuffle CARDNAME into its owner's library" family)
+	// shuffle with no ask. Only the explicit Shuffle$ True is read: the
+	// corpus's LibraryPosition$ "put it on top" movers state no Shuffle$ and
+	// must NOT shuffle. Each distinct card owner's library is shuffled once
+	// (a cross-graveyard mover like Turn the Earth touches several players),
+	// in referent order so the event stream stays deterministic.
+	// LibraryPosition$ placement tail on the object-target path
+	// (golgari_thug1): every targeted mover -- a ValidTgts$ ask, a
+	// changeZoneChosenTargets answer, or a Defined$ that names concrete
+	// objects -- used to stop after the MoveZone loop, so a targeted
+	// ChangeZone INTO a library that names a position never reached the
+	// placement helpers the hidden-origin movers share. The MoveZone bottom
+	// append stood: Golgari Thug's "put target creature card from your
+	// graveyard on top of your library" (LibraryPosition$ 0) left the card at
+	// the BOTTOM. Measured at the corpus pin, 140 corpus lines carry the
+	// class (targeted ChangeZone, Destination$ Library, an explicit
+	// LibraryPosition$): 70 top, 51 bottom, 12 second-from-top, 3+1 deeper,
+	// 3 SVar-resolved X. The placement runs BEFORE the Shuffle$ tail (the
+	// ChangeZoneAll order: "put on top ..., then shuffle") and is skipped
+	// when AlternativeDecider$ engaged -- that branch places below through
+	// its own primary/alternative election.
+	if to == state.ZLibrary && len(moved) > 0 && !altEngaged {
+		placeTargetedLibraryObjects(h, c, cz, moved)
+	}
+	if to == state.ZLibrary && objectPathShuffleOwed(cz) {
+		objectPathShuffleOwners(h, c, sa, targets)
+	}
+	if altEngaged && len(moved) > 0 {
+		position := int32(0)
+		if altBottom {
+			position = -1
+		} else if cz.LibraryPositionText == "1" {
+			position = 1
+		}
+		libraryOrderPlacementAt(h, h.Game().Obj(moved[0]).Owner, moved, position)
+	}
+}
+
+// settleInlinedObjectEntry applies the inlined object-target mover's
+// battlefield entry state after its MoveZone: GainControl$'s AttachedTo$
+// rider, the Tapped$ entry Tap, the Attacking$ rider, then the
+// LeaveBattlefield$ Exile promise. The caller opened a zone batch before the
+// MoveZone when Tapped$ is set, so the entry's CR 603.6b trigger check is
+// held until this state has landed; the close here flushes it, and the
+// "enters tapped" trigger (Amulet of Vigor) sees the tapped permanent.
+func settleInlinedObjectEntry(h Host, c *Ctx, id state.ObjID, sa *cards.SA, cz *ChangeZoneParams, to state.Zone, rider *attackingEntry) {
+	if to != state.ZBattlefield {
+		return
+	}
+	// GainControl$ hands the moved object to the named player (Reanimate:
+	// "return target creature card... to the battlefield under your
+	// control"). Only a battlefield entry can carry a control change (CR
+	// 701.22a controls permanents); a card moved to a hidden or public
+	// non-battlefield zone keeps its owner.
+	changeZoneAttachedTo(h, c, sa, cz, id)
+	// Tapped$ True (CR 110.5's entry state): the moved permanent enters
+	// tapped. The Tap is the same event applyLibrarySearch and the hand
+	// movers emit, so replay derives the entry state.
+	if cz.Tapped {
+		h.Emit(events.Event{Kind: events.Tap, Obj: id, Player: c.Controller, Text: "entered tapped"})
+	}
+	rider.apply(h, c, id, c.Controller, to)
+	// LeaveBattlefield$ Exile on the inlined object path (Isareth the
+	// Awakener, From the Catacombs): the same promise the shared settle path
+	// registers, on the object this move just landed, after its entry riders.
+	registerLeaveExile(h, c, id, cz.LeaveBattlefield, "", true)
+	if cz.Tapped {
+		h.EndZoneBatch()
+	}
+}
+
+// changeZoneChosenTargets serves effChangeZone's object path the targets of a
+// ValidTgts$-declared targeting when no ask has offered them yet. The ok
+// return is NOT "targets were found" -- it is "use the returned set INSTEAD of
+// Defined's own fallthrough": ok=true with a nil set means a which-opponent
+// selection ask was posed (or an empty pre-ask set was recorded). Every other
+// shape returns false and the caller keeps Defined's own behaviour
+// (placement-chosen targets, Defined$-named objects, the source default).
+//
+// The ask never fires when the resolution already carries targets (the
+// placement ask's answered set) or when the SA also carries Defined$ (an
+// already-named fetch list is Forge's no-ask shape). Bounds come from
+// TargetMin$/TargetMax$ through the ordinary Num grammar, clamped to the
+// eligible count; Min == Max == 0 or an empty eligible set is no ask and no
+// move. A host that cannot ask takes the deterministic first-max stand-in
+// instead, which is exactly what botpolicy's clamp fallback answers with.
+func changeZoneChosenTargets(h Host, c *Ctx, sa *cards.SA) ([]state.Target, bool) {
+	t := compileChangeZoneTargeting(TargetsOf(sa), DefinedOf(sa))
+	ts, ok, _ := changeZoneChosenTargetsFor(h, c, sa, &t)
+	return ts, ok
+}
+
+// changeZoneChosenTargetsFor is changeZoneChosenTargets over sa's compiled
+// targeting half (effChangeZone passes its compiled record's). served
+// reports an AskTape-served answer to the ask (poseTargetsAsk).
+func changeZoneChosenTargetsFor(h Host, c *Ctx, sa *cards.SA, cz *changeZoneTargeting) (ts []state.Target, ok bool, served bool) {
+	if !cz.ValidTgts.Present || cz.Defined != "" {
+		return nil, false, false
+	}
+	if c.SubPreAsk != nil {
+		if ts, ok := c.SubPreAsk[sa.Line]; ok {
+			return ts, true, false
+		}
+	}
+	if c.TargetsOffered && (c.OfferedSA == nil || sa.Line == c.OfferedSA.Line) {
+		// The announcement/placement ask offered THIS SA's targeting (rules
+		// sets the marker exactly for the SA the ask covered, and OfferedSA
+		// names it); the chosen-zero election must not be re-asked here. A
+		// deeper sub's own targeting was never offered -- the same
+		// boundary chosenTargetsFor's OfferedSA check draws -- so it
+		// falls through to its own ask below.
+		return nil, false, false
+	}
+
+	if len(c.Targets) > 0 {
+		// Inherit ONLY when the targets genuinely belong to THIS SA -- the
+		// OfferedSA marker names exactly the SA the placement/announcement ask
+		// covered (previously every sub that did not declare
+		// TargetUnique$ True inherited, so a targeted root's SubAbility$
+		// ChangeZone read the PARENT's targets through Defined's ValidTgts$
+		// fallthrough and its own Origin$ filter rejected them into a silent
+		// no-op: Cathartic Parting's and Put Away's graveyard "may shuffle"
+		// clause never asked). A sub that DOES mean to reuse the parent's
+		// target says so with TargetUnique$ True (Withdraw): the shared ask's
+		// filter excludes the inherited parent target via TargetsAlreadyChosen,
+		// so it asks for ANOTHER target instead of inheriting blindly.
+		if c.OfferedSA != nil && sa.Line == c.OfferedSA.Line {
+			return nil, false, false
+		}
+	}
+	// Legality stays referenced to the ability controller; only the
+	// decision's Player moves to the TargetingPlayer$ chooser (the same
+	// resolver every rules-tier target ask uses).
+	candidates := subAskCandidates(h, c, sa)
+	chooser := h.ChooserFor(c, sa)
+	if ch, posed := opponentPick(h, c, sa, chooser); posed {
+		// The host reports the which-opponent selection as still pending:
+		// no target set yet (the rules host answers it in place and never
+		// reports it pending).
+		return nil, true, false
+	} else if !posed {
+		chooser = ch
+	}
+	min := numText(h, c, cz.TargetMin, 1)
+	max := numText(h, c, cz.TargetMax, 1)
+	if max > int32(len(candidates)) {
+		max = int32(len(candidates))
+	}
+	if min > max {
+		min = max
+	}
+	if min < 0 {
+		min = 0
+	}
+	if max <= 0 {
+		// Nothing eligible (or an explicitly zero bound): no ask, no move.
+		ts, ok := noSubTargets(c, sa)
+		return ts, ok, false
+	}
+	return poseTargetsAsk(h, c, sa, chooser, candidates, min, max, "choice")
+}
+
+// markChangeZoneAttach marks a ChangeZone battlefield entry of an Aura with
+// its AttachedTo$/AttachedToPlayer$ named bearers, resolved BEFORE the move
+// (events.MarkNamedAttachEntry). The engine's entry gate then settles the
+// Aura: it enters attached to the first named bearer it can legally enchant,
+// or stays in its zone when none is (CR 303.4f/g, engine/rules/aura_entry.go), and
+// changeZoneAttachedTo, which runs after the move, finds it already attached
+// (or not on the battlefield) and leaves it. AttachedTo$'s filter spelling
+// names a class rather than one bearer, so its legal candidates are resolved
+// here and ride the entry (events.MarkChooseAttachEntry): the gate keeps the
+// ones the Aura can legally enchant and its controller chooses one when there
+// is more than one (CR 303.4f). Anything
+// else (an Equipment, a face-down entry) is not marked and keeps the post-move
+// rider. Every ChangeZone mover that follows its move with
+// changeZoneAttachedTo calls this first; engine/rules/aura_entry_census_test.go
+// pins the pairing.
+func markChangeZoneAttach(h Host, c *Ctx, sa *cards.SA, cz *ChangeZoneParams, ev *events.Event) {
+	if ev.To != state.ZBattlefield || (cz.AttachedTo == "" && cz.AttachedToPlayer == "") ||
+		ev.Counter != "" {
+		return
+	}
+	if o := h.Game().Obj(ev.Obj); o == nil || !hasType(o, "Aura") {
+		return
+	}
+	targets := changeZoneAttachTargets(h, c, sa, cz)
+	if cz.AttachedTo != "" && changeZoneAttachIsFilter(h, c, cz.AttachedTo) {
+		// AttachedTo$'s filter spelling names a class of legal bearers, not
+		// one bearer: CR 303.4f has the player putting the Aura onto the
+		// battlefield choose among them. The class narrowed by the Aura's own
+		// Enchant restriction rides the entry, and the entry gate -- the one
+		// reader of protection (CR 702.16c) -- keeps the bearers it can legally
+		// enchant and poses the choice (a single answer is no choice).
+		targets = changeZoneAttachLegal(h, c, ev.Obj, targets)
+		class := make([]state.ObjID, 0, len(targets))
+		for _, t := range targets {
+			class = append(class, t.Obj)
+		}
+		events.MarkChooseAttachEntry(ev, class)
+		return
+	}
+	named := make([]state.ObjID, 0, len(targets))
+	for _, t := range targets {
+		if t.IsPlayer {
+			named = append(named, state.PlayerRef(t.Player))
+		} else {
+			named = append(named, t.Obj)
+		}
+	}
+	events.MarkNamedAttachEntry(ev, named)
+}
+
+// changeZoneAttachTargets resolves the named bearers in order: the living
+// seats AttachedToPlayer$ names, else the objects AttachedTo$ names (the
+// same Defined$ resolution, card-filter fallback included, the post-move
+// rider below uses).
+func changeZoneAttachTargets(h Host, c *Ctx, sa *cards.SA, cz *ChangeZoneParams) []state.Target {
+	var out []state.Target
+	if cz.AttachedToPlayer != "" {
+		for _, t := range DefinedSpec(h, c, cz.AttachedToPlayer) {
+			if t.IsPlayer && int(t.Player) < len(h.Game().Players) && !h.Game().Players[t.Player].Lost {
+				out = append(out, t)
+			}
+		}
+		return out
+	}
+	return changeZoneAttachObjectTargets(h, c, cz.AttachedTo)
+}
+
+// changeZoneAttachObjectTargets resolves AttachedTo$'s object half: every
+// living object the selector names, in the resolver's deterministic order.
+// It is the candidate list the filter spelling chooses among and the named
+// list the defined referents take the first of.
+func changeZoneAttachObjectTargets(h Host, c *Ctx, val string) []state.Target {
+	var out []state.Target
+	for _, t := range DefinedSpec(h, c, changeZoneAttachSelector(h, c, val)) {
+		if !t.IsPlayer && t.Obj != 0 && h.Game().Obj(t.Obj) != nil {
+			out = append(out, t)
+		}
+	}
+	return out
+}
+
+// changeZoneAttachIsFilter reports whether AttachedTo$ spells a card filter
+// ("Creature", "Creature.YouCtrl", "Valid Creature.EnchantedBy") rather than
+// a Defined$ referent (Targeted, ParentTarget, Self, Remembered, ...).
+// changeZoneAttachSelector prefixes an unclassifiable bare filter with
+// "Valid", so the prefix is the one test every filter spelling shares.
+func changeZoneAttachIsFilter(h Host, c *Ctx, val string) bool {
+	if strings.TrimSpace(val) == "" {
+		return false
+	}
+	sel := changeZoneAttachSelector(h, c, val)
+	return sel == "Valid" || strings.HasPrefix(sel, "Valid ")
+}
+
+// changeZoneAttachLegal narrows a filter's candidates to the bearers the
+// moved card could legally be attached to: for an Aura, its own Enchant
+// restriction (CR 303.4f's "according to the Aura's enchant ability"), read
+// by the shared attach legality helper. A non-Aura (an Equipment, CR 301.5c)
+// keeps the filter's own candidates; attachmentSBAs applies the same legal
+// test after the fact.
+func changeZoneAttachLegal(h Host, c *Ctx, moved state.ObjID, targets []state.Target) []state.Target {
+	o := h.Game().Obj(moved)
+	if o == nil || !hasType(o, "Aura") {
+		return targets
+	}
+	kept := targets[:0]
+	for _, t := range targets {
+		if attachableToLayers(h.Game(), c.Layers, o, h.Game().Obj(t.Obj)) {
+			kept = append(kept, t)
+		}
+	}
+	return kept
+}
+
+// changeZoneAttachChoose poses the CR 303.4f / 301.5c choice among a
+// filter's legal bearers: exactly one candidate attaches without an ask (no
+// decision anybody could answer differently), two or more pose the ordinary
+// single-pick KChoose to the resolving controller, and an unanswered ask --
+// no host able to serve it -- keeps the pre-choice deterministic first
+// candidate. The answer is read back as the option's object, never as its
+// list position, so a client's answer and the validator agree.
+func changeZoneAttachChoose(h Host, c *Ctx, sa *cards.SA, targets []state.Target) state.ObjID {
+	if len(targets) == 0 {
+		return 0
+	}
+	if len(targets) == 1 {
+		return targets[0].Obj
+	}
+	d := &decision.Decision{Player: c.Controller, Kind: decision.KChoose, Min: 1, Max: 1,
+		Source: c.Source, ResumeKind: "changezone_attach", ResumeSA: sa,
+		Prompt: "Choose a permanent to attach to"}
+	d.Options = make([]decision.Option, 0, len(targets))
+	for i, t := range targets {
+		label := ""
+		if o := h.Game().Obj(t.Obj); o != nil && o.Face() != nil {
+			label = o.Face().Name
+		}
+		d.Options = append(d.Options, decision.Option{Index: i, Kind: "card", Label: label,
+			Obj: t.Obj, Player: c.Controller})
+	}
+	if ans, ok := AskTape(h, d); ok {
+		for _, a := range ans {
+			for _, t := range targets {
+				if a.Kind == "card" && a.Obj == t.Obj {
+					return t.Obj
+				}
+			}
+		}
+		// A validated answer always names an offered object; a malformed
+		// one must not discard a legal attach.
+		return targets[0].Obj
+	}
+	return targets[0].Obj
+}
+
+// changeZoneAttachSelector is AttachedTo$'s Defined$ spelling: a bare card
+// filter the Defined$ grammar cannot classify resolves as a battlefield
+// filter ("Valid <filter>"); see changeZoneAttachedTo.
+func changeZoneAttachSelector(h Host, c *Ctx, val string) string {
+	if val != "Valid" && !strings.HasPrefix(val, "Valid ") {
+		if _, ok := knownDefinedTargets(h, c, val); !ok {
+			return "Valid " + val
+		}
+	}
+	return val
+}
+
+// changeZoneAttachedTo implements ChangeZone's AttachedTo$ param: "the moved
+// card enters the battlefield attached to the resolved target" (Forum
+// Filibuster's `AttachedTo$ DelayTriggerRememberedLKI` -- attach the returned
+// Aura to the remembered token; the 42 raw corpus ChangeZone lines carrying
+// the param: Self x15 is the dominant form, "return an Aura ... attached to
+// CARDNAME"). The value is a Defined$-grammar selector, resolved with the
+// ordinary resolver against a shallow SA that carries it in Defined$ (the
+// same shape effToken's own AttachedTo$ rider takes), so every corpus
+// spelling (Self, ParentTarget, TriggeredCardLKICopy, ChosenCard,
+// DelayTriggerRememberedLKI, a card filter, ...) resolves without a second
+// resolver. Defined referents name their bearer and take the first object
+// with no ask; a card filter names a class, so its legal candidates are
+// offered to the resolving controller when more than one exists (CR 303.4f's
+// "the player putting it onto the battlefield chooses" for an Aura, CR 301.5c
+// for an Equipment), and the one-candidate case attaches without a decision.
+// The Attach event is the same shape that rider emits: Obj is the MOVED card
+// (it takes the AttachedTo back-reference), IDs[0] the target it attaches to.
+// A value that resolves to no object -- a selector this grammar cannot
+// evaluate, or a target that left play -- is ONE loud Note and the card enters
+// unattached (an Aura's unattached state), never a guessed target and never a
+// silent skip. Battlefield destinations only: the param on a move that does
+// not enter the battlefield has no CR meaning (nothing can be attached in a
+// hidden zone) and is left unread.
+func changeZoneAttachedTo(h Host, c *Ctx, sa *cards.SA, cz *ChangeZoneParams, moved state.ObjID) {
+	val := cz.AttachedTo
+	playerVal := cz.AttachedToPlayer
+	if moved == 0 || (val == "" && playerVal == "") {
+		return
+	}
+	if o := h.Game().Obj(moved); o == nil || o.Zone != state.ZBattlefield ||
+		o.AttachedTo != 0 || o.HasAttachedPlayer {
+		// Already attached as it entered (the engine settled a marked
+		// non-cast Aura, markChangeZoneAttach), or never entered.
+		return
+	}
+	if hasType(h.Game().Obj(moved), "Aura") {
+		// Every Aura battlefield entry carrying AttachedTo$ was marked, so the
+		// entry gate already made the one CR 303.4f choice and tried its attach.
+		// An Aura still unattached here had that attach refused (the bearer is
+		// protected from the entering Aura, CR 702.16c); asking again would
+		// pose a second choice for one entry. CR 704.5m puts it away.
+		return
+	}
+	if playerVal != "" {
+		changeZoneAttachedToPlayer(h, c, sa, moved, playerVal)
+		return
+	}
+	// A bare card-filter spelling ("Creature" -- Retether's mass return;
+	// "Creature.YouCtrl" -- One Last Job, Storm Herald, Nomad Mythmaker;
+	// "Creature.sharesCreatureTypeWith <ref>" -- Runed Crown) is not a
+	// Defined$ referent (definedSpec has no case for it) and MUST NOT ride
+	// Defined's source fallback: that would fasten the moved Aura to the
+	// resolving spell/ability itself, an attach the CR 704.5m SBA then
+	// sweeps the moment the source leaves play. When knownDefinedTargets
+	// cannot classify the value, resolve it as a battlefield card filter --
+	// the same walk the Valid-prefixed branch runs -- so a spelling this
+	// grammar cannot evaluate fails closed to the loud Note below, never to
+	// a guessed attach (changeZoneAttachSelector).
+	var to state.ObjID
+	if changeZoneAttachIsFilter(h, c, val) {
+		// A filter names the class, not the bearer: the resolving controller
+		// chooses among the legal ones (CR 303.4f / 301.5c), narrowed for an
+		// Aura by its own Enchant restriction. An Aura that entered through
+		// the engine's entry gate is already attached and returned above.
+		to = changeZoneAttachChoose(h, c, sa,
+			changeZoneAttachLegal(h, c, moved, changeZoneAttachObjectTargets(h, c, val)))
+	} else {
+		// Defined referents name their bearer(s); the first object is the
+		// effect's own choice and keeps its no-ask behaviour.
+		for _, t := range DefinedSpec(h, c, changeZoneAttachSelector(h, c, val)) {
+			if !t.IsPlayer {
+				to = t.Obj
+				break
+			}
+		}
+	}
+	if to == 0 || h.Game().Obj(to) == nil {
+		h.Emit(events.Event{Kind: events.Note, Obj: c.Source, Player: c.Controller,
+			Text: "ChangeZone AttachedTo$ " + val + " resolved to nothing; the card enters unattached"})
+		return
+	}
+	emitAttach(h, moved, to)
+}
+
+// changeZoneAttachedToPlayer implements ChangeZone's AttachedToPlayer$ param:
+// "the moved card enters the battlefield attached to the resolved PLAYER"
+// (Lynde, Cheerful Tormentor's `AttachedToPlayer$ You`, Curse of Misfortunes'
+// `EnchantedPlayer`, Bitterheart Witch's `Targeted`, the two Trandformed$
+// Curses' `ParentTarget`). It is the player-destination twin of
+// changeZoneAttachedTo above; state.Object cannot carry both a permanent and
+// a player bearer, and events.Attach's player branch is what folds the seat
+// into AttachedPlayer/HasAttachedPlayer. The value is resolved with the
+// ordinary resolver against a shallow SA carrying it in Defined$ (the same
+// shape the object twin takes and definedSpec already supports: You,
+// Targeted, ParentTarget, EnchantedPlayer), and the FIRST living player it
+// names is the bearer. A value that resolves to no living seat -- an
+// unmodelled selector, or a target that left -- is ONE loud Note and the card
+// enters unattached, never a guessed seat. Battlefield destinations only (the
+// caller gates on that); nothing can be attached in a hidden zone.
+func changeZoneAttachedToPlayer(h Host, c *Ctx, sa *cards.SA, moved state.ObjID, val string) {
+	var seat state.PlayerID
+	found := false
+	for _, t := range DefinedSpec(h, c, val) {
+		if t.IsPlayer && int(t.Player) < len(h.Game().Players) && !h.Game().Players[t.Player].Lost {
+			seat, found = t.Player, true
+			break
+		}
+	}
+	if !found {
+		h.Emit(events.Event{Kind: events.Note, Obj: c.Source, Player: c.Controller,
+			Text: "ChangeZone AttachedToPlayer$ " + val + " resolved to nothing; the card enters unattached"})
+		return
+	}
+	// The raw player-attach event, exactly the shape effAttach's own
+	// Enchant:Player branch emits: Obj is the MOVED card, Player the seat.
+	// emitAttach is deliberately NOT reused -- its Unattached detach half
+	// reads o.AttachedTo (the permanent link) only, and the Attach fold's
+	// player branch already clears AttachedTo, so a re-attach from one
+	// player to another or from a permanent to a player is handled by the
+	// one event (CR 701.3b: the new attachment supersedes the old).
+	h.Emit(events.Event{Kind: events.Attach, Obj: moved, Player: seat, Text: "attach to player"})
+}
+
+// applyFaceDownMarker stamps a just-built ChangeZone MoveZone with the
+// face-down encoding the card text asks for. Two spellings reach it, and they
+// mean different CR things:
+//
+//   - ExileFaceDown$ True (Necropotence's "exile the top card of your library
+//     face down"): the "exiled_with_face_down" decode sets Object.FaceDown AND
+//     records the exiling source as the ExiledWith association -- the same
+//     encoding Hideaway's face-down exile uses. The IDs provenance payload is
+//     cleared so the two carriers cannot disagree on one event.
+//
+//   - FaceDown$ True (Yedora, Grave Gardener; the manifest marker's own
+//     spelling) on a battlefield entry: the "entered_face_down" decode folds
+//     Object.FaceDown plus the optional FaceDownSetType$/FaceDownPower$/
+//     FaceDownToughness$ payload the card text names, exactly as a Manifest
+//     does. A hand/library-origin face-down entry is marked Secret (its face
+//     would otherwise leak through the transcript), matching the Manifest
+//     precedent; a graveyard-origin one stays public (CR 708.9 already
+//     revealed it on leaving the battlefield).
+//
+//   - FaceDown$ True on an exile destination (Tezzeret's Reckoning): the card
+//     is put into exile face down WITHOUT an ExiledWith association, so the
+//     bare spelling uses its own "face_down" marker rather than borrowing
+//     ExileFaceDown$'s source-carrying one.
+//
+//   - WithMayLook$ True with an exile face-down destination (Ixhel, Scion of
+//     Atraxa; Gonti; Thief of Sanity): the exiling effect's controller may
+//     look at the exiled card's face for as long as it remains exiled, even
+//     though the card's owner may NOT. It rides the same MoveZone as
+//     ExileFaceDown$, but with the looker in Amount and the exiling source in
+//     IDs (the marker's own layout, decoded under the
+//     "exiled_with_face_down_maylook" Counter value), so replay folds both
+//     the look permission and the ExiledWith provenance with no new event kind
+//     and no Event field change. The pair composes with Foretold$ (a distinct
+//     marker) because Forge keeps the two designations independent; measured
+//     at the current corpus pin no card carries both, but the decode keeps
+//     them separable rather than silently dropping one.
+//
+// It is called from every ChangeZone mover (the object path, the shared
+// settle helper the hand/library routes use, and applyLibrarySearch), so the
+// read composes with each without a second caller-side branch. The Dig
+// mover (engine/effects/cardflow.go effDig) calls it too, so the same WithMayLook$
+// read serves both APIs from this one choke point.
+//
+// Unearth$ True (engine/cards/kw_unearth.go's K:Unearth expansion) also lands on
+// the battlefield entry here: it stamps the "entered_unearthed" counter so
+// rules' entry hook (engine/rules/unearth.go, reached from checkTriggers) can tell
+// an unearth return from every other battlefield entry and apply CR
+// 702.84a's haste grant and end-step exile promise. The counter is not a
+// face-down marker (IsFaceDownEntry returns false for it), so the two
+// encodings never collide; no corpus line combines Unearth with
+// FaceDown$/ExileFaceDown$.
+func applyFaceDownMarker(h Host, sa *cards.SA, c *Ctx, ev *events.Event, to state.Zone) {
+	r := compileFaceDownRiders(sa)
+	applyMoveFaceDown(h, c, &r, ev, to)
+}
+
+// applyMoveFaceDown is applyFaceDownMarker over compiled riders: ChangeZone
+// passes its compiled record's, the sibling APIs a stack compile.
+func applyMoveFaceDown(h Host, c *Ctx, r *FaceDownRiders, ev *events.Event, to state.Zone) {
+	faceDown := r.FaceDown
+	exileFaceDown := r.ExileFaceDown
+	withMayLook := r.WithMayLook
+	foretold := r.Foretold
+	if to == state.ZBattlefield && r.Unearth {
+		ev.Counter = events.UnearthEntryCounter
+	}
+	if to == state.ZExile && (exileFaceDown || faceDown) && r.ExilerSpec != "" {
+		if exiler, ok := resolveExiler(h, c, r.ExilerSpec); ok {
+			// The DefinedExiler$ layout (Shared Fate): Amount carries the
+			// exiling player, IDs the exiling source; the exiler is also
+			// the one seat the view admits to the face.
+			ev.Counter = "exiled_with_face_down_exiler"
+			if foretold {
+				ev.Counter = "exiled_with_face_down_exiler_foretold"
+			}
+			ev.Amount = int32(exiler)
+			ev.IDs = []state.ObjID{c.Source}
+			secretFaceDownMove(ev, exiler)
+			return
+		}
+	}
+	switch {
+	case to == state.ZExile && exileFaceDown && (withMayLook || foretold):
+		// The may-look layout: Amount carries the looker (the exiling
+		// effect's controller), IDs carries the exiling source. The looker
+		// is the one seat the view admits to the face (CR 406.3); the card's
+		// owner is not admitted by default. A Foretold$ designation grants
+		// the same look (CR 702.143a: "That player may look at that card";
+		// Forge's ChangeZoneEffect adds the look for WithMayLook OR
+		// Foretold), so it rides this arm too.
+		ev.Counter = "exiled_with_face_down_maylook"
+		if foretold {
+			ev.Counter = "exiled_with_face_down_maylook_foretold"
+		}
+		ev.Amount = int32(c.Controller)
+		ev.IDs = []state.ObjID{c.Source}
+		secretFaceDownMove(ev, c.Controller)
+	case to == state.ZExile && exileFaceDown:
+		// Reached only when neither WithMayLook$ nor Foretold$ is set: the
+		// may-look arm above owns both, so this is the blind plain marker.
+		ev.Counter = "exiled_with_face_down"
+		ev.Amount = int32(c.Source)
+		ev.IDs = nil
+		secretFaceDownMove(ev, movedCardOwner(h, ev))
+	case to == state.ZExile && faceDown:
+		ev.Counter = "face_down"
+		ev.Amount = 0
+		ev.IDs = nil
+		secretFaceDownMove(ev, movedCardOwner(h, ev))
+	case to == state.ZBattlefield && faceDown:
+		setType := r.FaceDownSetType
+		power, hasPower := numResolvedText(h, c, r.FaceDownPower, 0)
+		toughness, hasTough := numResolvedText(h, c, r.FaceDownToughness, 0)
+		hasPT := hasPower || hasTough
+		ev.Counter = events.FaceDownEntryCounterFor(setType, power, toughness, hasPT)
+		if ev.From == state.ZHand || ev.From == state.ZLibrary {
+			secretFaceDownMove(ev, movedCardOwner(h, ev))
+		}
+	}
+}
+
+// secretFaceDownMove makes a face-down move out of a hidden zone (a hand,
+// library, sideboard or planar deck) Secret to looker, the seat the payload
+// is addressed to (the plain-marker exile moves are served to nobody by
+// view.blindFaceDownExile; engine/view/card.go mayLookFaceDown decides the
+// board).
+// Without it a face-down exile keeps its Obj under view.RedactEvent's rule
+// (2) (exile is not a hidden zone) and every seat's transcript names the
+// card (CR 406.3), and a Secret move with no Player is served to seat 0. A
+// move out of a public zone is left public: every seat already saw that
+// card. An emitter that has already made the move Secret owns its Player,
+// so it is left alone; effDig's take re-addresses its moves after this runs
+// (digSecretTo).
+func secretFaceDownMove(ev *events.Event, looker state.PlayerID) {
+	if ev.Secret || !ev.From.Hidden() {
+		return
+	}
+	ev.Player, ev.Secret = looker, true
+}
+
+// resolveExiler is the first player a DefinedExiler$ spec names.
+func resolveExiler(h Host, c *Ctx, spec string) (state.PlayerID, bool) {
+	for _, t := range DefinedSpec(h, c, spec) {
+		if t.IsPlayer {
+			return t.Player, true
+		}
+	}
+	return 0, false
+}
+
+// movedCardOwner is the owner of the card ev moves, the seat a face-down
+// move's payload belongs to (events.Apply resets an exiled card's controller
+// to its owner, and a face-down entry enters under its owner's control). An
+// unresolvable Obj keeps the event's own Player.
+func movedCardOwner(h Host, ev *events.Event) state.PlayerID {
+	if o := h.Game().Obj(ev.Obj); o != nil {
+		return o.Owner
+	}
+	return ev.Player
+}
+
+// seenFaceDownExile turns a face-down exile of a card the looker has LOOKED
+// at -- a Dig take after the walk's look, a library search's find (CR
+// 701.23a: to search is to look at the zone) -- into the may-look layout
+// naming looker: CR 406.3, "if a player is instructed to look at a card and
+// then exile it face down ... that player may continue to look at that
+// card". events.Apply folds the looker into Object.MayLookPlayer, the one
+// seat the view then shows the face to, and a Secret move is addressed to
+// it. A move already in the may-look layout, or not a plain face-down exile,
+// is unchanged.
+func seenFaceDownExile(ev *events.Event, looker state.PlayerID, source state.ObjID) {
+	if ev.To != state.ZExile || ev.Counter != "exiled_with_face_down" {
+		return
+	}
+	ev.Counter, ev.Amount, ev.IDs = "exiled_with_face_down_maylook", int32(looker), []state.ObjID{source}
+	if ev.Secret {
+		ev.Player = looker
+	}
+}
+
+// settleChangeZoneMove is the one settle path every ChangeZone mover shares:
+// the MoveZone itself, then RememberChanged$ (the moved object joins the
+// ability's Remembered -- a DelayedTrigger running as a later SubAbility of
+// the same chain captures it, and the value is a parameter of the ongoing
+// resolution (Ctx), not game state, so mutating it here is fine), then the
+// WithCountersType$/WithCountersAmount$ entry counters when the move lands on
+// a counter-bearing destination (battlefield or exile -- counterDestination).
+// Keeping the object path and the hand-choice path on this one helper means
+// the two cannot drift apart on any of the three.
+func settleChangeZoneMove(h Host, c *Ctx, sa *cards.SA, cz *ChangeZoneParams, id state.ObjID, from, to state.Zone, withKind string, withAmt int32, rider *attackingEntry) {
+	settleChangeZoneMoveAs(h, c, sa, cz, id, from, to, withKind, withAmt, 0, false, rider)
+}
+
+// settleChangeZoneMoveAs is the one settle path every ChangeZone mover shares
+// (settleChangeZoneMove is its event-Player-unset form), plus the explicit
+// event-Player form: a hidden-zone move of ANOTHER player's card carries that
+// player as the event's Player -- the same attribution the library search's
+// move applies -- so the view layer's hidden-card redaction sees the move the
+// way the owner does. The MoveZone itself, then RememberChanged$ (the moved
+// object joins the ability's Remembered -- a DelayedTrigger running as a
+// later SubAbility of the same chain captures it, and the value is a
+// parameter of the ongoing resolution (Ctx), not game state, so mutating it
+// here is fine), then the WithCountersType$/WithCountersAmount$ entry
+// counters when the move lands on a counter-bearing destination (battlefield
+// or exile -- counterDestination). Keeping the object path and the hand-choice
+// path on this one helper means the two cannot drift apart on any of the
+// three. Tapped$ True is event-backed for EVERY shape through this path:
+// this settle's own tail emits the hand-origin entry Tap (the object path,
+// the library search's library-origin branch and the Dig windows carry their
+// own), so no card this helper moves onto the battlefield silently enters
+// untapped.
+//
+// The exiled-with association and the RememberChanged$ event-backed rider
+// (eventRemember) are NOT done here: they are scoped to the two ORIGINAL
+// ChangeZone movers that carried them before this helper existed (the
+// object-target loop in effChangeZone and applyLibrarySearch's hidden-search
+// mover), not to every caller of this now-shared settle path -- widening
+// their scope here would move acceptance-game replay hashes beyond the
+// reviewed change.
+
+// gainControlOf resolves a ChangeZone SA's GainControl$ parameter (Reanimate's
+// "onto the battlefield under your control", Control Magic-family Steal
+// effects' "under your control") and returns the player the moved object must
+// come under the control of. Forge's ChangeZoneEffect names the gain target
+// in that one parameter: "True" and "You" both mean the resolving
+// controller (the corpus's 287 True lines and 43 You lines); every other
+// value is a player selector resolved through the shared Defined grammar
+// (ChosenPlayer, Targeted, Player.IsRemembered, ParentTarget, ...), taking
+// the first resolved player deterministically. The third return reports
+// whether the parameter is PRESENT at all; the second whether the value
+// resolved. An unresolvable value (a spec whose resolution names no player,
+// or one the Defined grammar does not know) is false and the caller is loud
+// rather than silently keeping the owner -- the same fail-closed convention
+// every unread parameter here follows.
+func gainControlOf(h Host, c *Ctx, gc ParamText) (state.PlayerID, bool, bool) {
+	p, ok, present, known := resolveGainControl(h, c, gc)
+	if present && !known {
+		h.Emit(events.Event{Kind: events.Note, Obj: c.Source, Player: c.Controller,
+			Text: "unrecognised ChangeZone GainControl$ " + gc.Text})
+	}
+	return p, ok, present
+}
+
+// targetOwners lists the owner of each object target, in target order.
+func targetOwners(g *state.Game, targets []state.Target) []state.PlayerID {
+	var owners []state.PlayerID
+	for _, t := range targets {
+		if t.IsPlayer {
+			continue
+		}
+		if o := g.Obj(t.Obj); o != nil {
+			owners = append(owners, o.Owner)
+		}
+	}
+	return owners
+}
+
+// resolveGainControl is gainControlOf without the diagnostic: it reports the
+// resolved player, whether the value resolved, whether the parameter is
+// present, and whether its grammar was known. A caller that only CLASSIFIES a
+// move (CR 508.4's entering controller) reads it so the unrecognised-value
+// Note is emitted once, by the move's own emitEntryMove, not twice.
+func resolveGainControl(h Host, c *Ctx, gc ParamText) (state.PlayerID, bool, bool, bool) {
+	raw, present := gc.Text, gc.Present
+	if !present || strings.TrimSpace(raw) == "" {
+		return 0, false, true, true
+	}
+	if strings.EqualFold(raw, "True") || strings.EqualFold(raw, "You") {
+		return c.Controller, true, true, true
+	}
+	targets, known := definedSpec(h, c, raw)
+	if !known {
+		return 0, false, true, false
+	}
+	for _, t := range targets {
+		if t.IsPlayer {
+			return t.Player, true, true, true
+		}
+		if o := h.Game().Obj(t.Obj); o != nil {
+			return o.Controller, true, true, true
+		}
+	}
+	// The selector resolved (its grammar is known) but named no living
+	// player: nothing to hand control to, and no silent owner-keep either.
+	return 0, false, true, true
+}
+
+// digGainControl is the GainControl$ selector a Dig/DigUntil bool stands for:
+// those two compile the rider to "under your control" only.
+func digGainControl(on bool) ParamText {
+	if !on {
+		return ParamText{}
+	}
+	return ParamText{Text: "True", Present: true}
+}
+
+// emitEntryMove emits a MoveZone and settles the GainControl$ rider of the
+// move that carries it ("put onto the battlefield under your control", CR
+// 110.2a: a permanent enters under the control of the player an effect names).
+// The new controller is folded onto the card BEFORE the battlefield entry, so
+// the entry's replacement effects, ETB triggers (CR 603.3a: controlled by the
+// permanent's controller as it enters) and "enters under your control" matchers
+// all see the right seat. A move to any other zone is emitted unchanged: only a
+// battlefield entry can carry a control change (CR 701.22a).
+//
+// A card that was already a permanent keeps the post-move ControlChange, and a
+// pre-move change the move did not turn into a battlefield entry (a prevented
+// or redirected move) is handed back to the owner, so no off-battlefield card
+// is left under a foreign controller.
+func emitEntryMove(h Host, c *Ctx, gc ParamText, to state.Zone, ev events.Event) {
+	if to != state.ZBattlefield {
+		h.Emit(ev)
+		return
+	}
+	p, ok, present := gainControlOf(h, c, gc)
+	if !present || !ok {
+		h.Emit(ev)
+		return
+	}
+	g := h.Game()
+	pre := false
+	if o := g.Obj(ev.Obj); o != nil && o.Zone != state.ZBattlefield && o.Controller != p {
+		h.Emit(events.Event{Kind: events.ControlChange, Obj: ev.Obj, Player: p, Text: "GainControl"})
+		pre = true
+	}
+	h.Emit(ev)
+	o := g.Obj(ev.Obj)
+	switch {
+	case o == nil:
+	case o.Zone == state.ZBattlefield && o.Controller != p:
+		h.Emit(events.Event{Kind: events.ControlChange, Obj: ev.Obj, Player: p, Text: "GainControl"})
+	case pre && o.Zone != state.ZBattlefield && o.Controller != o.Owner:
+		h.Emit(events.Event{Kind: events.ControlChange, Obj: ev.Obj, Player: o.Owner, Text: "GainControl"})
+	}
+}
+
+// applyTransformed implements ChangeZone's Transformed$ True: a double-faced
+// card this effect moves to the battlefield enters TRANSFORMED (CR 711.10a:
+// a transforming double-faced card enters with its back face up when an
+// effect says so) — the Ojer Axonil death trigger's "return it to the
+// battlefield tapped and transformed", the Kytheon/Kumano "return it
+// transformed" returns. The flip is the one FlipFace event effSetState
+// emits, to the face AFTER the one the card carries out of its zone.
+//
+// Callers emit this BEFORE the MoveZone, while the card is still in its
+// origin zone, so events.Apply's Move sees the face the permanent actually
+// enters with. That matters when the back face is a planeswalker: CR 306.5b
+// grants loyalty counters on the ENTRY face, and Move reads o.Face(). Flipping
+// after the move (the old order) granted nothing, so the walker entered at 0
+// loyalty and engine/rules/sba.go killed it. Flip-then-move is the same order the
+// modal-land play path uses (engine/rules/legal.go) and the order the CR 712.4d
+// land-back test pins. A card with fewer than two faces is not a transform
+// and is left alone.
+func applyTransformed(h Host, c *Ctx, transformed bool, id state.ObjID) {
+	if !transformed {
+		return
+	}
+	o := h.Game().Obj(id)
+	if o == nil || o.Card == nil || len(o.Card.Faces) < 2 {
+		return
+	}
+	next := (int(o.FaceIdx) + 1) % len(o.Card.Faces)
+	h.Emit(events.Event{Kind: events.FlipFace, Obj: id, Amount: int32(next), Text: "Transformed"})
+}
+
+// attackingEntryKind is what a move body's `Attacking$` rider resolved to for
+// one call: see attackingEntry.
+type attackingEntryKind uint8
+
+const (
+	attackingEntryNone        attackingEntryKind = iota // no rider, or a non-battlefield destination
+	attackingEntryAttacks                               // literal True with a bound trigger defender
+	attackingEntryNoDefender                            // literal True, but no defender in context
+	attackingEntryUnsupported                           // a selector form (Remembered, TriggeredDefender, ...)
+	attackingEntryDeferred                              // literal True, defender not yet chosen (CR 508.4: as the object enters)
+)
+
+// attackingEntry is ONE move call's classification of its `Attacking$` entry
+// rider (Alesha's "tapped and attacking" graveyard return, Preeminent
+// Captain's Soldier, the Dig "onto the battlefield attacking" family).
+//
+// The rider is a property of the EFFECT, not of each card the effect moves, so
+// every mover classifies it ONCE before its loop and the loop then applies only
+// the derived entry state. That is what keeps the degrades honest: a call with
+// no defending player in context, or one carrying a selector form this build
+// does not model, emits exactly ONE deterministic loud Note for the whole call
+// -- never one per moved object, which is what a multi-object ChangeZone or a
+// Dig window would otherwise produce. It mirrors engine/effects/token.go's
+// TokenAttacking$ read, whose single-mint shape gets that for free.
+type attackingEntry struct {
+	kind attackingEntryKind
+	// controller is the seat that chooses the defender once the entry is
+	// deferred (attackingEntryDeferred).
+	controller state.PlayerID
+	defender   state.PlayerID
+	// battle is the planeswalker or battle object the moved permanent
+	// enters attacking (CR 702.49b's non-player defender), when the rider's
+	// context carries one. It is appended to the TokenAttacks event's IDs so
+	// the event fold sets Object.AttackingBattle. Zero for a player defender
+	// and for every effect that does not bind one.
+	battle state.ObjID
+	note   string
+	noted  bool
+}
+
+func classifyAttackingEntry(h Host, c *Ctx, sa *cards.SA, to state.Zone, controller state.PlayerID) attackingEntry {
+	if to != state.ZBattlefield {
+		return attackingEntry{}
+	}
+	return classifyAttackingEntryText(h, c, attackingParam(sa), to, controller)
+}
+
+// deferAttackingEntry is classifyAttackingEntryText for a mover that asks before it moves
+// (an Optional$ confirmation, a card pick): an unnamed Attacking$ True entry's defender is
+// chosen as the first object enters (CR 508.4; Forge's addToCombat runs after the move), so
+// a move declined, or one that finds no card, asks nothing. The choice waits for apply.
+func deferAttackingEntry(h Host, c *Ctx, attack string, to state.Zone, controller state.PlayerID) attackingEntry {
+	if to == state.ZBattlefield && strings.EqualFold(attack, "True") {
+		return attackingEntry{kind: attackingEntryDeferred, controller: controller}
+	}
+	return classifyAttackingEntryText(h, c, attack, to, controller)
+}
+
+// classifyAttackingEntryText is classifyAttackingEntry over a compiled
+// Attacking$ text. controller is the seat that will control the entering
+// permanent: CR 508.4's chooser is that seat, which is the moved object's
+// owner (or the GainControl$ player) and not necessarily the resolving
+// source's controller -- Noctis returns a card under its owner's control.
+func classifyAttackingEntryText(h Host, c *Ctx, attack string, to state.Zone, controller state.PlayerID) attackingEntry {
+	if to != state.ZBattlefield {
+		return attackingEntry{}
+	}
+	if attack == "" {
+		return attackingEntry{}
+	}
+	if strings.EqualFold(attack, "True") {
+		if d, ok := resolveEnteringDefender(h, c, controller, true, "permanent"); ok {
+			return attackingEntry{kind: attackingEntryAttacks, defender: d.Player, battle: d.Obj}
+		}
+		return attackingEntry{kind: attackingEntryNoDefender,
+			note: "Attacking$ with no defending player in context; the permanent enters but does not attack"}
+	}
+	if seats, _ := tokenAttackingPlayers(h, c, attack); len(seats) > 0 {
+		return attackingEntry{kind: attackingEntryAttacks, defender: seats[0]}
+	}
+	return attackingEntry{kind: attackingEntryUnsupported,
+		note: "Attacking$ " + attack + " is not implemented; the permanent enters but does not attack"}
+}
+
+// apply delivers the classified entry state for one moved object. A nil
+// receiver is the "no rider" case every non-hoisting caller can pass.
+func (a *attackingEntry) apply(h Host, c *Ctx, id state.ObjID, player state.PlayerID, to state.Zone) {
+	if a == nil || a.kind == attackingEntryNone || to != state.ZBattlefield {
+		return
+	}
+	if a.kind == attackingEntryDeferred {
+		if d, ok := resolveEnteringDefender(h, c, a.controller, true, "permanent"); ok {
+			*a = attackingEntry{kind: attackingEntryAttacks, defender: d.Player, battle: d.Obj}
+		} else {
+			*a = attackingEntry{kind: attackingEntryNoDefender,
+				note: "Attacking$ with no defending player in context; the permanent enters but does not attack"}
+		}
+	}
+	if a.kind == attackingEntryAttacks {
+		if !EnteringAttackLegal(h, a.defender, a.battle) {
+			return
+		}
+		ids := []state.ObjID{state.ObjID(a.defender)}
+		if a.battle != 0 {
+			ids = append(ids, a.battle)
+		}
+		h.Emit(events.Event{Kind: events.TokenAttacks, Obj: id, Player: player,
+			IDs: ids, Text: "entered attacking"})
+		return
+	}
+	if a.kind == attackingEntryNoDefender {
+		// No defender in context, so degrade only the attack assignment; the
+		// mover's own Tapped$ entry Tap (if the script has one) is untouched.
+	}
+	if a.noted {
+		return
+	}
+	a.noted = true
+	h.Emit(events.Event{Kind: events.Note, Obj: c.Source, Player: c.Controller, Text: a.note})
+}
+
+func settleChangeZoneMoveAs(h Host, c *Ctx, sa *cards.SA, cz *ChangeZoneParams, id state.ObjID, from, to state.Zone, withKind string, withAmt int32, player state.PlayerID, hasPlayer bool, rider *attackingEntry) {
+	// A CantExile restriction (The Master, Multiplied) swallows the exile
+	// before it happens: the object stays where it is, no MoveZone event is
+	// emitted and none of this settle path's riders (exiled-with, exile-return,
+	// imprint) run. This is the shared ChangeZone settle every mover below the
+	// two inlined paths (effChangeZone's object loop and applyLibrarySearch's
+	// library-origin move) funnels through, so a battlefield token can never be
+	// taken by an exile that reached here instead.
+	if to == state.ZExile && h.ExileBlocked(id, false) {
+		return
+	}
+	ev := moveZoneEvent(c, id, from, to)
+	if cz.RememberLKI {
+		if o := h.Game().Obj(id); o != nil {
+			recordRememberedLKI(h, c, o) // zone_change_lkipt.go
+		}
+	}
+	if to == state.ZExile && len(ev.IDs) == 0 && (faceNamesExiledWithSource(h, c.Source) || cz.Imprint || cz.ExiledWithEffectSource) {
+		// The S: static spelling of the same provenance need: a source whose
+		// own Static lines name ExiledWithSource (Intellect Devourer's
+		// MayPlay+ExiledWithSource grant) tracks its exiles exactly like the
+		// SVar shapes exileProvenanceNeeded covers; Imprint$ True is the
+		// Chrome Mox spelling, feeding the Defined.Imprinted reflected-mana
+		// selector. Extra IDs on an exile move are inert for every consumer
+		// that never reads them.
+		ev.IDs = []state.ObjID{c.Source}
+	}
+	if hasPlayer {
+		ev.Player = player
+	}
+	applyMoveFaceDown(h, c, &cz.Riders.FaceDownRiders, &ev, to)
+	// A Transformed$ True entry flips to the back face BEFORE the MoveZone is
+	// folded, so events.Apply's Move grants CR 306.5b loyalty for the face the
+	// permanent enters with. See applyTransformed.
+	if to == state.ZBattlefield {
+		applyTransformed(h, c, cz.Riders.Transformed, id)
+	}
+	markChangeZoneAttach(h, c, sa, cz, &ev)
+	entryCounters := changeZoneEntryCounters(h.Game(), cz, &ev, id, to, withKind, withAmt)
+	applyStaticEffect(h, c, sa, to, []state.ObjID{id})
+	// The hand-origin Tapped$ rider sets the entry state after the MoveZone,
+	// so hold this entry's CR 603.6b check until the Tap and the attacking
+	// rider have landed; the close below flushes it.
+	entryTapped := beginEntryTappedBatch(h, to, from == state.ZHand && cz.Tapped)
+	emitEntryMove(h, c, cz.Riders.GainControl, to, ev)
+	if to == state.ZExile {
+		recordExileReturnFor(h, c, sa, cz.Riders.Duration, id, from, to)
+	}
+	// Imprint$ True on the shared settle path (Dakra Mystic's DBPutRevealed:
+	// `Defined$ Remembered | Origin$ Library | Destination$ Graveyard |
+	// Imprint$ True`): Forge records every card a ChangeZone moved in the
+	// source's persistent imprintedCards association, whatever the
+	// destination, and a later `Defined$ Imprinted` sub reads it back
+	// (Dakra's follow-up draw is gated `ConditionDefined$ Imprinted ...
+	// EQ0`). The card joins the source's association through the ordinary
+	// events.Imprint association, so replay folds it. Confirmed by the
+	// object's post-move zone: a skipped candidate is never imprinted, and a
+	// token never is. This is the one settle path every movement route
+	// shares; the two inlined movers that predate it (the object-target loop
+	// and applyLibrarySearch's library-origin branch) keep their own
+	// collection and do not call through here, so nothing is recorded twice.
+	if cz.Imprint && c.Source != 0 && !imprintSourceGone(h, c) {
+		if o := h.Game().Obj(id); o != nil && o.Zone == to && !o.IsToken {
+			if cz.ImprintLast {
+				clearChangeZoneImprint(h, c)
+			}
+			h.Emit(events.Event{Kind: events.Imprint, Obj: c.Source, IDs: []state.ObjID{id}})
+		}
+	}
+	// RememberLKI$ True (the corpus's 77 ChangeZone lines -- Reanimate's
+	// "creature card" whose mana value the chained lose-life SVar reads,
+	// RememberedLKI$CardManaCost) joins the moved object to the ability's
+	// Remembered. Same Ctx binding RememberChanged$ uses: a resolution-local
+	// value, replayed identically because replay re-runs the same SA. The two
+	// flags stack; an object is not remembered twice. RememberLKI$
+	// Targeted (2 lines, a different capture point -- the CHOSEN target, not
+	// the moved object) is left to its own work and is not silently folded
+	// into this read.
+	if cz.RememberLKI && !cz.RememberChanged {
+		c.Remembered = append(c.Remembered, state.Target{Obj: id})
+	}
+	if cz.RememberChanged {
+		c.Remembered = append(c.Remembered, state.Target{Obj: id})
+	}
+	if withKind != "" && counterDestination(to) && !entryCounters {
+		emitChangeZoneCounters(h, id, withKind, withAmt)
+	}
+	// GainControl$ hands the moved object to the named player. Only a
+	// battlefield entry can carry a control change (CR 701.22a controls
+	// permanents); a card moved to a hidden or public non-battlefield zone
+	// keeps its owner.
+	if to == state.ZBattlefield {
+		// Tapped$ True (CR 110.5's entry state) for the hand-origin movers:
+		// the same "entered tapped" Tap the object path, the library search's
+		// library-origin branch and the Dig windows emit. Gated on the hand
+		// origin because this helper's OTHER callers (the hidden pick, the
+		// library search's alternative-origin branch) emit their own Tap after
+		// the call and a second one here would double-emit.
+		emitEntryTapped(h, to, from == state.ZHand && cz.Tapped, id, player)
+		rider.apply(h, c, id, player, to)
+		if entryTapped {
+			h.EndZoneBatch()
+		}
+		// LeaveBattlefield$ Exile (Isareth the Awakener, From the Catacombs):
+		// the promise rides the entered object for as long as it stays on the
+		// battlefield (engine/effects/leavebattlefield.go) -- no Duration$ on either
+		// carrier, and the move sweep ends it on the departure itself.
+		registerLeaveExile(h, c, id, cz.LeaveBattlefield, "", true)
+	}
+}
+
+// exiledWithAssociation emits Forge's ChangeZoneEffect.handleExiledWith
+// association for a non-token card this effect just exiled: the host's
+// distinct exiledCards collection. It is deliberately NOT an ImprintCards$
+// association: DefinedCards$ ExiledWith consumes this list, while
+// ImprintedController only consumes explicit ImprintCards$ entries. Scoped to
+// the object-target loop and applyLibrarySearch, the two movers that carried
+// this association originally.
+func exiledWithAssociation(h Host, c *Ctx, id state.ObjID, to state.Zone) {
+	if to != state.ZExile || c.Source == 0 {
+		return
+	}
+	if o := h.Game().Obj(id); o != nil && !o.IsToken {
+		h.Emit(events.Event{Kind: events.Imprint, Obj: c.Source, IDs: []state.ObjID{id}, Text: "exiled-with"})
+	}
+}
+
+// exileHostGoneFor is exileHostGone over a compiled Duration$.
+func exileHostGoneFor(h Host, c *Ctx, dur ParamText) bool {
+	if !strings.EqualFold(dur.Text, "UntilHostLeavesPlay") || c.Source == 0 {
+		return false
+	}
+	o := h.Game().Obj(c.Source)
+	return o == nil || o.Zone != state.ZBattlefield
+}
+
+// exileUntilOpponentMonarchMet is CR 610.3b for "exile ... until an opponent
+// becomes the monarch" (Palace Jailer: a ChangeZone to exile whose SubAbility$
+// Effect arms a Mode$ BecomeMonarch trigger). When an opponent of the
+// controller became the monarch after the ability was put on the stack, the
+// "until" event has already happened, so the object is not exiled at all.
+// Push-time stamping (state.Object.PushMonarchSeq) approximates the
+// trigger-time moment. It emits one Note and reports true when that is so.
+func exileUntilOpponentMonarchMet(h Host, c *Ctx, sa *cards.SA, to state.Zone) bool {
+	if to != state.ZExile || sa == nil || !effectNamesBecomeMonarchTrigger(h, c, sa.Sub) {
+		return false
+	}
+	g := h.Game()
+	ro := g.Obj(c.ResolvingObj)
+	if c.ResolvingObj == 0 || ro == nil {
+		return false
+	}
+	// The walk counts a player who has since left the game on purpose: the
+	// "until" event happened when they took the crown (CR 610.3b), and an
+	// effect may read actions a departed player took (CR 800.4i).
+	for q := range g.Players {
+		if state.PlayerID(q) == c.Controller || g.Players[q].BecameMonarchSeq <= ro.PushMonarchSeq {
+			continue
+		}
+		h.Emit(events.Event{Kind: events.Note, Obj: c.Source, Player: c.Controller,
+			Text: "CR 610.3b: an opponent became the monarch after the exile-until ability was put on the stack; nothing is exiled"})
+		return true
+	}
+	return false
+}
+
+// recordExileReturnFor is recordExileReturn over a compiled Duration$.
+func recordExileReturnFor(h Host, c *Ctx, sa *cards.SA, dur ParamText, id state.ObjID, from, to state.Zone) {
+	raw, present := dur.Text, dur.Present
+	if !present || strings.TrimSpace(raw) == "" {
+		return
+	}
+	if !strings.EqualFold(strings.TrimSpace(raw), "UntilHostLeavesPlay") {
+		h.Emit(events.Event{Kind: events.Note, Obj: c.Source, Player: c.Controller,
+			Text: "unmodelled ChangeZone Duration$ " + strings.TrimSpace(raw)})
+		return
+	}
+	if to != state.ZExile || c.Source == 0 {
+		return
+	}
+	if o := h.Game().Obj(id); o == nil || o.Zone != state.ZExile || o.IsToken {
+		return
+	}
+	amount := int32(from)
+	if sa != nil && sa.HasParam(cards.PKReturnAbility) {
+		amount |= state.ExileReturnRetFlag
+	}
+	h.Emit(events.Event{Kind: events.Imprint, Obj: c.Source, IDs: []state.ObjID{id},
+		Amount: amount, Text: "until-host-leaves"})
+}
+
+// objectTargetCount counts the object (non-player) entries of targets.
+func objectTargetCount(targets []state.Target) int {
+	n := 0
+	for _, t := range targets {
+		if !t.IsPlayer {
+			n++
+		}
+	}
+	return n
+}

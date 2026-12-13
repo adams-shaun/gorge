@@ -1,0 +1,364 @@
+package rules
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/adams-shaun/gorge/engine/rules/chars"
+
+	"github.com/adams-shaun/gorge/engine/cards"
+	"github.com/adams-shaun/gorge/engine/events"
+	"github.com/adams-shaun/gorge/engine/state"
+)
+
+// grantedAbility is one ability a grant gives an object (chars.Granted).
+type grantedAbility = chars.Granted
+
+// grantedAbilities collects the activated abilities the battlefield's
+// AddAbilities grants give id right now. Each entry is gated on the granting
+// effect actually applying to id (its Affects spec, "You" bound to the
+// effect's own controller) and re-resolved against the granting source's
+// face SVar table -- the name travels, never a parsed copy, so a replay
+// re-executing the grant reads the identical body. Only AB$ lines grant;
+// a name whose body is missing or is not an AB degrades to no grant (the
+// same totality stance every SVar resolution takes). Order: active()'s own
+// stable layer/timestamp sort, names in the grant's own order.
+//
+// bindGrantedCostReferents binds every OriginalHost cost part of a granted
+// ability to the GRANTOR (the Equipment or Aura whose static grants it):
+// Exile<1/OriginalHost> (The Dominion Bracelet), Sac<1/OriginalHost> (Blazing
+// Torch, Spare Dagger, Ninja's Kunai and five more equipment grants) and
+// tapXType<1/OriginalHost> (Fishing Pole). The spec alone cannot name the
+// grantor -- the filter's source is the RECIPIENT carrying the ability -- so
+// before the bind these parts matched nothing and the granted ability was
+// never offered.
+func bindGrantedCostReferents(cost *Cost, grantor state.ObjID) {
+	if cost == nil || grantor == 0 {
+		return
+	}
+	bind := func(parts []CostPart) {
+		for i := range parts {
+			if strings.EqualFold(strings.TrimSpace(parts[i].Spec), "OriginalHost") {
+				parts[i].Referent = grantor
+			}
+		}
+	}
+	bind(cost.Exile)
+	bind(cost.Sac)
+	bind(cost.TapPermanent)
+}
+
+func (e *Engine) grantedAbilities(p state.PlayerID, id state.ObjID) []grantedAbility {
+	return e.grantedAbilitiesLimited(p, id, true)
+}
+
+// grantedAbilitiesLimited is grantedAbilities with the per-turn
+// GainsAbilitiesLimitPerTurn$ cap optionally applied. Every OFFER and payment
+// walk passes true; the object-stable inventory (ObservedAbilities) passes
+// false: a spent cap withholds an option, it does not end the grant, so the
+// inventory must keep listing the ability or every later grant on the object
+// would shift down an index while its own grant persists.
+func (e *Engine) grantedAbilitiesLimited(p state.PlayerID, id state.ObjID, applyLimit bool) []grantedAbility {
+	var out []grantedAbility
+	ces := e.active()
+	// No grant anywhere in the list is one board-wide fact per active()
+	// build (active_summary.go): skip the per-object scan outright. The scan
+	// itself reads each entry in place rather than copying it.
+	if !e.activeSummaryOf(ces).hasGrants {
+		return nil
+	}
+	// CR 613.1f: a recipient that lost all abilities keeps only the grants
+	// that are not older than the removal (abilityloss.go). Read lazily, at
+	// the first grant that applies to id: most grants match no given object,
+	// and both checks are pure reads, so their order changes no answer.
+	var lossStamp uint32
+	lost, lossRead := false, false
+	for i := range ces {
+		ce := &ces[i]
+		if len(ce.AddAbilities) == 0 && len(ce.GainedFaces) == 0 {
+			continue
+		}
+		if !e.matchesSpecFrom(ce.Affects, id, ce.Controller, ce.Source) {
+			continue
+		}
+		if !lossRead {
+			lossStamp, lost = e.abilityLoss(e.G.Obj(id))
+			lossRead = true
+		}
+		if lost && lossStamp > ce.Timestamp {
+			continue
+		}
+		// A has-all-abilities-of grant (GainsAbilitiesOf$): each named
+		// foreign face's own compiled Abilities are the recipient's to
+		// activate -- ACTIVATED abilities only (the parameter means exactly
+		// that; the triggered half rides GainedTriggerFaces and the
+		// granted-trigger walk reads only that). The face's `Abilities` slice
+		// holds only AB-kind SAs (cards' parser appends A: lines as AB/SP/ST
+		// kinds; a gained activated ability is the AB ones), matched by the
+		// same cards.IsManaAbilitySA split the offer loop applies, so a gained
+		// mana ability flows through the payment path like any other. The
+		// grant's GainsValidAbilities$ filter (Sharkey's
+		// `Activated.!ManaAbility`, Nicol Bolas Dragon-God's
+		// `Activated.Loyalty`) and its GainsAbilitiesLimitPerTurn$ per-turn
+		// cap are applied HERE -- the one home both the offer loop and the
+		// mana collector (engine/rules/mana_activation.go) read, so no consumer can
+		// widen the grant. The index is the face-local position, which
+		// GainedAbilityPush re-resolves against the same face a replay
+		// rebuilds.
+		for _, gf := range ce.GainedFaces {
+			if gf.Face == nil {
+				continue
+			}
+			for i, ab := range gf.Face.Abilities {
+				if ab == nil || ab.Kind != "AB" {
+					continue
+				}
+				if !e.gainsValidAbilitiesAdmits(ce.GainsValidAbilities, ab) {
+					continue
+				}
+				// CR 113.6, 602.2: a gained ability keeps the zone it works
+				// from; every recipient is a battlefield permanent, so one
+				// whose ActivationZone$ is another zone (Resurrected Cultist's
+				// graveyard return) is never the recipient's to activate.
+				if !abilityZoneOK(ab, state.ZBattlefield) {
+					continue
+				}
+				if applyLimit && ce.GainsLimitPerTurn > 0 &&
+					e.gainedActivationsUsed(id, gf.Obj, i, true) >= ce.GainsLimitPerTurn {
+					continue
+				}
+				out = append(out, grantedAbility{SA: ab, Source: ce.Source, Stamp: ce.Timestamp,
+					Gained: true, GainedFrom: gf.Obj, GainedIdx: i, GainedFace: gf.Face,
+					GainedManaConv: ce.GainedManaConversion})
+			}
+		}
+		if len(ce.AddAbilities) == 0 {
+			continue
+		}
+		src := e.G.Obj(ce.Source)
+		if src == nil || src.Face() == nil {
+			continue
+		}
+		for _, nm := range ce.AddAbilities {
+			svars := ce.SVars
+			grantor := ce.AbilityGrantor
+			if grantor == 0 {
+				grantor = ce.Source
+			}
+			if svars == nil {
+				svars = src.Face().SVars
+			}
+			ab := cards.ResolveSVar(svars, nm)
+			if ab == nil || ab.Kind != "AB" {
+				continue
+			}
+			out = append(out, grantedAbility{SA: ab, Source: grantor, SVar: nm, Stamp: ce.Timestamp})
+		}
+	}
+	return out
+}
+
+// grantedKeywordLines returns the DERIVED granted-keyword lines id carries
+// right now that no compiled face of its pile already expands, restricted to
+// the heads that mint an activated ability (cards.GrantedKeywordAbility:
+// Cycling, TypeCycling, Saddle, Crew, Equip, Fortify, Level up, Outlast,
+// Unearth, Embalm, Eternalize, Ninjutsu). A printed K: line is expanded at link
+// time into the pile's own abilities (the pile walk offers that one); a
+// layer-6 AddKeyword$ grant (CR 613.1f -- Tectonic Reformation, Rhet-Tomb
+// Mystic, Jo Grant, Homing Sliver, Jandor, Kotori, Astor, Swift
+// Reconfiguration) exists only in the derived keyword list and needs the
+// synthesis the offer's granted-keyword block runs. Coverage is decided
+// against the pile's compiled facts in both directions -- a face whose own
+// keyword list holds the line (the expansion the link built, or one the
+// printed-A:-line guard suppressed) and a compiled ability tagged
+// KeywordLine = the line -- so a card that both prints and is granted the
+// same line is offered once. Duplicate derived entries (two identical grants)
+// collapse to one; distinct lines (Cycling:2 and Cycling:R) each offer, the
+// way two distinct printed K:Cycling lines would. Deterministic: Derived's
+// slice order, dedup by first occurrence -- no map range reaches the list.
+func (e *Engine) grantedKeywordLines(id state.ObjID) []string {
+	if !e.mayDeriveKeywordLine(id) {
+		if derivedMemoVerify {
+			if got := e.grantedKeywordLinesFull(id); len(got) != 0 {
+				panic(fmt.Sprintf("rules: granted-keyword precheck skipped obj %d but the derived walk grants %q", id, got))
+			}
+		}
+		return nil
+	}
+	return e.grantedKeywordLinesFull(id)
+}
+
+// mayDeriveKeywordLine is grantedKeywordLines' exact precheck
+// (keywordmay.go): without a possible Cycling/TypeCycling/Saddle/Crew head in
+// the derived list the answer is nil, and the offer walk skips the full layer
+// walk it otherwise paid for every card in every offered zone.
+func (e *Engine) mayDeriveKeywordLine(id state.ObjID) bool {
+	return e.mayHaveDerivedKeywordAnyH(id, grantedKWHeads[:]...)
+}
+
+// grantedKeywordLinesFull is grantedKeywordLines without the precheck.
+func (e *Engine) grantedKeywordLinesFull(id state.ObjID) []string {
+	var out []string
+	for _, k := range e.Derived(id).Keywords {
+		if !grantedKeywordLinesFullKeys.Has(cards.KeywordHead(k)) {
+			continue
+		}
+		dup := false
+		for _, have := range out {
+			if strings.EqualFold(have, k) {
+				dup = true
+				break
+			}
+		}
+		if dup || e.printedKeywordCovered(id, k) || grantedKeywordSA(e.G.Obj(id), k) == nil {
+			continue
+		}
+		out = append(out, k)
+	}
+	return out
+}
+
+// printedKeywordCovered reports whether a compiled face of id's pile already
+// carries the granted keyword line -- either as a keyword entry of its own
+// (the printed K: line the link expanded, or one the printed-A:-line guard
+// suppressed) or as a compiled ability tagged KeywordLine = line. Nothing is
+// covered while the printed abilities do not exist (printedAbilitiesGone): the
+// offer walk offers none of them, so the grant is the only instance. A stale
+// object reads covered (withhold), the offer walk's degradation direction.
+func (e *Engine) printedKeywordCovered(id state.ObjID, line string) bool {
+	o := e.G.Obj(id)
+	if o == nil {
+		return true
+	}
+	if e.printedAbilitiesGone(o) {
+		return false
+	}
+	for i := 0; i < o.PileFaceCount(); i++ {
+		pf, ok := o.PileFaceAt(i)
+		if !ok || pf.Face == nil {
+			continue
+		}
+		for _, k := range pf.Face.Keywords {
+			if strings.EqualFold(k, line) {
+				return true
+			}
+		}
+		for _, ab := range pf.Face.Abilities {
+			if strings.EqualFold(ab.ParamStr(cards.PKKeywordLine), line) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// gainsValidAbilitiesAdmits reports whether the gained activated ability ab is
+// inside the granting static's GainsValidAbilities$ filter. The filter is
+// comma alternatives, each `Activated` plus optional dot qualifiers, and an
+// ABSENT filter admits everything. The corpus vocabulary (measured over the
+// 31 GainsAbilitiesOf files): `Activated` (Drana and Linvala),
+// `Activated.!ManaAbility` (Sharkey), `Activated.!Loyalty` (Scheming Fence),
+// `Activated.Loyalty` (Nicol Bolas Dragon-God, Kasmina). A qualifier this
+// build does not model fails closed -- that alternative admits nothing -- the
+// filter convention every spec reader takes, so an unknown restriction can
+// never widen the grant. The base word itself must be `Activated`
+// (case-insensitive): a differently-named base admits nothing.
+func (e *Engine) gainsValidAbilitiesAdmits(spec string, ab *cards.SA) bool {
+	spec = strings.TrimSpace(spec)
+	if spec == "" {
+		return true
+	}
+	for alt := range strings.SplitSeq(spec, ",") {
+		alt = strings.TrimSpace(alt)
+		if alt == "" {
+			continue
+		}
+		// The token splits on the FIRST dot: the base kind, then the qualifier
+		// tail (kept whole -- a qualifier this grammar does not name fails
+		// closed below rather than being silently dropped).
+		dot := strings.IndexByte(alt, '.')
+		base, tail := alt, ""
+		if dot >= 0 {
+			base, tail = alt[:dot], alt[dot+1:]
+		}
+		if !strings.EqualFold(base, "Activated") {
+			continue
+		}
+		ok := true
+		for q := range strings.SplitSeq(tail, ".") {
+			switch gainsValidAbilitiesAdmitsCodes.Code(string(strings.TrimSpace(q))) {
+			case gainsValidAbilitiesAdmitsEmpty:
+				// A trailing dot ("Activated."): no qualifier, vacuous.
+			case gainsValidAbilitiesAdmitsManaAbility:
+				ok = ok && !cards.IsManaAbilitySA(ab)
+			case gainsValidAbilitiesAdmitsLoyalty:
+				ok = ok && !e.isLoyaltyAbility(ab)
+			case gainsValidAbilitiesAdmitsLoyaltyX:
+				ok = ok && e.isLoyaltyAbility(ab)
+			default:
+				// Unmodelled qualifier: fail closed for this alternative.
+				ok = false
+			}
+		}
+		if ok {
+			return true
+		}
+	}
+	return false
+}
+
+// gainedActivationsUsed counts how many times the ACTIVATED ability at
+// foreign face-local index idx of the foreign card `foreign` has been
+// activated FROM the affected object id this turn. GainedAbilityPush events
+// name all three (Obj = recipient, IDs[0] = foreign card, Amount = index), so
+// the replayable log is the memory -- the loyaltyActivationsThisTurn fold
+// pattern. TurnChange resets the count, and so does the RECIPIENT's zone
+// change (CR 400.7: a Mairsil that leaves and returns is a new object, and
+// "Mairsil can activate each of those abilities only once each turn" is
+// about that object). The caged card's own zone never matters here.
+//
+// With thisTurn false it is the fold over the recipient's whole current stint
+// (the lent ability's own GameActivationLimit$, CR 602.5b "activate only
+// once").
+func (e *Engine) gainedActivationsUsed(id, foreign state.ObjID, idx int, thisTurn bool) int {
+	used := 0
+	// CR 400.7: a recipient that changed zones is a new object with its own
+	// per-turn allowance, so only its current stint's activations count.
+	from := e.objectStintStart(id)
+	for i := range e.L.Events[from:] {
+		ev, sign := activationCounted(e.L.Events[from+i])
+		switch ev.Kind {
+		case events.TurnChange:
+			if thisTurn && int(ev.Player) < len(e.G.Players) {
+				used = 0
+			}
+		case events.GainedAbilityPush, events.ManaActivate:
+			// A gained MANA ability never goes on the stack, so its
+			// activation is the ManaActivate marker carrying the same
+			// (recipient, foreign card, index) triple (gainedManaRef); a
+			// printed mana marker carries no IDs and never matches.
+			if ev.Obj == id && len(ev.IDs) > 0 && ev.IDs[0] == foreign && int(ev.Amount) == idx {
+				used += sign
+			}
+		}
+	}
+	return used
+}
+
+var grantedKeywordLinesFullKeys = state.NewNameSet(cards.GrantedKeywordHeadNames()...)
+
+type gainsValidAbilitiesAdmitsCode uint16
+
+const (
+	gainsValidAbilitiesAdmitsEmpty gainsValidAbilitiesAdmitsCode = iota + 1
+	gainsValidAbilitiesAdmitsManaAbility
+	gainsValidAbilitiesAdmitsLoyalty
+	gainsValidAbilitiesAdmitsLoyaltyX
+)
+
+var gainsValidAbilitiesAdmitsCodes = state.NewStrCodes(
+	state.StrEntry[gainsValidAbilitiesAdmitsCode]{Key: "", Val: gainsValidAbilitiesAdmitsEmpty},
+	state.StrEntry[gainsValidAbilitiesAdmitsCode]{Key: "!ManaAbility", Val: gainsValidAbilitiesAdmitsManaAbility},
+	state.StrEntry[gainsValidAbilitiesAdmitsCode]{Key: "!Loyalty", Val: gainsValidAbilitiesAdmitsLoyalty},
+	state.StrEntry[gainsValidAbilitiesAdmitsCode]{Key: "Loyalty", Val: gainsValidAbilitiesAdmitsLoyaltyX},
+)

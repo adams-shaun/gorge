@@ -1,0 +1,44 @@
+Ashcloud Phoenix
+Avenge
+Boltbender
+Cataclysmic Gearhulk
+Coveted Jewel
+Cut Short
+Deluxe Dragster
+Dromoka's Command
+Fertilid
+Flamerush Rider
+Folk Hero
+Forgotten Ancient
+Gift of Immortality
+Hercules, Olympian Hero
+Heroic Return
+Inscription of Abundance
+Jocasta, Automaton Avenger
+Kasla, the Broken Halo
+Kaust, Eyes of the Glade
+Mirror-Style Master
+Noxious Gearhulk
+Obscuring Aether
+Panoptic Projektor
+Path of the Ghosthunter
+Path of the Pyromancer
+Path of the Schemer
+Printlifter Ooze
+Promise of Loyalty
+Scarlet Witch, Chaotic Avenger
+Semester's End
+Tesak, Judith's Hellhound
+Together Forever
+Uncivil Unrest
+Unexplained Absence
+West Coast Expansion
+Yedora, Grave Gardener
+face:Dusk // Dawn#1
+face:Foulmire Knight // Profane Insight#1
+face:Heaven // Earth#1
+face:Murderous Rider // Swift End#1
+face:Order of Midnight // Alter Fate#1
+face:Smitten Swordmaster // Curry Favor#1
+face:Wear // Tear#1
+fuse:Wear // Tear

@@ -1,0 +1,185 @@
+package effects
+
+import (
+	"slices"
+	"strings"
+
+	"github.com/adams-shaun/gorge/engine/cards"
+	"github.com/adams-shaun/gorge/engine/decision"
+	"github.com/adams-shaun/gorge/engine/events"
+	"github.com/adams-shaun/gorge/engine/state"
+)
+
+func init() {
+	Register("ChangeCombatants", effChangeCombatants)
+}
+
+// effChangeCombatants implements api:ChangeCombatants's Attacking$ True shape
+// (Misleading Signpost, Portal Mage, Windshaper Planetar, and the conjure-and-attack
+// Kari Zev, Crew of Two / Stormforged Armor pair): reselect which player each
+// defined attacking creature is attacking. Forge's ChangeCombatantsEffect +
+// SpellAbilityEffect.addToCombat condensed to what gorge models:
+//
+//   - only a creature actually attacking, and only in its controller's OWN
+//     combat (CR 506.3b — Forge's combat.getAttackingPlayer().equals(
+//     c.getController()); gorge combat is always the active player's, so the
+//     guard is Controller == g.Active),
+//   - the candidate defenders are ALL living players the attacker may be
+//     pointed at — every living seat except its controller, the same
+//     enumeration askAttackers offers the KAttackers decision (Forge's
+//     getAllPossibleDefenders; planeswalker defenders are out of scope —
+//     walkers are not attackable in this build),
+//   - the resolving controller (Ctx.Controller) picks one per attacker; the
+//     answer emits one CombatRetarget per attacker ONLY when the
+//     answer moves the attack — Forge's addToCombat acts only when the
+//     chosen defender does not already have this attacker
+//     (defender != nil && !combat.getAttackersOf(defender).contains(c)), so
+//     answering the attacker's CURRENT defender is a true no-op that keeps
+//     the existing block list intact — and the re-pointed attack is
+//     unblocked (the event's Apply case clears BlockedBy — Forge's
+//     removeFromCombat + addAttacker + setBlocked(false)),
+//   - the re-pointing fires NO new trigger and does not touch
+//     AttacksThisTurn: it is not a declaration (which is exactly why the new
+//     Kind exists instead of reusing DeclareAttackers/TokenAttacks).
+//
+// The ask is the "choice" KChoose transport (ChooseCard/ChoosePlayer/
+// ChangeTargets' shared seam), with the ask's ResumeTarget carrying the
+// asking attacker's index in the deterministic Defined$ walk; each attacker's
+// ask is answered in place via AskTape. The no-host stand-in
+// keeps the original defender and records one Note — never a guessed
+// defender. An attacker whose only candidate defender is the one it already
+// attacks asks nothing: the decision's every answer is the same no-op, so a
+// decision nobody could answer differently is never emitted (the
+// effDiscard strict-supersets rule).
+//
+// Out of scope, each LOUD (a Note naming the shape, then no move — the
+// registered equivalent of the unimplemented-API fallback these SAs used to
+// hit): every other Attacking$ value (Player.OpponentOf CardController
+// capricopian, TargetedPlayer
+// portal_manipulator — needs parent-target/trigger-referent plumbing that
+// does not exist, and portal_manipulator's ask rides a DEEPER sub the
+// generic pre-ask never reaches; `.Defending & Valid Planeswalker.Defending`
+// tahngarth_first_mate — needs planeswalker defenders, which do not exist).
+// Optional$ True (Tuvok, Windshaper Planetar) poses a per-attacker yes/no
+// "reselect?" confirm to the controller before the defender ask; "no" (or no
+// host to answer) keeps the attack where it is, with nothing emitted.
+// Forge's re-point of pending trigger roles (OriginalDefender/
+// DefendingPlayer on already-queued stack objects) is out of scope too.
+func effChangeCombatants(h Host, c *Ctx, sa *cards.SA) {
+	mode := strings.TrimSpace(sa.ParamStr(cards.PKAttacking))
+	if mode == "RememberedPlayer" {
+		// Midnight Crusader Shuttle's stolen creature joins the current combat
+		// attacking the villainous-choice victim. It was not declared as an
+		// attacker; TokenAttacks records that distinction and is replayable.
+		// RememberedPlayer names player entries only: Defined()'s spelling
+		// "RememberedPlayer" is not an object referent and would lose them.
+		var players []state.PlayerID
+		for _, t := range c.Remembered {
+			if t.IsPlayer && !slices.Contains(players, t.Player) {
+				players = append(players, t.Player)
+			}
+		}
+		g := h.Game()
+		if len(players) != 1 || g.Step < state.StepDeclareAttackers || g.Step > state.StepEndCombat {
+			h.Emit(events.Event{Kind: events.Note, Obj: c.Source, Text: "ChangeCombatants RememberedPlayer has no combat defender"})
+			return
+		}
+		for _, t := range Defined(h, c, sa) {
+			if t.IsPlayer {
+				continue
+			}
+			if o := g.Obj(t.Obj); o != nil && o.Zone == state.ZBattlefield && o.Controller == g.Active && !o.IsAttacking && players[0] != o.Controller && !g.Players[players[0]].Lost {
+				h.Emit(events.Event{Kind: events.TokenAttacks, Obj: o.ID, Player: o.Controller, IDs: []state.ObjID{state.ObjID(players[0])}})
+			}
+		}
+		return
+	}
+	if mode != "True" {
+		h.Emit(events.Event{Kind: events.Note, Obj: c.Source,
+			Text: "ChangeCombatants Attacking$ " + mode + " is not implemented; no combatant changed"})
+		return
+	}
+	// Each attacker's defender pick is answered in place, so every attacker
+	// in the Defined$ walk poses its own ask. The shared per-chooser cursor
+	// is cleared here, as it always has been.
+	c.ChoiceTarget = 0
+	optional := strings.EqualFold(strings.TrimSpace(sa.ParamStr(cards.PKOptional)), "True")
+	g := h.Game()
+	for idx, t := range Defined(h, c, sa) {
+		if t.IsPlayer || t.Obj == 0 {
+			continue
+		}
+		o := g.Obj(t.Obj)
+		if o == nil || o.Zone != state.ZBattlefield || !o.IsAttacking {
+			// A non-attacker (or one that left the battlefield, or combat)
+			// is a no-op — Forge's addToCombat requires isCreature() and
+			// an active combat.
+			continue
+		}
+		if o.Controller != g.Active {
+			// CR 506.3b: a creature attacks only in its controller's own
+			// combat; gorge combat is always the active player's.
+			continue
+		}
+		// Candidate defenders: every living seat except the attacker's
+		// controller, in the deterministic AliveFrom seat walk — the same
+		// enumeration askAttackers offers the KAttackers decision.
+		var candidates []state.PlayerID
+		for _, q := range g.AliveFrom(0) {
+			if q != o.Controller {
+				candidates = append(candidates, q)
+			}
+		}
+		if len(candidates) == 0 {
+			h.Emit(events.Event{Kind: events.Note, Obj: c.Source, Player: o.Controller,
+				Text: "no legal defender to reselect " + publicObjName(g, o.ID) + " against"})
+			continue
+		}
+		if len(candidates) == 1 && candidates[0] == o.Attacking {
+			// The only legal answer keeps the attack where it is: no
+			// decision anybody could answer differently is ever emitted.
+			continue
+		}
+		if optional {
+			conf := &decision.Decision{Player: c.Controller, Kind: decision.KChoose,
+				Source: c.Source, Min: 1, Max: 1,
+				ResumeKind: "changecombatants_optional", ResumeSA: sa, ResumeTarget: idx,
+				Prompt: "Reselect which player " + publicObjName(g, o.ID) + " attacks?",
+				Options: []decision.Option{
+					{Index: 0, Kind: "yes", Label: "Yes", Player: c.Controller},
+					{Index: 1, Kind: "no", Label: "No", Player: c.Controller},
+				}}
+			// No answer served is "no": never guess a defender.
+			if ans, ok := AskTape(h, conf); !ok || !tapeAnswerYes(ans) {
+				continue
+			}
+		}
+		d := &decision.Decision{Player: c.Controller, Kind: decision.KChoose,
+			Source: c.Source, Min: 1, Max: 1,
+			ResumeKind: "choice", ResumeSA: sa, ResumeTarget: idx,
+			Prompt: "Choose which player " + publicObjName(g, o.ID) + " attacks"}
+		for _, q := range candidates {
+			opt := decision.Option{Index: len(d.Options), Kind: "player", Player: q}
+			if int(q) < len(g.Players) {
+				opt.Label = g.SeatFacingName(q)
+			}
+			d.Options = append(d.Options, opt)
+		}
+		if ans, ok := AskTape(h, d); ok {
+			// Answered in place: emit the reselect only when it actually
+			// MOVES the attack — Forge's addToCombat acts only when the
+			// chosen defender does not already have this attacker, so
+			// answering the current defender is a true no-op that preserves
+			// BlockedBy. A malformed non-player answer also keeps the
+			// original defender. Then the later attackers.
+			if pick := ChoiceAnswerTargets(ans); len(pick) > 0 && pick[0].IsPlayer && pick[0].Player != o.Attacking {
+				h.Emit(events.Event{Kind: events.CombatRetarget, Obj: o.ID, Player: pick[0].Player})
+			}
+			continue
+		}
+		// No answer served: keep the original defender and record one Note,
+		// never guessing a defender.
+		h.Emit(events.Event{Kind: events.Note, Obj: c.Source, Player: o.Controller,
+			Text: "no engine host: " + publicObjName(g, o.ID) + " keeps attacking its current defender"})
+	}
+}

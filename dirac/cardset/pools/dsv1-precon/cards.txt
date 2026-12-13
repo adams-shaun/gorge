@@ -1,0 +1,258 @@
+Abrade
+Adaptive Omnitool
+Aether Spellbomb
+Aetherize
+All Is Dust
+Always Watching
+Angel of Finality
+Angel of Vitality
+Angel of the Ruins
+Angelic Destiny
+Angelic Field Marshal
+Angelic Sleuth
+Anger
+Arachnogenesis
+Arasta of the Endless Web
+Arcane Signet
+Archangel of Tithes
+Atsushi, the Blazing Sky
+Austere Command
+Basilisk Collar
+Beast Whisperer
+Beast Within
+Birds of Paradise
+Bishop of Wings
+Bite Down
+Bitter Reunion
+Blasphemous Act
+Bonders' Enclave
+Breaching Dragonstorm
+Breath Weapon
+Broodstar
+Buried Ruin
+Carnage Tyrant
+Carnelian Orb of Dragonkind
+Chain Reaction
+Challenger Troll
+Chandra's Ignition
+Chaos Warp
+Chief of the Foundry
+Cleansing Nova
+Clifftop Lookout
+Collective Resistance
+Colossal Majesty
+Commander's Sphere
+Count on Luck
+Counterspell
+Court of Grace
+Crucible of Fire
+Cultivator's Caravan
+Curious Altisaur
+Cursed Mirror
+Cut a Deal
+Darksteel Citadel
+Darksteel Juggernaut
+Day of Judgment
+Dazzling Angel
+Defy Death
+Destroy Evil
+Dragon Tempest
+Dragon's Hoard
+Dragonhawk, Fate's Tempest
+Dragonlord's Servant
+Dragonmaster Outcast
+Dragonspeaker Shaman
+Dragonstorm Globe
+Drakuseth, Maw of Flames
+Dungrove Elder
+Duplicant
+Elder Gargaroth
+Elemental Bond
+Elvish Mystic
+Emeria Shepherd
+Endless Atlas
+Etherium Sculptor
+Exemplar of Light
+Exorcise
+Ezuri's Predation
+Fall from Favor
+Fateful Absence
+Fire Diamond
+Firemane Commando
+Firespitter Whelp
+Forest
+Forgotten Cave
+Forsaken Monument
+Foundry Inspector
+Foundry of the Consuls
+Fyndhorn Elves
+Garruk's Packleader
+Garruk's Uprising
+Ghalta, Primal Hunger
+Giada, Font of Hope
+Gigantosaurus
+Goddric, Cloaked Reveler
+Goldlust Triad
+Goreclaw, Terror of Qal Sisma
+Graaz, Unstoppable Juggernaut
+Grasp of Fate
+Harmonize
+Haven of the Spirit Dragon
+Hazoret's Monument
+Hedron Archive
+Hellkite Charger
+Herald of Eternal Dawn
+Herald of War
+Herald's Horn
+Heraldic Banner
+Hit the Mother Lode
+Hulking Raptor
+Ichor Wellspring
+Ilysian Caryatid
+Inspiring Overseer
+Invoke the Divine
+Island
+Kappa Cannoneer
+Kenrith's Transformation
+Lathliss, Dragon Queen
+Launch Mishap
+Leyline Tyrant
+Lightning Bolt
+Linvala, the Preserver
+Llanowar Elves
+Llanowar Tribe
+Lonely Sandbar
+Loot, Exuberant Explorer
+Lyra Dawnbringer
+Magmaquake
+Mana Geyser
+Managorger Hydra
+Marble Diamond
+Master Transmuter
+Master of Etherium
+Mazemind Tome
+Memory Guardian
+Merchant of Truth
+Metallic Mimic
+Meteor Golem
+Metropolis Reformer
+Mind Stone
+Mind's Eye
+Minion of the Mighty
+Misleading Signpost
+Monstrous Onslaught
+Mosswort Bridge
+Mountain
+Myr Battlesphere
+Myr Retriever
+Negate
+Nettlecyst
+Nevinyrral's Disk
+Nogi, Draco-Zealot
+Norn's Choirmaster
+Orb of Dragonkind
+Ornithopter of Paradise
+Outpost Siege
+Overwhelming Stampede
+Padeem, Consul of Innovation
+Palladium Myr
+Paradise Druid
+Parapet Thrasher
+Patchwork Banner
+Plains
+Propaganda
+Psychosis Crawler
+Pugnacious Hammerskull
+Pull from Tomorrow
+Radiant Fountain
+Ram Through
+Rapacious Dragon
+Regal Imperiosaur
+Remote Isle
+Research Thief
+Reya Dawnbringer
+Rhonas the Indomitable
+Rhonas's Monument
+Righteous Valkyrie
+Ripjaw Raptor
+Rishkar's Expertise
+Rishkar, Peema Renegade
+Rogue's Passage
+Sai, Master Thopterist
+Sarkhan, Dragon Ascendant
+Scavenger Grounds
+Scavenging Ooze
+Scourge of Valkas
+Scourge of the Throne
+Scrapshooter
+Scrawling Crawler
+Search the Premises
+Secluded Steppe
+Secret Rendezvous
+Segovian Angel
+Sephara, Sky's Blade
+Seraph Sanctuary
+Seraph of the Sword
+Serra Avenger
+Shamanic Revelation
+Shimmer Dragon
+Shimmer Myr
+Shivan Devastator
+Silver Myr
+Skyline Despot
+Skysovereign, Consul Flagship
+Sol Ring
+Soul-Guide Lantern
+Speaker of the Heavens
+Spinerock Knoll
+Spire Golem
+Spit Flame
+Starnheim Aspirant
+Steel Hellkite
+Steel Leaf Champion
+Steel Overseer
+Sunblast Angel
+Surrak and Goreclaw
+Surrak, the Hunt Caller
+Swiftfoot Boots
+Swords to Plowshares
+Tamiyo's Logbook
+Tamiyo's Safekeeping
+Tangleweave Armor
+Taurean Mauler
+Temple of the False God
+Terrian, World Tyrant
+Terror of Mount Velus
+The Elder Dragon War
+Thickest in the Thicket
+Thirst for Knowledge
+Thopter Fabricator
+Thopter Spy Network
+Thought Monitor
+Thought Vessel
+Thoughtcast
+Thraben Watcher
+Thrashing Brontodon
+Thrill of Possibility
+Thunderbreak Regent
+Thundermane Dragon
+Tome of Legends
+Tranquil Thicket
+Tyrant's Familiar
+Unexpected Windfall
+Unnatural Growth
+Utvara Hellkite
+Valorous Stance
+Vanguard Seraph
+Vanquisher's Banner
+Vedalken Archmage
+Verdant Sun's Avatar
+War Room
+Warstorm Surge
+Whiptongue Hydra
+Whirler Rogue
+Whisperer of the Wilds
+Witch's Clinic
+Wojek Investigator
+Yeva, Nature's Herald
+Youthful Valkyrie

@@ -1,0 +1,591 @@
+package rules
+
+// resolve_board.go is the rules side of the resolution kernel
+// (engine/rules/resolve): the Engine cluster the kernel's state lives in,
+// and resolveBoard, which implements resolve.Board over the Engine itself so
+// the kernel drives the engine without holding it.
+
+import (
+	"sync"
+	"sync/atomic"
+
+	"github.com/adams-shaun/gorge/engine/cards"
+	"github.com/adams-shaun/gorge/engine/decision"
+	"github.com/adams-shaun/gorge/engine/effects"
+	"github.com/adams-shaun/gorge/engine/events"
+	"github.com/adams-shaun/gorge/engine/rules/resolve"
+	"github.com/adams-shaun/gorge/engine/state"
+)
+
+// engineResolveKernel is the resolution kernel's Engine cluster.
+type engineResolveKernel struct {
+	// tape is the kernel's per-engine state (resolve.Kernel carries its own
+	// per-field clone tags; cloneWith copies tape.ForClone()).
+	tape resolve.Kernel `clone:"deep"`
+	// tapeSpare recycles the storage of a checkpoint dropped unused (its
+	// resolution finished, or went legacy, without posing a tape ask -- no
+	// clone can have shared it), so the next checkpoint allocates nothing.
+	// Release carries it in Spare.tapeCkpt, so a search's per-simulation
+	// engines recycle it too.
+	tapeSpare Spare `clone:"reset"`
+	// tapeHeldHook and tapeHeldStats are the harness observers a restore
+	// parked while the recorded prefix re-executes: the prefix
+	// was already observed once. resolveBoard.Observe re-attaches them.
+	tapeHeldHook  func(p state.PlayerID, source state.ObjID, sa *cards.SA) `clone:"hook"`
+	tapeHeldStats *PaymentPlanStats                                        `clone:"hook"`
+	// tapeHeldStaticHook is StaticTriggerHook parked the same way.
+	tapeHeldStaticHook func(p state.PlayerID, source state.ObjID, sa *cards.SA) `clone:"hook"`
+	// tapeGranted is set when a converted engine-posed ask (the CR 603.5
+	// optional-trigger yes/no) completed its resolution in line through the
+	// legacy answer's continuation, whose tail already logged the CR 117.3b
+	// grant: handlePriority consumes it instead of logging a second one.
+	// Transient within one Submit.
+	tapeGranted bool `clone:"reset"`
+	// tapeWindowAsking is set while a resolution-time payment window asks
+	// through the kernel (windowAsk): its own holder is open by design, so
+	// Busy looks past it. Transient within one ask.
+	tapeWindowAsking bool `clone:"reset"`
+	// hostAsking is nonzero inside Engine.Ask (effects.Host.Ask): the one
+	// ask whose continuation is a resume point, never a boundary decision.
+	hostAsking int `clone:"reset"`
+	// tapeOffStackAsking is set while an off-stack mana ability's colour
+	// choice, or an activation its unless window makes, asks through the
+	// kernel (askOffStackMana, tapeManaWindow): its own frame is open by
+	// design, so Busy looks past it.
+	tapeOffStackAsking bool `clone:"reset"`
+	// tapeEpoch counts the kernel's restores of this engine. A restore
+	// rewinds the engine's state in place under the same Game and Log
+	// pointers and the re-run then logs past the recorded prefix again, so a
+	// reader that caches derived facts by log position (botpolicy's
+	// incremental board, through BoardReadKey) cannot see the rewind; the
+	// epoch is part of that key.
+	tapeEpoch uint32 `clone:"reset"`
+}
+
+// resolveBoard is the Engine itself under the kernel's method set: asResolve
+// is a pointer conversion, so handing the kernel its Board allocates nothing.
+type resolveBoard Engine
+
+var _ resolve.Board = (*resolveBoard)(nil)
+
+func asResolve(e *Engine) *resolveBoard { return (*resolveBoard)(e) }
+
+// TapeAnswer implements effects' ask seam (effects.AskTape) for the
+// converted ask sites: inside a tape run the decision is posed and either
+// answered from the tape or the run unwinds; with a synchronous answerer it
+// is posed and answered inline (an UnlessCost$ election included: it settles
+// in line, unlessAnswerSettle). ok false: no run serves it, and the asking
+// site takes its deterministic default.
+func (e *Engine) TapeAnswer(d *decision.Decision) (decision.Intent, bool) {
+	if e.gameDecided() {
+		// A decided game poses nothing (the kernel asks no one after a loss):
+		// an as-enters choice of a card the loss's SBA sweep returns (CR
+		// 610.3d) takes its deterministic default instead.
+		return decision.Intent{}, false
+	}
+	return e.tape.Answer(asResolve(e), d)
+}
+
+// TapeRun implements effects' tapeRunSeam: whether the tape is unwinding, and
+// the harness's forced coin-flip results (CoinFlipHook, nil in every live
+// game).
+func (e *Engine) TapeRun() effects.TapeRun {
+	return effects.TapeRun{Unwinding: e.tape.Unwinding(), ForcedCoinFlip: e.CoinFlipHook}
+}
+
+// SetTapeAnswerer installs (nil removes) e's synchronous answerer: an engine
+// whose every seat is a policy answers a converted mid-resolution ask inline,
+// so the kernel takes no checkpoint and re-executes nothing. A clone never
+// inherits it. Inline answers bypass per-decision observers, so a training
+// collector must not install one.
+func SetTapeAnswerer(e *Engine, f resolve.Answerer) { e.tape.SetAnswerer(f) }
+
+// TapePosed reports whether e has a tape resolution posed (S0 held).
+func TapePosed(e *Engine) bool { return e.tape.Posed() }
+
+func (b *resolveBoard) Log() *events.Log { return b.L }
+
+func (b *resolveBoard) Pending() *decision.Decision { return b.pending }
+
+func (b *resolveBoard) Busy() bool {
+	e := (*Engine)(b)
+	// An off-stack mana resolution (CR 605.3: a mana ability never uses the
+	// stack) routes its asks through its own activation continuation
+	// (askOffStackMana), not the resolution's: a converted site inside one
+	// asks through the legacy path.
+	if e.tapeWindowAsking && (e.offStackMana == nil || e.tapeOffStackAsking) &&
+		(e.UnlessPayment == nil || e.UnlessPayment.Tape) {
+		// windowAsk's own window: the holder it asks for is open by design.
+		return false
+	}
+	if u := e.UnlessPayment; u != nil && u.Tape && e.offStackMana == nil &&
+		e.cumulative == nil && e.triggerCost == nil && e.echo == nil {
+		// A tape-driven unless payment is the kernel's own, not a legacy
+		// suspension: an ask its component walk reaches (a discard's
+		// madness election) is served in place.
+		return false
+	}
+	return e.Suspended() || (e.offStackMana != nil && !offStackTapeServed(e))
+}
+
+func (b *resolveBoard) StartsResolution(d *decision.Decision, in decision.Intent) bool {
+	e := (*Engine)(b)
+	if d.Kind == decision.KChoose && e.choosing == chooseOpening && !e.Suspended() {
+		// A pregame "begin the game with" effect: its entry is asked inside
+		// this one Submit.
+		return len(in.Choices) > 0 && firstChosen(d, in).Kind == "opening_yes"
+	}
+	if in.Payment != nil || in.Announce != nil || e.Suspended() {
+		return false // a legacy suspension is in flight; never nest a tape run in it
+	}
+	if d.Kind == decision.KChoose {
+		// A turn-up's cost answer whose TurnFaceUp replacement may ask
+		// (turnup_tape.go).
+		return e.choosing == chooseTurnUp && e.turnUp != nil && tapeTurnUpReplMayAsk(e)
+	}
+	if d.Kind == decision.KReplacement {
+		// The answer to a CR 616.1 order choice runs the chosen body inside
+		// this Submit: a body that asks (a shock land's pay-life election
+		// behind a competing untap) is posed and answered from the tape,
+		// not taken at its no-run default.
+		return tapeReplChoiceMayAsk(e)
+	}
+	if d.Kind != decision.KPriority {
+		return false
+	}
+	switch first := firstChosen(d, in); first.Kind {
+	case optPlayLand:
+		return true
+	case optActivate:
+		// A mana ability whose rider may ask (offstack_mana_rider_tape.go).
+		return tapeManaRiderMayAsk(e, in.Player, first.Obj)
+	case optPass:
+		if e.G.Passes+1 < int32(e.G.AliveCount()) {
+			return false
+		}
+		return len(e.G.Stack) > 0 || tapeStepMayAsk(e)
+	case optTurnFaceUp:
+		return len(in.Choices) > 0 && tapeTurnUpReplMayAsk(e)
+	}
+	return false
+}
+
+// modalLandMode is the priority option's back-face selection (legal_walk_hand.go).
+const modalLandMode = "modal_land"
+
+func (b *resolveBoard) MayAsk(d *decision.Decision, in decision.Intent) bool {
+	e := (*Engine)(b)
+	if d.Kind == decision.KChoose && e.choosing == chooseTurnUp {
+		return true // a turn-up: StartsResolution already proved it may ask
+	}
+	if d.Kind == decision.KReplacement {
+		return true // StartsResolution already proved a body may ask
+	}
+	first := firstChosen(d, in)
+	switch first.Kind {
+	case optActivate, optTurnFaceUp:
+		return true // StartsResolution already proved the rider may ask
+	case optPlayLand:
+		// Modal lands flip before entering the ordinary land-play flow. The
+		// replacement predicate reads only the currently selected face, so it
+		// cannot safely rule out an ask on the selectable back face. Keep the
+		// checkpoint conservative; ManaConvert elections are still suppressed
+		// by the land cast flow itself.
+		if first.Mode == modalLandMode {
+			return true
+		}
+		// in.Player, not the option's Player field: a play_land option
+		// leaves Player at its zero value, so a seat-1 land play judged a
+		// You-scoped ManaConvert static (North Star) as seat 0's.
+		return tapeLandMayAsk(e, in.Player, first.Obj)
+	}
+	if len(e.G.Stack) == 0 {
+		return tapeLandMayAsk(e, in.Player, first.Obj)
+	}
+	return tapeMayAsk(e)
+}
+
+func (b *resolveBoard) Checkpoint() resolve.Snapshot {
+	e := (*Engine)(b)
+	if e.tapeSpare.objs == nil {
+		// No checkpoint of this engine's own to recycle (its first
+		// resolution, or its last one is still shared): take a dropped one
+		// from any engine, so a run of short games recycles too.
+		if h, _ := tapeSparePool.Get().(*Spare); h != nil {
+			e.tapeSpare, *h = *h, Spare{}
+			tapeHolders.Put(h)
+		}
+	}
+	cp := e.CloneInto(&e.tapeSpare)
+	// A checkpoint belongs to this engine's lineage and resumes it, so carry
+	// the hypothetical planner and its per-player ordinal counters: Clone
+	// deliberately drops them (a search world must not inherit the live
+	// game's planner), but Restore reinstalls them from here.
+	if e.rng != nil && e.rng.chance != nil && cp.rng.chance != nil {
+		cp.rng.chance.planner = e.rng.chance.planner
+		cp.rng.chance.chancePlanner = e.rng.chance.chancePlanner
+		cp.rng.chance.shuffleOrdinals = cloneShuffleOrdinals(e.rng.chance.shuffleOrdinals)
+	}
+	return cp
+}
+
+// cloneShuffleOrdinals copies a planner's per-player shuffle counters so a
+// checkpoint and the engine it came from advance independently.
+func cloneShuffleOrdinals(in map[state.PlayerID]int) map[state.PlayerID]int {
+	if in == nil {
+		return nil
+	}
+	out := make(map[state.PlayerID]int, len(in))
+	for p, n := range in {
+		out[p] = n
+	}
+	return out
+}
+
+// Drop recycles S0 into the process-wide pool rather than into the engine,
+// so storage an engine dropped outlives the engine (a game's last checkpoint
+// seeds the next game's first).
+func (b *resolveBoard) Drop(s resolve.Snapshot) { tapePut(s.(*Engine).Release()) }
+
+// tapeSparePool holds dropped checkpoints' storage (*Spare) any engine's next
+// checkpoint may adopt; tapeHolders recycles the empty *Spare holders. Reuse
+// is invisible to the game (Spare's contract), so which engine's storage a
+// checkpoint adopts never reaches an event.
+var tapeSparePool, tapeHolders sync.Pool
+
+func tapePut(sp Spare) {
+	h, _ := tapeHolders.Get().(*Spare)
+	if h == nil {
+		h = new(Spare)
+	}
+	*h = sp
+	tapeSparePool.Put(h)
+}
+
+// Restore makes the engine a fresh copy of the checkpoint in place. The
+// copy is written into the live engine's own storage (the live state it
+// replaces is dead: it is released, minus its log arrays, and S0 is cloned
+// into what it freed), and the live log keeps its arrays: S0's history is
+// their prefix, so the log rewinds to S0's chain state with a verify window
+// over the recorded events (events.Log.RewindTo). The Game and Log pointers
+// hosts and tests hold, the kernel's own state and the per-engine pools keep
+// their identity.
+//
+// A hypothetical world's checkpoint carries an RNG splice (cp.World): the
+// re-run draws S0's own generator for exactly the draws the prefix had made
+// when the world was forked, then switches to the world's reseeded generator,
+// so nothing after the fork reads S0's true future.
+func (b *resolveBoard) Restore(cp *resolve.Checkpoint, evEnd int) {
+	e := (*Engine)(b)
+	s0 := cp.S0.(*Engine)
+	g, l := e.G, e.L
+	arenaOn := e.decArena != nil && e.decArena.owner == e && e.decArena.on
+	kernel, epoch := e.tape, e.tapeEpoch+1
+	hook, stats := e.ManaAbilityHook, e.PaymentStats
+	if hook == nil && stats == nil {
+		hook, stats = e.tapeHeldHook, e.tapeHeldStats // already parked
+	}
+	staticHook := e.StaticTriggerHook
+	if staticHook == nil {
+		staticHook = e.tapeHeldStaticHook // already parked
+	}
+	// The forced coin-flip hook is not an observer: the re-executed prefix
+	// must replay the same forced results (forcedFlips rewinds its cursor
+	// by the log), so it stays attached instead of being parked or dropped.
+	coinHook := e.CoinFlipHook
+	// The taped die-roll override is the same kind of forced result: the
+	// re-executed prefix must replay the recorded rolls (draw rewinds its
+	// cursor by the log, like forcedFlips), so it stays attached too.
+	dieRoll := e.dieRollOverride
+	evs, ints := l.Events, l.Intents
+	l.Events, l.Intents = nil, nil
+	// The decision arena stays out of the release: Release clears its
+	// chunks for reuse, and every decision it posed must keep its Options
+	// for the engine's whole life (a host holds them past the answer).
+	arena := e.decArena
+	if arena != nil && arena.owner != e {
+		arena = nil
+	}
+	e.decArena = nil
+	heapAsks := e.arenaHeapAsks
+	// The genesis manifest table is immutable for a game's whole lineage, so
+	// S0's is the live engine's -- except in a closed search world, whose
+	// table is redacted to the searching seat's own list (UseDeckManifests).
+	// Keep the live one: a re-run must not restore the opponents' real lists.
+	manifests := e.deckManifests
+	sp := e.Release()
+	l.Events, l.Intents = evs, ints
+	sc := s0.CloneInto(&sp)
+	// Resume the checkpoint's planner where it left off. Clone dropped it,
+	// and dropping it here would turn the lineage's next shuffle into an
+	// unplanned draw (Section 11.6).
+	if s0.rng != nil && s0.rng.chance != nil && sc.rng.chance != nil {
+		sc.rng.chance.planner = s0.rng.chance.planner
+		sc.rng.chance.chancePlanner = s0.rng.chance.chancePlanner
+		sc.rng.chance.shuffleOrdinals = cloneShuffleOrdinals(s0.rng.chance.shuffleOrdinals)
+	}
+	sc.rng.forked = false
+	if w, ok := cp.World.(*rngSplice); ok {
+		sc.rng.splice = w
+		// Stay a hypothetical engine across the prefix (SubmitHypothetical
+		// requires a chance state); the splice replaces it with the world's
+		// own at the fork point, discarding the prefix's records.
+		sc.rng.chance = w.next.chance.clone()
+		if s0.rng != nil && s0.rng.chance != nil && s0.rng.chance.planner != nil {
+			sc.rng.chance.planner = s0.rng.chance.planner
+			sc.rng.chance.shuffleOrdinals = cloneShuffleOrdinals(s0.rng.chance.shuffleOrdinals)
+		}
+	}
+	l.RewindTo(s0.L, evEnd)
+	// A hypothetical world's card table and pool gates survive the restore:
+	// the re-run re-applies the world's HiddenIdentity events (the injected
+	// redeal), which read the table, and S0 predates them when the world was
+	// forked at a posed resolution. Both only ever grow within one world.
+	hypCards := g.HypotheticalCards
+	gates := [3]bool{e.setNameInPool, e.layer4InPool, e.controlStaticInPool}
+	*g = *sc.G
+	if hypCards != nil {
+		g.HypotheticalCards = hypCards
+	}
+	sc.L = l
+	*e = *sc
+	e.G, e.L = g, l
+	e.deckManifests = manifests
+	if hypCards != nil {
+		e.setNameInPool = e.setNameInPool || gates[0]
+		e.layer4InPool = e.layer4InPool || gates[1]
+		e.controlStaticInPool = e.controlStaticInPool || gates[2]
+	}
+	e.tape, e.tapeEpoch = kernel, epoch
+	if arena != nil {
+		e.decArena = arena
+	}
+	e.arenaHeapAsks = heapAsks
+	e.tapeHeldHook, e.tapeHeldStats = hook, stats
+	e.tapeHeldStaticHook = staticHook
+	e.CoinFlipHook = coinHook
+	e.dieRollOverride = dieRoll
+	tapeRebindOwner(e, sc, arenaOn)
+}
+
+// tapeRebindOwner moves the per-engine pools a restore adopted (cloneWith
+// bound them to the scratch copy sc) onto e, which took sc's contents by
+// value, and keeps a host-enabled decision arena on: without this every
+// re-execution dropped the pools and the arena and allocated afresh.
+// Owner-keyed caches (static scan reuse, walk block reuse,
+// the activation index) only miss and rebuild.
+func tapeRebindOwner(e *Engine, sc *Engine, arenaOn bool) {
+	if e.walkClsOwner == sc {
+		e.walkClsOwner = e
+	}
+	if e.actIndex.owner == sc {
+		e.actIndex.owner = e
+	}
+	if e.lookBackOwner == sc {
+		e.lookBackOwner = e
+	}
+	if e.previewOwner == sc {
+		e.previewOwner = e
+	}
+	if e.decArena != nil && e.decArena.owner == sc {
+		e.decArena.owner = e
+	}
+	if e.hypSpares != nil && e.hypSpares.owner == sc {
+		e.hypSpares.owner = e
+	}
+	if e.snapPool != nil && e.snapPool.owner == sc {
+		e.snapPool.owner = e
+	}
+	if arenaOn && e.decArena != nil {
+		// Keep the arena in the mode it had. The restore above put the
+		// engine's own arena pointer back (Restore's `e.decArena = arena`),
+		// so on=true is all that is needed -- calling SetDecisionArena(true)
+		// here would force SEARCH mode and switch off a live engine's
+		// per-Submit generation retirement (decision_arena_live.go), after
+		// which its decision slabs grow with the whole game.
+		e.decArena.on = true
+	}
+}
+
+func (b *resolveBoard) Observe() {
+	if b.tapeHeldHook != nil || b.tapeHeldStats != nil {
+		b.ManaAbilityHook, b.PaymentStats = b.tapeHeldHook, b.tapeHeldStats
+		b.tapeHeldHook, b.tapeHeldStats = nil, nil
+	}
+	if b.tapeHeldStaticHook != nil {
+		b.StaticTriggerHook, b.tapeHeldStaticHook = b.tapeHeldStaticHook, nil
+	}
+}
+
+func (b *resolveBoard) Validate(d *decision.Decision, in decision.Intent) error {
+	return submitValidate((*Engine)(b), d, in)
+}
+
+func (b *resolveBoard) Commit(d *decision.Decision, in decision.Intent) {
+	submitCommit((*Engine)(b), d, in)
+}
+
+func (b *resolveBoard) Submit(in decision.Intent) error { return (*Engine)(b).Submit(in) }
+
+func (b *resolveBoard) Pose(d *decision.Decision) { (*Engine)(b).ask(d) }
+
+func (b *resolveBoard) Record(d *decision.Decision, in decision.Intent) decision.Intent {
+	e := (*Engine)(b)
+	logged := cloneIntentForLog(in)
+	e.potentialAskSerial++
+	e.tape.LogIntent(e.L, logged)
+	e.emit(events.Event{Kind: events.DecisionMade, Player: logged.Player, Text: decisionMadeText(d.Kind, logged.Choices)})
+	e.pending = nil
+	// An answered converted ask is an ask this engine took (effects' askSeam
+	// AskCount): a primitive that asks whether its body asked -- the legacy
+	// path's suspension -- sees the served one too.
+	e.askCount++
+	// The asking code acts for the seat the decision is asked OF (a CR 722
+	// redirect), exactly as submitCommit re-seats a handler's intent.
+	ad, _ := actingView(d, logged)
+	acted := logged
+	acted.Player = ad.Player
+	tapeAnswerRecord(e, ad, acted)
+	return acted
+}
+
+func (b *resolveBoard) Emit(ev events.Event) { events.Emit(b.G, b.L, ev) }
+
+// tapeMissObserver receives one class string per predicate miss (a legacy
+// ask during a resolution the ask-free predicate exempted): the cardfuzz
+// miss census. Process-wide; nil (every production engine) costs one load.
+var tapeMissObserver atomic.Pointer[func(class string)]
+
+// SetTapeMissObserver installs (nil removes) the process-wide predicate-miss
+// observer and returns the previous one. f must be safe for concurrent use.
+func SetTapeMissObserver(f func(class string)) func(class string) {
+	var prev *func(string)
+	if f == nil {
+		prev = tapeMissObserver.Swap(nil)
+	} else {
+		prev = tapeMissObserver.Swap(&f)
+	}
+	if prev == nil {
+		return nil
+	}
+	return *prev
+}
+
+// tapeLegacyObserver receives one class string per legacy ask that ends a
+// tape run (resolve.Stats' LegacySwitch and Aborts): the census of ask sites
+// not yet converted onto the kernel. Process-wide, like
+// tapeMissObserver.
+var tapeLegacyObserver atomic.Pointer[func(class string)]
+
+// SetTapeLegacyObserver installs (nil removes) the process-wide legacy-ask
+// observer and returns the previous one. f must be safe for concurrent use.
+func SetTapeLegacyObserver(f func(class string)) func(class string) {
+	var prev *func(string)
+	if f == nil {
+		prev = tapeLegacyObserver.Swap(nil)
+	} else {
+		prev = tapeLegacyObserver.Swap(&f)
+	}
+	if prev == nil {
+		return nil
+	}
+	return *prev
+}
+
+// tapeLegacyAsked reports a legacy ask inside a tape run to the observer,
+// classed by switch/abort and the decision (kind/resume kind, or the
+// prompt's first words for an engine-posed ask with no resume kind).
+func tapeLegacyAsked(e *Engine, d *decision.Decision, aborts bool) {
+	f := tapeLegacyObserver.Load()
+	if f == nil {
+		return
+	}
+	class := "switch "
+	if aborts {
+		class = "abort  "
+	}
+	class += string(d.Kind)
+	if d.ResumeKind != "" {
+		class += "/" + d.ResumeKind
+	} else {
+		p := d.Prompt
+		if len(p) > 40 {
+			p = p[:40]
+		}
+		class += " \"" + p + "\""
+	}
+	(*f)(class + "  [" + tapeShape(e) + "]")
+}
+
+// tapeMissed reports a predicate miss to the observer, classed by the
+// resolving object's shape and the decision that reached the ask choke
+// point.
+func tapeMissed(e *Engine, d *decision.Decision) {
+	f := tapeMissObserver.Load()
+	if f == nil {
+		return
+	}
+	ask := string(d.Kind)
+	if d.ResumeKind != "" {
+		ask += "/" + d.ResumeKind
+	}
+	nm := ""
+	if n := len(e.G.Stack); n > 0 {
+		if o := e.G.Obj(e.G.Stack[n-1]); o != nil {
+			if so := e.G.Obj(o.Source); so != nil && so.Face() != nil {
+				nm = so.Face().Name
+			}
+		}
+	}
+	(*f)(tapeShape(e) + " -> " + ask + " " + nm + " " + d.Prompt)
+}
+
+// tapeShape names the top of the stack's shape: its kind and SubAbility$
+// API chain.
+func tapeShape(e *Engine) string {
+	if len(e.G.Stack) == 0 {
+		return "nostack"
+	}
+	o := e.G.Obj(e.G.Stack[len(e.G.Stack)-1])
+	if o == nil {
+		return "nil"
+	}
+	if o.Ability != nil {
+		return "ab:" + saChainShape(o.Ability)
+	}
+	f := o.Face()
+	if f == nil {
+		return "spell:noface"
+	}
+	kind := "spell:"
+	if f.IsPermanent() {
+		kind = "perm:"
+	}
+	if sa := stackSpellSA(o, f); sa != nil {
+		return kind + saChainShape(sa)
+	}
+	return kind
+}
+
+func saChainShape(sa *cards.SA) string {
+	out := ""
+	for s, n := sa, 0; s != nil && n < 8; s, n = s.Sub, n+1 {
+		if n > 0 {
+			out += ">"
+		}
+		out += s.API
+	}
+	return out
+}
+
+// gameDecided reports a game that is over or that the state-based pass in
+// flight is about to end: at most one of several seats is left (CR 104.2a).
+// checkGameOver emits the GameOver only after the departed seat's objects
+// have been swept, so G.Over alone is still false while that sweep runs.
+// AliveCount() <= 1 is also already true inside a resolution whose own
+// effect set Lost (a "target player loses the game"), before any SBA pass
+// runs; that resolution's later asks then take their defaults — the
+// decided-game rule — where they used to be served.
+func (e *Engine) gameDecided() bool {
+	return e.G.Over || (len(e.G.Players) > 1 && !e.deferGameOver && e.G.AliveCount() <= 1)
+}

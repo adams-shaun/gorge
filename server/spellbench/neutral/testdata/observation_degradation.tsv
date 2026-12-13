@@ -1,0 +1,47 @@
+players[].battlefield[].id	60252
+players[].battlefield[].token	60252
+players[].graveyard[].id	55625
+players[].graveyard[].token	55625
+players[].hand[].id	49503
+players[].hand[].token	49503
+players[].available	42247
+players[].spells_cast_this_turn	34825
+players[].exile[].id	30686
+players[].exile[].token	30686
+players[].potential_actions[]	14632
+players[].graveyard[].exiled_cards[]	14439
+stack[].id	13642
+stack[].text	13575
+players[].life_lost_this_turn	11102
+players[].battlefield[].activated_this_turn	10361
+stack[].card.id	9565
+stack[].card.token	9565
+players[].exile[].exiled_cards[]	9257
+stack[].card	6523
+stack[].source	6514
+stack[].targets[].label	4129
+players[].battlefield[].exiled_cards[]	4102
+players[].battlefield[].attached_to	3795
+players[].battlefield[].keywords[]	3082
+stack[].targets[].obj	3000
+players[].hand[].effective_mana_cost	2084
+players[].battlefield[].types	1688
+players[].battlefield[].printed_pt	1242
+players[].life_gained_this_turn	1002
+players[].tokens_created_this_turn	755
+players[].battlefield[].blocked_by[]	385
+players[].battlefield[].counters.Shield	306
+stack[].decider	293
+stack[].optional	293
+stack[].targets[]	288
+stack[].card.exiled_cards[]	121
+players[].battlefield[].attacking_player	95	rare
+pending[]	80
+stack[].modes[]	65
+players[].hand[].exiled_cards[]	52	rare
+stack[].kicks	28	rare
+players[].battlefield[].counters.Deathtouched	0	rare
+players[].exile[].types	0	rare
+stack[].card.keywords[]	0	rare
+players[].battlefield[].blocked	4	rare
+players[].graveyard_size	1	rare

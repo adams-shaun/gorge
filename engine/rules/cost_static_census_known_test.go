@@ -1,0 +1,20 @@
+package rules
+
+// knownBrokenCostStatics / knownWrongCostStatics are TestCostStaticCensus'
+// committed baseline (the two-direction contract, the
+// knownUnsupported shape): card name -> its sorted reason classes, measured
+// over the whole corpus. The census fails on a card that newly measures
+// BROKEN/WRONG (naming the finding and the engine file:line) AND on an entry
+// the build no longer measures (stale). Both tables only ever shrink: a fix
+// deletes its rows; a regression is fixed, never added here. On a mismatch
+// the test logs the measured table as a Go literal.
+//
+// BROKEN: the engine can never apply the static (a fail-closed shape).
+var knownBrokenCostStatics = map[string]string{
+	"Moonrager's Slash": "Condition$ Night unsupported",
+}
+
+// WRONG: the engine applies the static but ignores or misreads a parameter.
+// OFFER-BLIND findings (applied only at the payment-time reprice, never at
+// the offer gate) ride this table with an "OFFER-BLIND: " prefix.
+var knownWrongCostStatics = map[string]string{}

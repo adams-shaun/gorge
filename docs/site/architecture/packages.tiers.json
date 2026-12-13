@@ -1,0 +1,811 @@
+{
+  "tiers": [
+    {
+      "id": "engine",
+      "title": "Engine (`engine/`): T0 card pipeline and T1 rules core",
+      "intro": "The card compiler, the event-sourced state, the rules engine, the per-seat view, replay, deck parsing and the `Seat` contract. Imports nothing outside `engine/`."
+    },
+    {
+      "id": "bots",
+      "title": "Bots (`bots/`)",
+      "intro": "The bot policy board, the default heuristic bot, the bots registry and the hosted bots with their inference runtime (MCTS search, net forward pass, SpellBench builtins). Imports `engine/` only."
+    },
+    {
+      "id": "server",
+      "title": "Server (`server/`)",
+      "intro": "The importable reference server (`server/gorged`), the host and its HTTP API, the wire protocol, the ManaBrew and SpellBench v2 adapters, and the divergence recorder."
+    },
+    {
+      "id": "tooling",
+      "title": "Tooling (`internal/`, `testkit/`, `cli/`)",
+      "intro": "Module-private ratchets and code generators (`internal/`), plus the public test support, game runner and command-line layer that outside modules may import (`testkit/`, `cli/`). Shell and Python helpers live in `scripts/` (contributor/CI); they are not Go packages."
+    },
+    {
+      "id": "draft",
+      "title": "Draft events (`draft/`)",
+      "intro": "The limited pipeline (boosters, pods, deck building, pick bots, set data), the draft event runtime and its server plugin, and draftlab with its external-agent wire. Imports `engine/`, `bots/`, `server/host` and `testkit/`; nothing in those imports it, and `cmd/gorged` links it through `gorged.Extensions`."
+    },
+    {
+      "id": "dirac",
+      "title": "dirac (`dirac/`)",
+      "intro": "A second rules engine built for machine learning, in lockstep with gorge: a fixed-layout state, binary card tables compiled from the corpus and a transition loop that does not allocate. The core imports nothing outside `dirac/`; `dirac/oracle` plays it against `engine/rules`, and nothing in `engine/` imports it."
+    },
+    {
+      "id": "cmd",
+      "title": "Commands (`cmd/`)",
+      "intro": "Product and developer binaries. No package imports a command."
+    }
+  ],
+  "packages": {
+    "bots": {
+      "tier": "bots",
+      "status": "SUPP"
+    },
+    "bots/all": {
+      "tier": "bots",
+      "status": "SUPP"
+    },
+    "bots/azmcts": {
+      "tier": "bots",
+      "status": "EXT"
+    },
+    "bots/azredeal": {
+      "tier": "bots",
+      "status": "EXT"
+    },
+    "bots/bot": {
+      "tier": "bots",
+      "status": "SUPP",
+      "purpose": "Thin registration of a built-in policy in the bots registry."
+    },
+    "bots/botpolicy": {
+      "tier": "bots",
+      "status": "CORE"
+    },
+    "bots/castprofile": {
+      "tier": "bots",
+      "status": "EXT"
+    },
+    "bots/explain": {
+      "tier": "bots",
+      "status": "SUPP",
+      "purpose": "Per-intent decision notes (who answered, search table, net scores) a match record carries for the reviewer."
+    },
+    "bots/forgeheuristic": {
+      "tier": "bots",
+      "status": "EXT",
+      "purpose": "Experimental registration of the heuristic bot with the Forge-derived rules armed."
+    },
+    "bots/gonet": {
+      "tier": "bots",
+      "status": "EXT"
+    },
+    "bots/hosttest": {
+      "tier": "bots",
+      "status": "TOOL",
+      "purpose": "Host-level gates of the policies cmd/gorged links on top of bots/all; tests only."
+    },
+    "bots/netsimd": {
+      "tier": "bots",
+      "status": "EXT",
+      "purpose": "SIMD forward pass for bots/gonet's network."
+    },
+    "bots/internal/simdk": {
+      "tier": "bots",
+      "status": "EXT",
+      "purpose": "Shared AVX-512 kernels (packed GEMM, LayerNorm, GELU, exp, attention heads) with scalar twins, for bots/gonet and bots/netsimd."
+    },
+    "bots/gonet/gonettest": {
+      "tier": "bots",
+      "status": "TOOL"
+    },
+    "bots/heuristic": {
+      "tier": "bots",
+      "status": "CORE"
+    },
+    "bots/lethalpressure": {
+      "tier": "bots",
+      "status": "SUPP",
+      "purpose": "Thin registration of a built-in policy in the bots registry."
+    },
+    "bots/encoder": {
+      "tier": "bots",
+      "status": "EXT",
+      "purpose": "State-encoder contract: Schema, ViewEncoder, registry over the policynet feature sets."
+    },
+    "bots/encoder/encodertest": {
+      "tier": "bots",
+      "status": "EXT",
+      "purpose": "Determinism test kit for registered state encoders: repeated runs over shuffled-map copies of fixture views."
+    },
+    "bots/policynet": {
+      "tier": "bots",
+      "status": "EXT (linked into seat)"
+    },
+    "bots/sanity": {
+      "tier": "bots",
+      "status": "EXT",
+      "purpose": "Opt-in common-sense guard decorator over engine target hints (default off)."
+    },
+    "bots/sbbuiltin": {
+      "tier": "bots",
+      "status": "EXT"
+    },
+    "bots/sbsearch": {
+      "tier": "bots",
+      "status": "EXT"
+    },
+    "bots/sbtactical": {
+      "tier": "bots",
+      "status": "EXT"
+    },
+    "bots/search": {
+      "tier": "bots",
+      "status": "EXT"
+    },
+    "bots/searchprobe": {
+      "tier": "bots",
+      "status": "EXT (linked into host)"
+    },
+    "bots/searchseat": {
+      "tier": "bots",
+      "status": "EXT (linked into host)"
+    },
+    "bots/spellbench": {
+      "tier": "bots",
+      "status": "EXT"
+    },
+    "bots/spellbench/builtins": {
+      "tier": "bots",
+      "status": "EXT"
+    },
+    "bots/spellbench/payexec": {
+      "tier": "bots",
+      "status": "EXT"
+    },
+    "bots/spellbench/sbsearch": {
+      "tier": "bots",
+      "status": "EXT"
+    },
+    "bots/traceboard": {
+      "tier": "bots",
+      "status": "EXT"
+    },
+    "cli": {
+      "tier": "tooling",
+      "status": "TOOL"
+    },
+    "cmd/cardc": {
+      "tier": "cmd",
+      "status": "CORE"
+    },
+    "cmd/cardfuzz": {
+      "tier": "cmd",
+      "status": "TOOL"
+    },
+    "cmd/checkratchet": {
+      "tier": "cmd",
+      "status": "TOOL"
+    },
+    "cmd/codeshape": {
+      "tier": "cmd",
+      "status": "TOOL"
+    },
+    "cmd/deckimport": {
+      "tier": "cmd",
+      "status": "TOOL"
+    },
+    "cmd/enginebench": {
+      "tier": "cmd",
+      "status": "TOOL"
+    },
+    "cmd/countgrowth": {
+      "tier": "cmd",
+      "status": "TOOL"
+    },
+    "cmd/forgec": {
+      "tier": "cmd",
+      "status": "CORE"
+    },
+    "cmd/funcgrowth": {
+      "tier": "cmd",
+      "status": "TOOL"
+    },
+    "cmd/gcgate": {
+      "tier": "cmd",
+      "status": "TOOL"
+    },
+    "cmd/gentypes": {
+      "tier": "cmd",
+      "status": "TOOL"
+    },
+    "cmd/gorged": {
+      "tier": "cmd",
+      "status": "CORE"
+    },
+    "cmd/headdiff": {
+      "tier": "cmd",
+      "status": "TOOL"
+    },
+    "cmd/irmeter": {
+      "tier": "cmd",
+      "status": "TOOL"
+    },
+    "cmd/kcensus": {
+      "tier": "cmd",
+      "status": "TOOL",
+      "purpose": "Mechanic census of a deck pool against the compiled IR, for dirac's card planning."
+    },
+    "cmd/keywordbench": {
+      "tier": "cmd",
+      "status": "TOOL"
+    },
+    "cmd/mtgsim": {
+      "tier": "cmd",
+      "status": "TOOL"
+    },
+    "cmd/paymirror": {
+      "tier": "cmd",
+      "status": "TOOL"
+    },
+    "cmd/recstream": {
+      "tier": "cmd",
+      "status": "TOOL"
+    },
+    "cmd/pkgmap": {
+      "tier": "cmd",
+      "status": "TOOL"
+    },
+    "cmd/repro": {
+      "tier": "cmd",
+      "status": "TOOL"
+    },
+    "cmd/spellbench-gorge-agent": {
+      "tier": "cmd",
+      "status": "EXT",
+      "purpose": "stdio entrypoint for the SpellBench Protocol v2 agent adapter."
+    },
+    "cmd/spellbench-gorge-env": {
+      "tier": "cmd",
+      "status": "EXT",
+      "purpose": "stdio entrypoint for the SpellBench Protocol v2 environment adapter."
+    },
+    "cmd/testbudget": {
+      "tier": "cmd",
+      "status": "TOOL"
+    },
+    "engine/cardc": {
+      "tier": "engine",
+      "status": "CORE (no own tests)"
+    },
+    "engine/cardc/custom": {
+      "tier": "engine",
+      "status": "TOOL"
+    },
+    "engine/cardc/forge": {
+      "tier": "engine",
+      "status": "CORE"
+    },
+    "engine/cardc/ir": {
+      "tier": "engine",
+      "status": "CORE"
+    },
+    "engine/cardc/mtgish": {
+      "tier": "engine",
+      "status": "CORE"
+    },
+    "engine/cardc/ogram": {
+      "tier": "engine",
+      "status": "TOOL"
+    },
+    "engine/cards": {
+      "tier": "engine",
+      "status": "CORE"
+    },
+    "engine/cards/oracletext": {
+      "tier": "engine",
+      "status": "TOOL"
+    },
+    "engine/decision": {
+      "tier": "engine",
+      "status": "CORE"
+    },
+    "engine/deck": {
+      "tier": "engine",
+      "status": "CORE"
+    },
+    "engine/effects": {
+      "tier": "engine",
+      "status": "CORE"
+    },
+    "engine/effects/params": {
+      "tier": "engine",
+      "status": "CORE"
+    },
+    "engine/events": {
+      "tier": "engine",
+      "status": "CORE"
+    },
+    "engine/eventdiff": {
+      "tier": "engine",
+      "status": "CORE"
+    },
+    "engine/game": {
+      "tier": "engine",
+      "status": "CORE"
+    },
+    "engine/game/gorgegame": {
+      "tier": "engine",
+      "status": "CORE"
+    },
+    "engine/replay": {
+      "tier": "engine",
+      "status": "CORE"
+    },
+    "engine/rules": {
+      "tier": "engine",
+      "status": "CORE"
+    },
+    "engine/rules/chars": {
+      "tier": "engine",
+      "status": "CORE"
+    },
+    "engine/rules/combat": {
+      "tier": "engine",
+      "status": "CORE"
+    },
+    "engine/rules/cost": {
+      "tier": "engine",
+      "status": "CORE"
+    },
+    "engine/rules/pay": {
+      "tier": "engine",
+      "status": "CORE"
+    },
+    "engine/rules/resolve": {
+      "tier": "engine",
+      "status": "CORE (no own tests)"
+    },
+    "engine/rules/scriptfacts": {
+      "tier": "engine",
+      "status": "CORE"
+    },
+    "engine/rules/trigmatch": {
+      "tier": "engine",
+      "status": "CORE"
+    },
+    "engine/seat": {
+      "tier": "engine",
+      "status": "CORE"
+    },
+    "engine/state": {
+      "tier": "engine",
+      "status": "CORE",
+      "purpose": "Objects, zones, players, the Game and the continuous-effect vocabulary (no package doc yet)."
+    },
+    "engine/view": {
+      "tier": "engine",
+      "status": "CORE"
+    },
+    "internal/archtest": {
+      "tier": "tooling",
+      "status": "TOOL (load-bearing)"
+    },
+    "internal/codeshape": {
+      "tier": "tooling",
+      "status": "TOOL"
+    },
+    "internal/corpusheap": {
+      "tier": "tooling",
+      "status": "TOOL",
+      "purpose": "Heap-footprint ratchet (tests only)."
+    },
+    "internal/irmeter": {
+      "tier": "tooling",
+      "status": "TOOL"
+    },
+    "internal/precheckgate": {
+      "tier": "tooling",
+      "status": "TOOL",
+      "purpose": "Tests of the heads_gate step in scripts/pr-precheck.sh (tests only)."
+    },
+    "internal/schemacheck": {
+      "tier": "tooling",
+      "status": "TOOL",
+      "purpose": "JSON Schema subset the SpellBench v2 schema tests validate with (tests only)."
+    },
+    "internal/testbudget": {
+      "tier": "tooling",
+      "status": "TOOL"
+    },
+    "internal/tsgen": {
+      "tier": "tooling",
+      "status": "TOOL"
+    },
+    "scripts": {
+      "tier": "tooling",
+      "status": "TOOL",
+      "purpose": "Tests of the shell runners in this directory (tests only): test-targets.sh's remote runner."
+    },
+    "server/divergence": {
+      "tier": "server",
+      "status": "SUPP"
+    },
+    "server/divergence/shadow": {
+      "tier": "server",
+      "status": "EXT (linked into host)"
+    },
+    "server/matchrecord": {
+      "tier": "server",
+      "status": "SUPP"
+    },
+    "server/gorged": {
+      "tier": "server",
+      "status": "CORE"
+    },
+    "server/host": {
+      "tier": "server",
+      "status": "SUPP"
+    },
+    "server/host/httpapi": {
+      "tier": "server",
+      "status": "SUPP"
+    },
+    "server/host/manabrewhttp": {
+      "tier": "server",
+      "status": "EXT"
+    },
+    "server/host/sbv2http": {
+      "tier": "server",
+      "status": "EXT",
+      "purpose": "Opt-in SpellBench v2 HTTP routes for a human seat, mounted by gorged behind -sbv2."
+    },
+    "server/manabrew": {
+      "tier": "server",
+      "status": "EXT"
+    },
+    "server/manabrew/mbtest": {
+      "tier": "server",
+      "status": "EXT"
+    },
+    "server/protocol": {
+      "tier": "server",
+      "status": "SUPP"
+    },
+    "server/protocol/manabrew": {
+      "tier": "server",
+      "status": "EXT"
+    },
+    "server/protocol/manabrew/internal/schemagen": {
+      "tier": "server",
+      "status": "TOOL"
+    },
+    "server/spellbench/agent": {
+      "tier": "server",
+      "status": "EXT"
+    },
+    "server/spellbench/catalog": {
+      "tier": "server",
+      "status": "EXT"
+    },
+    "server/spellbench/env": {
+      "tier": "server",
+      "status": "EXT"
+    },
+    "server/spellbench/gamecfg": {
+      "tier": "server",
+      "status": "EXT"
+    },
+    "server/spellbench/humanseat": {
+      "tier": "server",
+      "status": "EXT",
+      "purpose": "Answers a human seat's native decisions through SpellBench v2 candidates: the tap of a host HumanSeat."
+    },
+    "server/spellbench/identity": {
+      "tier": "server",
+      "status": "EXT"
+    },
+    "server/spellbench/internal/testcorpus": {
+      "tier": "server",
+      "status": "TOOL"
+    },
+    "server/spellbench/internal/testgame": {
+      "tier": "server",
+      "status": "TOOL"
+    },
+    "server/spellbench/mapping": {
+      "tier": "server",
+      "status": "EXT"
+    },
+    "server/spellbench/minihost": {
+      "tier": "server",
+      "status": "EXT"
+    },
+    "server/spellbench/neutral": {
+      "tier": "server",
+      "status": "EXT"
+    },
+    "server/spellbench/neutral/twin": {
+      "tier": "server",
+      "status": "EXT"
+    },
+    "server/spellbench/observe": {
+      "tier": "server",
+      "status": "EXT"
+    },
+    "server/spellbench/protocol": {
+      "tier": "server",
+      "status": "EXT"
+    },
+    "server/spellbench/secrets": {
+      "tier": "server",
+      "status": "EXT"
+    },
+    "server/spellbench/seat": {
+      "tier": "server",
+      "status": "EXT",
+      "purpose": "Adapts a SpellBench v2 stdio-NDJSON agent to gorge's seat contract and registers it as a bot policy."
+    },
+    "server/spellbench/session": {
+      "tier": "server",
+      "status": "EXT"
+    },
+    "server/spellbench/validate": {
+      "tier": "server",
+      "status": "EXT"
+    },
+    "server/spellbench/wire": {
+      "tier": "server",
+      "status": "EXT"
+    },
+    "server/spellbench/xview": {
+      "tier": "server",
+      "status": "EXT"
+    },
+    "testkit/bench": {
+      "tier": "tooling",
+      "status": "TOOL/SUPP"
+    },
+    "testkit/cardcov": {
+      "tier": "tooling",
+      "status": "TOOL"
+    },
+    "testkit/conformance": {
+      "tier": "tooling",
+      "status": "TOOL"
+    },
+    "testkit/hiddeninfo": {
+      "tier": "tooling",
+      "status": "TOOL"
+    },
+    "testkit/paymirror": {
+      "tier": "tooling",
+      "status": "TOOL"
+    },
+    "testkit/recstream": {
+      "tier": "tooling",
+      "status": "TOOL/SUPP"
+    },
+    "testkit/testutil": {
+      "tier": "tooling",
+      "status": "TOOL"
+    },
+    "testkit/testutil/feedback": {
+      "tier": "tooling",
+      "status": "TOOL"
+    },
+    "testkit/testutil/feedback/diracfb": {
+      "tier": "tooling",
+      "status": "TOOL"
+    },
+    "cmd/draftsim": {
+      "tier": "cmd",
+      "status": "TOOL"
+    },
+    "cmd/extagent": {
+      "tier": "cmd",
+      "status": "TOOL"
+    },
+    "cmd/draftres": {
+      "tier": "cmd",
+      "status": "TOOL"
+    },
+    "cmd/deckpool": {
+      "tier": "cmd",
+      "status": "TOOL"
+    },
+    "cmd/labdemo": {
+      "tier": "cmd",
+      "status": "TOOL"
+    },
+    "draft/draftlab": {
+      "tier": "draft",
+      "status": "EXT"
+    },
+    "draft/draftlab/extern": {
+      "tier": "draft",
+      "status": "EXT"
+    },
+    "draft/draftlab/extern/refagent": {
+      "tier": "draft",
+      "status": "EXT"
+    },
+    "draft/draftlab/extern/wire": {
+      "tier": "draft",
+      "status": "EXT"
+    },
+    "draft/event": {
+      "tier": "draft",
+      "status": "EXT"
+    },
+    "draft/eventhost": {
+      "tier": "draft",
+      "status": "EXT"
+    },
+    "draft/gorgedevents": {
+      "tier": "draft",
+      "status": "EXT"
+    },
+    "draft/limited": {
+      "tier": "draft",
+      "status": "EXT"
+    },
+    "draft/limited/booster": {
+      "tier": "draft",
+      "status": "EXT"
+    },
+    "draft/limited/build": {
+      "tier": "draft",
+      "status": "EXT"
+    },
+    "draft/limited/draft": {
+      "tier": "draft",
+      "status": "EXT"
+    },
+    "draft/limited/pickbot": {
+      "tier": "draft",
+      "status": "EXT"
+    },
+    "draft/limited/pickbot/internal/gentrk": {
+      "tier": "draft",
+      "status": "EXT"
+    },
+    "draft/limited/setdata": {
+      "tier": "draft",
+      "status": "EXT"
+    },
+    "draft/limited/setdata/internal/gen": {
+      "tier": "draft",
+      "status": "EXT"
+    },
+    "(root)": {
+      "tier": "tooling",
+      "status": "SUPP",
+      "purpose": "The sources that key dirac's binary card tables, embedded."
+    },
+    "dirac": {
+      "tier": "dirac",
+      "status": "EXT"
+    },
+    "dirac/adapter": {
+      "tier": "dirac",
+      "status": "EXT"
+    },
+    "dirac/lab": {
+      "tier": "dirac",
+      "status": "EXT"
+    },
+    "dirac/shadow": {
+      "tier": "dirac",
+      "status": "EXT"
+    },
+    "dirac/shadowseat": {
+      "tier": "dirac",
+      "status": "EXT"
+    },
+    "dirac/canon": {
+      "tier": "dirac",
+      "status": "EXT"
+    },
+    "dirac/cardset": {
+      "tier": "dirac",
+      "status": "EXT"
+    },
+    "dirac/cardset/cardsettest": {
+      "tier": "dirac",
+      "status": "EXT"
+    },
+    "dirac/cmd/dplay": {
+      "tier": "dirac",
+      "status": "EXT"
+    },
+    "dirac/cmd/dpod": {
+      "tier": "dirac",
+      "status": "EXT"
+    },
+    "dirac/cmd/kgen": {
+      "tier": "dirac",
+      "status": "EXT"
+    },
+    "dirac/cmd/kmanifest": {
+      "tier": "dirac",
+      "status": "EXT"
+    },
+    "dirac/cmd/shadowbench": {
+      "tier": "dirac",
+      "status": "EXT"
+    },
+    "dirac/cmd/sbv2dirac": {
+      "tier": "dirac",
+      "status": "EXT"
+    },
+    "dirac/cmd/sbv2dirac/sbv2": {
+      "tier": "dirac",
+      "status": "EXT"
+    },
+    "dirac/crcoverage": {
+      "tier": "dirac",
+      "status": "EXT"
+    },
+    "dirac/feat": {
+      "tier": "dirac",
+      "status": "EXT"
+    },
+    "dirac/kgen": {
+      "tier": "dirac",
+      "status": "EXT"
+    },
+    "dirac/kop": {
+      "tier": "dirac",
+      "status": "EXT"
+    },
+    "dirac/manifest": {
+      "tier": "dirac",
+      "status": "EXT"
+    },
+    "dirac/neteval": {
+      "tier": "dirac",
+      "status": "EXT"
+    },
+    "dirac/oracle": {
+      "tier": "dirac",
+      "status": "EXT"
+    },
+    "dirac/oracle/cmd/cardaudit": {
+      "tier": "dirac",
+      "status": "EXT"
+    },
+    "dirac/oracle/cmd/kfuzz": {
+      "tier": "dirac",
+      "status": "EXT"
+    },
+    "dirac/oracle/cmd/khbot": {
+      "tier": "dirac",
+      "status": "EXT"
+    },
+    "dirac/oracle/cmd/ksbt": {
+      "tier": "dirac",
+      "status": "EXT"
+    },
+    "dirac/oracle/searchtest": {
+      "tier": "dirac",
+      "status": "EXT"
+    },
+    "dirac/search": {
+      "tier": "dirac",
+      "status": "EXT"
+    },
+    "dirac/search/hbot": {
+      "tier": "dirac",
+      "status": "EXT"
+    },
+    "dirac/search/mull": {
+      "tier": "dirac",
+      "status": "EXT"
+    },
+    "dirac/vanilla": {
+      "tier": "dirac",
+      "status": "EXT"
+    }
+  }
+}

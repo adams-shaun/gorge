@@ -1,0 +1,264 @@
+A-Galvanic Discharge
+A-Heartfire Hero
+A-Symmetry Sage
+Abomination
+Aerie Auxiliary
+Aetherstorm Roc
+Akki Blizzard-Herder
+Akroma's Vengeance
+Akroma, Angel of Fury
+Alena, Kessig Trapper
+Angel of Glory's Rise
+Arcbound Worker
+Armory Guard
+Attended Knight
+Avoid Fate
+Ballista Watcher
+Befoul
+Bellowing Saddlebrute
+Black Widow, Intel Expert
+Blade Sliver
+Bladehold War-Whip
+Bonesplitter Sliver
+Boots of Speed
+Brainspoil
+Buoyancy
+Cavern Crawler
+Cheering Fanatic
+Chief of the Foundry
+Civic Wayfinder
+Clash of Wills
+Conquering Manticore
+Constant Mists
+Copper Myr
+Coppercoat Vanguard
+Cradle to Grave
+Crashing Footfalls
+Crop Sigil
+Cruel Celebrant
+Crypt Creeper
+Cryptbreaker
+Damn
+Deathmark Prelate
+Deepwood Ghoul
+Defensive Maneuvers
+Defiant Strike
+Demon's Jester
+Diabolic Edict
+Disciple of Grace
+Disciple of the Ring
+Dreadhound
+Dreadlight Monstrosity
+Drowner Initiate
+Druid of Horns
+Drumbellower
+Dual Shot
+Dustin, Gadget Genius
+Eel Umbra
+Efreet Flamepainter
+Electrosiphon
+Elemental Augury
+Ellivere of the Wild Court
+Epiphany at the Drownyard
+Essence Infusion
+Everbark Shaman
+Evie Frye
+Extract from Darkness
+Extremis Elite
+Eye of Ugin
+Falkenrath Torturer
+Fallaji Archaeologist
+Fated Return
+Final Flourish
+Final Strike
+Fire Covenant
+Flailing Soldier
+Flamekin Village
+Flayed One
+Flicker of Fate
+Forebear's Blade
+Forest
+Frenzied Devils
+From the Rubble
+Frost Trickster
+Galerider Sliver
+Glen Elendra Liege
+Goblin Barrage
+Goblin Blast-Runner
+Goblin Bombardment
+Goblin Bushwhacker
+Goblin Locksmith
+Goliath, Mass Manipulator
+Gonti, Lord of Luxury
+Grasslands
+Grave Peril
+Graveblade Marauder
+Gravity Sphere
+Great Oak Guardian
+Grizzled Leotau
+Guardian of the Gateless
+Guardians of Oboro
+Halberdier
+Hammerhead Shark
+Hero of Goma Fada
+Hold at Bay
+Horizon Scholar
+Horizon Spellbomb
+Hunted Phantasm
+Hydromorph Gull
+Infernal Contract
+Infuriate
+Iona's Judgment
+Island
+Izzet Keyrune
+Jilt
+Karvanista, Loyal Lupari
+Kashi-Tribe Warriors
+Kazuul Warlord
+Keeper of Secrets
+Keldon Mantle
+Kogla, the Titan Ape
+Kraken Hatchling
+Kraum, Ludevic's Opus
+Krovikan Fetish
+Kuldotha Ringleader
+Lae'zel's Acrobatics
+Last Kiss
+Lava Zombie
+Lead by Example
+Lightning Javelin
+Lizard Warrior
+Llanowar Sentinel
+Loamcrafter Faun
+Longbow Archer
+Maraleaf Pixie
+Marble Titan
+Massacre
+Melira's Keepers
+Mental Misstep
+Messenger's Speed
+Mindculling
+Misers' Cage
+Mob Justice
+Molten Echoes
+Mortipede
+Mountain
+Murasa Brute
+Myr Sire
+Márton Stromgald
+Neheb, the Eternal
+Nimble Innovator
+Norwood Archers
+Obelisk of Alara
+Origin of Black Widow
+Orochi Sustainer
+Orzhov Signet
+Pang Tong, "Young Phoenix"
+Pearl Medallion
+Phantom Centaur
+Phyrexian Colossus
+Phyrexian Delver
+Phyrexian Espionage
+Pick Up the Pace
+Pincer Spider
+Pinnacle of Rage
+Plains
+Porcelain Zealot
+Predator's Rapport
+Pyrrhic Revival
+Quicksilver Amulet
+Rampant Rejuvenator
+Ransom Note
+Razormane Masticore
+Razorverge Thicket
+Renegade Warlord
+Repel the Vile
+Reprieve
+Rhox Charger
+Ring of Immortals
+Riptide Mangler
+River Kaijin
+Rush of Knowledge
+Sacred Knight
+Salt Marsh
+Sanctum Custodian
+School of Piranha
+Scrap Trawler
+Scrapwork Mutt
+Sea Sprite
+Self-Inflicted Wound
+Sell-Sword Brute
+Sepulcher Ghoul
+Shatterskull Charger
+Shatterskull Smashing
+Shield-Wall Sentinel
+Shimmering Wings
+Shinechaser
+Shinen of Life's Roar
+Sif's Spearmaster
+Silas Renn, Seeker Adept
+Skeletal Wurm
+Sky Diamond
+Sky Theater Strix
+Soldier Replica
+Spell Contortion
+Spitting Sliver
+Squee's Embrace
+Squelching Leeches
+Squirrel Sovereign
+Staff of the Storyteller
+Stern Marshal
+Stick, Fearless Mentor
+Stone Calendar
+Strangle
+Stromkirk Occultist
+Sultai Banner
+Svyelunite Priest
+Swamp
+Talrand's Invocation
+Tanglebloom
+The Destined Black Mage
+Theater of Horrors
+Theros Charm
+Thornwatch Scarecrow
+Tolarian Entrancer
+Transguild Courier
+Traveling Philosopher
+Treasure Vault
+Trench Gorger
+Trench Wurm
+Trenchpost
+Tromokratis
+Two-Headed Sliver
+Unseal the Necropolis
+Unworthy Dead
+Vampire Noble
+Vampiric Fury
+Vampiric Sliver
+Vedalken Aethermage
+Vendetta
+Vengeful Dreams
+Vengeful Reaper
+Visage of Bolas
+Vizkopa Vampire
+Wake the Dragon
+Wake the Past
+Walker of the Grove
+Wall of Roots
+Warlock Class
+Weaver of Harmony
+Where We're Going . . .
+Whetwheel
+Wind Dancer
+Winterflame
+Wirewood Herald
+Woodlot Crawler
+Yavimaya Sapherd
+You Hear Something on Watch
+You're Ambushed on the Road
+Zelyon Sword
+Zephyr Net
+Zhao Zilong, Tiger General
+Zhuge Jin, Wu Strategist
+Zimone, Quandrix Prodigy
+Zurgo Bellstriker

@@ -1,0 +1,147 @@
+package effects
+
+import (
+	"testing"
+
+	"github.com/adams-shaun/gorge/engine/state"
+	"github.com/adams-shaun/gorge/testkit/testutil"
+)
+
+// TestAttachedToLiteralPredicate is the effects leaf for the two-token space
+// grammar "AttachedTo <X>", where <X> is a literal type or object class the
+// base grammar can answer from the object in hand. Before this change the
+// whole "AttachedTo Creature" token survived the spec splitter as one word
+// (a space is neither a ',' nor a '.' nor a '+') and failed closed as a
+// single unknown predicate, so a filter naming "an Aura attached to a
+// creature" matched NOTHING -- a silent unknown.
+//
+// The rule: for a candidate o (an Aura or Equipment), AttachedTo <X> holds
+// when o.AttachedTo names a permanent on the battlefield (o is attached) that
+// satisfies the base <X>. It is the two-token counterpart of the source-side
+// attachedBy (AttachedBy/EquippedBy/EnchantedBy), which reads the SOURCE's
+// AttachedTo to find what the source is attached to; here we read the
+// candidate object's own AttachedTo.
+func TestAttachedToLiteralPredicate(t *testing.T) {
+	reg := testutil.CorpusRegistry(t)
+	g := state.NewGame([]string{"you", "them"})
+	bear := corpusObject(t, reg, g, "Grizzly Bears") // a Creature
+	mountain := corpusObject(t, reg, g, "Mountain")  // a Land
+
+	// Three distinct Aura objects: a creature-Aura (Enchant creature) attached
+	// to the creature, a land-Aura (Enchant land) attached to the land, and an
+	// unattached Aura.
+	auraOnBear := corpusObject(t, reg, g, "Unholy Strength")
+	auraOnBear.AttachedTo = bear.ID
+	auraOnLand := corpusObject(t, reg, g, "Wild Growth")
+	auraOnLand.AttachedTo = mountain.ID
+	auraFree := corpusObject(t, reg, g, "Unholy Strength")
+
+	// AttachedTo Creature: exactly the Aura attached to the creature.
+	if !MatchesObjectCtx(g, "Aura.AttachedTo Creature", auraOnBear, SpecContext{You: 0}) {
+		t.Errorf("Aura.AttachedTo Creature must match an Aura attached to a creature")
+	}
+	if MatchesObjectCtx(g, "Aura.AttachedTo Creature", auraOnLand, SpecContext{You: 0}) {
+		t.Errorf("Aura.AttachedTo Creature must not match an Aura attached to a land")
+	}
+	if MatchesObjectCtx(g, "Aura.AttachedTo Creature", auraFree, SpecContext{You: 0}) {
+		t.Errorf("Aura.AttachedTo Creature must not match an unattached Aura")
+	}
+
+	// AttachedTo Land: exactly the Aura attached to the land.
+	if !MatchesObjectCtx(g, "Aura.AttachedTo Land", auraOnLand, SpecContext{You: 0}) {
+		t.Errorf("Aura.AttachedTo Land must match an Aura attached to a land")
+	}
+	if MatchesObjectCtx(g, "Aura.AttachedTo Land", auraOnBear, SpecContext{You: 0}) {
+		t.Errorf("Aura.AttachedTo Land must not match an Aura attached to a creature")
+	}
+
+	// AttachedTo Card: the "Card" base answers anything, so any attached
+	// (non-nil AttachedTo) permanent satisfies it; an unattached Aura does
+	// not, because there is no object to test.
+	if !MatchesObjectCtx(g, "Aura.AttachedTo Card", auraOnBear, SpecContext{You: 0}) {
+		t.Errorf("Aura.AttachedTo Card must match an Aura attached to a permanent")
+	}
+	if !MatchesObjectCtx(g, "Aura.AttachedTo Card", auraOnLand, SpecContext{You: 0}) {
+		t.Errorf("Aura.AttachedTo Card must match an Aura attached to a land")
+	}
+	if MatchesObjectCtx(g, "Aura.AttachedTo Card", auraFree, SpecContext{You: 0}) {
+		t.Errorf("Aura.AttachedTo Card must not match an unattached Aura")
+	}
+
+	// AttachedTo Permanent: the object class answers "is on the battlefield";
+	// both attachments here are battlefield permanents, so both match and the
+	// unattached Aura does not.
+	if !MatchesObjectCtx(g, "Aura.AttachedTo Permanent", auraOnBear, SpecContext{You: 0}) {
+		t.Errorf("Aura.AttachedTo Permanent must match an Aura attached to a permanent")
+	}
+	if MatchesObjectCtx(g, "Aura.AttachedTo Permanent", auraFree, SpecContext{You: 0}) {
+		t.Errorf("Aura.AttachedTo Permanent must not match an unattached Aura")
+	}
+
+	// Leaf 3: the leading-'!' path negates the recognised positive
+	// predicate without any special-casing here. !AttachedTo Creature holds
+	// for the Aura attached to the land and for the unattached Aura, and not
+	// for the Aura attached to the creature.
+	if !MatchesObjectCtx(g, "Aura.!AttachedTo Creature", auraOnLand, SpecContext{You: 0}) {
+		t.Errorf("Aura.!AttachedTo Creature must match an Aura attached to a land (it is not attached to a creature)")
+	}
+	if !MatchesObjectCtx(g, "Aura.!AttachedTo Creature", auraFree, SpecContext{You: 0}) {
+		t.Errorf("Aura.!AttachedTo Creature must match an unattached Aura (it is not attached to a creature)")
+	}
+	if MatchesObjectCtx(g, "Aura.!AttachedTo Creature", auraOnBear, SpecContext{You: 0}) {
+		t.Errorf("Aura.!AttachedTo Creature must not match an Aura attached to a creature")
+	}
+
+	// The matcher and UnknownPredicates agree: AttachedTo <literal> and its
+	// '!' negation are recognised shapes, so the census does not report them.
+	for _, spec := range []string{
+		"Aura.AttachedTo Creature", "Aura.AttachedTo Card", "Aura.AttachedTo Permanent",
+		"Aura.AttachedTo Land", "Aura.!AttachedTo Creature",
+	} {
+		if un := UnknownPredicates(spec); len(un) != 0 {
+			t.Errorf("UnknownPredicates(%q) = %v, want empty (recognised AttachedTo literal)", spec, un)
+		}
+	}
+}
+
+// TestAttachedToTargetedBoundFromContext pins the scope boundary the
+// resolution-time referent grammar keeps: `AttachedTo Targeted` and
+// `AttachedTo TriggeredCardLKICopy` are now RECOGNISED (the census no longer
+// reports them), but they still match NOTHING outside the context that binds
+// them -- a direct filter call with no resolution/target or no remembered
+// trigger object is unbound and fails closed (matchPositive ok=false), never
+// a silent false a leading '!' could invert into an always-true match. The
+// positive resolution-context behaviour is pinned by
+// TestAttachedToContextReferents.
+func TestAttachedToTargetedBoundFromContext(t *testing.T) {
+	reg := testutil.CorpusRegistry(t)
+	g := state.NewGame([]string{"you", "them"})
+	bear := corpusObject(t, reg, g, "Grizzly Bears")
+	aura := corpusObject(t, reg, g, "Unholy Strength")
+	aura.AttachedTo = bear.ID
+
+	for _, spec := range []string{"Aura.AttachedTo Targeted", "Aura.AttachedTo TriggeredCardLKICopy"} {
+		// No binding: matches nothing and is reported UNBOUND, not a false.
+		if MatchesObjectCtx(g, spec, aura, SpecContext{You: 0}) {
+			t.Errorf("%s must match nothing outside its binding context", spec)
+		}
+		if _, ok := matchPositive(g, spec, aura, SpecContext{You: 0}); ok {
+			t.Errorf("%s outside its binding context must be unbound (ok=false), got bound", spec)
+		}
+		// The grammar is recognised, so the census does not report it.
+		if un := UnknownPredicates(spec); len(un) != 0 {
+			t.Errorf("UnknownPredicates(%q) = %v, want empty (the referent grammar is recognised)", spec, un)
+		}
+	}
+}
+
+// The player-attachment word is now RECOGNISED. The refusal this file used to
+// pin (TestAttachedToPlayerWordStaysUnknown) was correct while
+// state.Object.AttachedTo was an ObjID and a player attachment had no
+// representation, but the AttachedPlayer/HasAttachedPlayer pair landed since
+// and the positive behaviour is pinned by
+// TestAttachedToPlayerWordRecognised (engine/effects/attachedto_player_test.go). A
+// word the state model can express must not be left unknown: unknown is what
+// the card-validation pass REFUSES on, so a recognised-and-correct read is
+// strictly better than a refusal, and a recognised-and-INERT read is exactly
+// what the new matcher avoids.

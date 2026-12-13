@@ -1,0 +1,370 @@
++2 Mace
+A-Hagra Constrictor
+A-Tanazir Quandrix
+A-Young Red Dragon
+Aarakocra Sneak
+Abnormal Endurance
+Abrupt Decay
+Abzan Beastmaster
+Abzan Kin-Guard
+Acorn Catapult
+Adarkar Sentinel
+Agent of Acquisitions
+Alluring Scent
+Ancient Brontodon
+Anoint
+Anointer of Champions
+Anvilwrought Raptor
+Aragorn and Arwen, Wed
+Arcbound Stinger
+Archangel Avacyn
+Archnemesis
+Arctic Wolves
+Argent Mutation
+Assassinate
+Aurochs
+Aurora Griffin
+Avatar of Slaughter
+Ayula's Influence
+Azure Fleet Admiral
+Azusa's Many Journeys
+Basal Thrull
+Beast in Show
+Benevolent Ancestor
+Bile Urchin
+Bone Picker
+Boon of Boseiju
+Boros Garrison
+Boros Signet
+Bosco, Just a Bear
+Bosh, Iron Golem
+Bosk Banneret
+Braids, Cabal Minion
+Brainbite
+Breath of the Sleepless
+Brokers Veteran
+Bubble Snare
+Bump in the Night
+Burning Hands
+Burnt Offering
+Caldera Kavu
+Capsize
+Cascade Bluffs
+Cavalier of Night
+Cavern Crawler
+Centaur Rootcaster
+Champion of Arashin
+Chandra's Revolution
+Chariot of Victory
+Chilling Trap
+Circle of Dreams Druid
+Circle of Flame
+Circle of Protection: White
+Coal Stoker
+Coerced Confession
+Collective Voyage
+Conclave Tribunal
+Corpse Cur
+Creeping Corrosion
+Crimson Mage
+Cruel Edict
+Crystal Slipper
+Cybermen Squadron
+Cytospawn Shambler
+Damping Matrix
+Deep-Sea Terror
+Defiant Salvager
+Dementia Bat
+Demonmail Hauberk
+Desperate Castaways
+Devious Cover-Up
+Devout Lightcaster
+Diplomacy of the Wastes
+Dragonspeaker Shaman
+Dreadwurm
+Drogskol Cavalry
+Drowner of Hope
+Duskmantle Operative
+Eidolon of the Great Revel
+Eiganjo Exemplar
+Eldritch Immunity
+Electrolyze
+Ellyn Harbreeze, Busybody
+Elven Fortress
+Enchanted Prairie
+Endless Ranks of the Dead
+Enlightened Maniac
+Ephara's Radiance
+Epiphany Storm
+Esquire of the King
+Eternal Thirst
+Ethereal Investigator
+Ethrimik, Imagined Fiend
+Evolutionary Leap
+Exile into Darkness
+Extortion
+Exultant Skymarcher
+Faceless Butcher
+Faerie Conclave
+Failed Inspection
+Farid, Enterprising Salvager
+Fearsome Awakening
+Feed the Clan
+Feral Maaka
+Ferocity
+Fervent Paincaster
+Fiddlehead Kami
+Fire Ants
+Fire Nation Soldier
+Fireborn Knight
+Firemane Avenger
+Firemane Commando
+Fireslinger
+Firewake Sliver
+Flame Sweep
+Flame-Blessed Bolt
+Flaming Gambit
+Fleshmad Steed
+Flowering Field
+Font of Ire
+Forcemage Advocate
+Forest
+Forgotten Harvest
+Fracture
+Fresh Meat
+Freyalise's Charm
+Galadhrim Guide
+Gargoyle Flock
+Garruk's Gorehorn
+Geomancer's Gambit
+Ghost-Lit Redeemer
+Ghostfire Blade
+Gimli's Axe
+Glaciers
+Glory Bearers
+Gnaw to the Bone
+Gnottvold Slumbermound
+Goblin Bomb
+Goblin Boom Keg
+Goldmeadow Dodger
+Granite Grip
+Grim Physician
+Grizzly Bears
+Gruul Charm
+Guardian Gladewalker
+Guardian of the Forgotten
+Gust of Wind
+Hag Hedge-Mage
+Hall of Triumph
+Hand of Death
+Hangar Scrounger
+Hapato's Might
+Happy Hogan, Bodyguard
+Hardy Veteran
+Harrowing Journey
+Heal
+Hellkite Whelp
+Heroic Teamwork
+Hidden Footblade
+Highborn Ghoul
+Huang Zhong, Shu General
+Humble Naturalist
+Hunger of the Nim
+Ifnir Deadlands
+Ignite the Future
+Immersturm Skullcairn
+Invasion of Dominaria
+Invigorating Hot Spring
+Ironwright's Cleansing
+Island
+Jiang Yanggu
+Joraga Treespeaker
+Journey to Nowhere
+Kabira Vindicator
+Katilda, Dawnhart Prime
+Keepers of the Faith
+Kestia, the Cultivator
+Kiku's Shadow
+Kill Shot
+King Macar, the Gold-Cursed
+Kinsbaile Borderguard
+Kirtar's Wrath
+Kitchen
+Knight Errant
+Laboratory Brute
+Lava Storm
+Liliana's Specter
+Living Terrain
+Loathsome Curator
+Looming Shade
+Lotus Petal
+Lucky Offering
+Mage-Ring Network
+Make a Wish
+Mark of Sakiko
+Match the Odds
+Mausoleum Harpy
+Mercy Killing
+Merfolk Trickster
+Military Discipline
+Mindmoil
+Mistcutter Hydra
+Momentum
+Monk Realist
+Mons's Goblin Raiders
+Morbid Opportunist
+Mountain
+Multani's Harmony
+Mwonvuli Acid-Moss
+Nacatl Savage
+Natural Selection
+Night Market Guard
+Nightshade Assassin
+Nimana Skitter-Sneak
+Nissa, Resurgent Animist
+Noble's Purse
+Nomad Stadium
+Northern Paladin
+Nyxborn Colossus
+Oakheart Dryads
+Obelisk of Undoing
+Obsidian Giant
+Octoprophet
+Of One Mind
+Olivia Voldaren
+One Dozen Eyes
+Opaline Unicorn
+Oran-Rief Invoker
+Orthodoxy Enforcer
+Ostiary Thrull
+Override
+Overwhelming Stampede
+Owlbear
+Oxidize
+Panther Warriors
+Parhelion II
+Pathbreaker Ibex
+Peat Bog
+Perilous Voyage
+Phantom Beast
+Phyrexian War Beast
+Plains
+Power Matrix
+Psychic Symbiont
+Quilled Wolf
+Radioactive Man
+Raging Gorilla
+Rain of Tears
+Ravenous Rats
+Razor Hippogriff
+Rebel Salvo
+Reckless Cohort
+Regress
+Reinforcements
+Research Assistant
+Restoration Angel
+Ring of Thune
+Rona's Vortex
+Rootbound Crag
+Rough
+Sadistic Slash
+Samut, Tyrant Smasher
+Sarkhan Vol
+Scale of Chiss-Goria
+Scion of Calamity
+Second Sunrise
+Seraph Sanctuary
+Serpent Assassin
+Seven-Tail Mentor
+Sever Soul
+Shell Skulkin
+Sheltering Word
+Shinka Gatekeeper
+Shroofus Sproutsire
+Siege Veteran
+Sigil of Sleep
+Silvos, Rogue Elemental
+Sisay's Ingenuity
+Skirsdag Supplicant
+Skyclave Cleric
+Skyclave Shade
+Skycloud Egg
+Skyfisher Spider
+Slimefoot, the Stowaway
+Slingbow Trap
+Slith Bloodletter
+Smash to Dust
+Snubhorn Sentry
+Soaring Seacliff
+Sokka's Sword Training
+Sol'Kanar the Tainted
+Soliton
+Soul Channeling
+Soul Kiss
+Sparksmith
+Sparring Construct
+Spiked Corridor
+Spiteful Sliver
+Staff of the Death Magus
+Stampeding Serow
+Staunch Throneguard
+Stensia Innkeeper
+Stern Scolding
+Subtle Strike
+Sultai Charm
+Sunken Hope
+Swamp
+Sword of Fire and Ice
+Taj-Nar Swordsmith
+Talonrend
+Targ Nar, Demon-Fang Gnoll
+Tattered Drake
+Telekinetic Sliver
+Tenacious Hunter
+Terra Ravager
+Thalakos Sentry
+The Surgical Bay
+Thopter Engineer
+Thorncaster Sliver
+Thought Monitor
+Thought Reflection
+Thoughts of Ruin
+Time of Ice
+Toggo, Goblin Weaponsmith
+Torch Fiend
+Touch of Invisibility
+Twigwalker
+Tyrant's Scorn
+Ultimate Price
+Urborg Stalker
+Valkyrie Harbinger
+Vandalblast
+Venarian Gold
+Venerable Lammasu
+Venerated Rotpriest
+Vengeant Vampire
+Verix Bladewing
+Veteran Cavalier
+Veteran's Sidearm
+Vineweft
+Viridian Corrupter
+Vithian Stinger
+Vizier of the Scorpion
+Vodalian Merchant
+Vodalian Zombie
+Vulshok Berserker
+Wall of Bone
+Wave Goodbye
+Web
+Whip Silk
+Whiptongue Hydra
+Whisper Squad
+Whitewater Naiads
+Wild Might
+Wind Spirit
+Witch Enchanter
+Yawgmoth's Agenda
+Your Temple Is Under Attack
+Zephyr Sentinel
+Zephyr Sprite
+Zombie Cannibal

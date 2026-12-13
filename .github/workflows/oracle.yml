@@ -1,0 +1,313 @@
+# The whole of ./dirac/oracle, about every 2 hours on main (G3, operator 11-23: it was every 6; four batch-passed PRs
+# reddened it on 11-23). It never runs whole on a pull request or a Mergify batch: those run dirac-slices and the
+# oracle-sentinels set (dirac/oracle/testdata/sentinels.txt, ci.yml). A failed run bisects itself: the bisect job
+# finds the first-parent merge that broke the failing tests and opens a DRAFT revert PR (scripts/oracle-bisect.sh).
+# GitHub-hosted runners, so it takes nothing from the self-hosted boxes the queue runs on. A run still
+# going when the next one is due finishes first; the next one waits rather than cancelling it.
+#
+# The cadence is kept by the due job, not by the cron. GitHub does not deliver this account's scheduled events
+# reliably: over 26 scheduled oracle runs (11-17..11-27) the gaps were min 5.0 h, median 8.8 h, mean 9.2 h, max
+# 20.3 h despite an hourly cron, and this repo's own 10-minute queue-precheck cron is throttled the same way. So
+# the oracle also runs on every push to main (delivered immediately), where the same due job
+# starts it only when no run started in the last 1h45m; a throttle gap can no longer hide a red main for hours.
+# A manual dispatch always runs.
+name: oracle
+
+on:
+  schedule:
+    - cron: '23 * * * *'
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: oracle-hourly
+  cancel-in-progress: false
+
+env:
+  GOFLAGS: -p=4
+
+jobs:
+  due:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    outputs:
+      run: ${{ steps.due.outputs.run }}
+    steps:
+      - name: Has the oracle run in the last 1h45m?
+        id: due
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          now=$(date +%s)
+          last=""
+          while read -r id at concl; do
+            age=$((now - $(date -d "$at" +%s)))
+            [ "$age" -ge 6300 ] && break
+            # a run whose due job skipped its oracle jobs does not count
+            n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs?per_page=50" \
+              --jq '[.jobs[] | select(.name | startswith("oracle")) | select(.conclusion != "skipped")] | length')
+            if [ "$n" -gt 0 ]; then
+              # A green run keeps the full 1h45m window. A failed oracle run still counts as
+              # "ran", but only for 30m: a red whole-oracle must not hide behind its own
+              # failure for the rest of the cadence.
+              window=6300
+              if [ "$concl" = failure ]; then
+                window=1800
+                echo "oracle run $id $at concluded failure; retry window 30m"
+              fi
+              [ "$age" -lt "$window" ] && last="$id $at"
+              break
+            fi
+          done < <(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/oracle.yml/runs?branch=main&per_page=30" \
+            --jq ".workflow_runs[] | select(.id != $GITHUB_RUN_ID) | select(.conclusion != \"cancelled\") | \"\(.id) \(.created_at) \(.conclusion)\"")
+          if [ -n "$last" ]; then
+            echo "oracle ran recently (run $last): not due"
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "no oracle run in the last 1h45m: due"
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+  oracle:
+    needs: due
+    if: needs.due.outputs.run == 'true'
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Read the corpus pin
+        id: pin
+        run: echo "forge_ref=$(awk '/^FORGE_REF/ {print $3}' Makefile)" >> "$GITHUB_OUTPUT"
+      - name: Restore the corpus
+        id: corpus
+        uses: actions/cache/restore@v4
+        with:
+          path: .cards
+          key: cards-${{ steps.pin.outputs.forge_ref }}-${{ hashFiles('engine/cards/**/*.go') }}
+          restore-keys: cards-${{ steps.pin.outputs.forge_ref }}-
+      - name: Fetch and compile the corpus
+        if: steps.corpus.outputs.cache-hit != 'true'
+        run: make fetch-cards compile-cards
+      - name: Refuse to run without the corpus
+        run: |
+          test -s .cards/cards.lock || { echo "no .cards corpus: every corpus test would skip"; exit 1; }
+          grep -q "${{ steps.pin.outputs.forge_ref }}" .cards/cards.lock || { echo ".cards is not at FORGE_REF"; cat .cards/cards.lock; exit 1; }
+      - name: Restore the Go cache
+        if: runner.environment == 'github-hosted'
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/go-build
+          key: gocache-dirac-slices-${{ github.sha }}
+          restore-keys: gocache-dirac-slices-
+      - name: Build dirac's card tables
+        run: make dirac-tables
+      - name: Stable mtimes for the Go test cache
+        run: bash scripts/ci-stable-mtimes.sh .
+      - name: Test part ${{ matrix.part }} of 14
+        run: |
+          bash scripts/ci-oracle-shard.sh ${{ matrix.part }} 14 -timeout 45m 2>&1 | tee shard.log
+          exit "${PIPESTATUS[0]}"
+      - name: Record the failing tests
+        if: failure()
+        run: |
+          grep -oE '^--- FAIL: Test[A-Za-z0-9_]*' shard.log | sed 's/^--- FAIL: //' | sort -u > fails-${{ matrix.part }}.txt || true
+      - name: Upload the failing tests
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: oracle-fails-${{ matrix.part }}
+          path: fails-${{ matrix.part }}.txt
+          if-no-files-found: ignore
+      - name: Disk left
+        if: always()
+        run: df -h .
+  # G3: when an oracle part fails on main, find the first-parent merge that broke the failing tests and open a DRAFT
+  # revert PR of it (Mergify queues every non-draft PR, so a human marks it ready). The write permissions are this
+  # job's alone.
+  bisect:
+    needs: [due, oracle]
+    if: ${{ always() && needs.oracle.result == 'failure' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: oracle-fails-*
+          path: fails
+          merge-multiple: true
+      - name: The failing tests
+        id: tests
+        run: |
+          cat fails/*.txt 2>/dev/null | sort -u > failing.txt || true
+          n=$(wc -l < failing.txt)
+          echo "$n failing tests"; cat failing.txt
+          [ "$n" -gt 0 ] || { echo "no failing test names recorded (a timeout or setup failure): nothing to bisect"; echo "skip=true" >> "$GITHUB_OUTPUT"; }
+      - name: The last good oracle run
+        id: good
+        if: steps.tests.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The head of the latest earlier run on main whose oracle jobs all passed (the way due reads runs).
+          good=""
+          while read -r id sha; do
+            bad=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs?per_page=50" \
+              --jq '[.jobs[] | select(.name | startswith("oracle")) | select(.conclusion != "skipped" and .conclusion != "success")] | length')
+            ran=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs?per_page=50" \
+              --jq '[.jobs[] | select(.name | startswith("oracle")) | select(.conclusion == "success")] | length')
+            if [ "$bad" = 0 ] && [ "$ran" -gt 0 ]; then good=$sha; break; fi
+          done < <(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/oracle.yml/runs?branch=main&per_page=30" \
+            --jq ".workflow_runs[] | select(.id != $GITHUB_RUN_ID) | select(.conclusion != \"cancelled\") | \"\(.id) \(.head_sha)\"")
+          [ -n "$good" ] || { echo "no earlier green oracle run found"; echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0; }
+          echo "good=$good" >> "$GITHUB_OUTPUT"
+      - name: Read the corpus pin
+        id: pin
+        if: steps.tests.outputs.skip != 'true' && steps.good.outputs.skip != 'true'
+        run: echo "forge_ref=$(awk '/^FORGE_REF/ {print $3}' Makefile)" >> "$GITHUB_OUTPUT"
+      - name: Restore the corpus
+        id: corpus
+        if: steps.pin.outcome == 'success'
+        uses: actions/cache/restore@v4
+        with:
+          path: .cards
+          key: cards-${{ steps.pin.outputs.forge_ref }}-${{ hashFiles('engine/cards/**/*.go') }}
+          restore-keys: cards-${{ steps.pin.outputs.forge_ref }}-
+      - name: Fetch and compile the corpus
+        if: steps.pin.outcome == 'success' && steps.corpus.outputs.cache-hit != 'true'
+        run: make fetch-cards compile-cards
+      - name: Bisect
+        id: bisect
+        if: steps.pin.outcome == 'success'
+        run: bash scripts/oracle-bisect.sh "${{ steps.good.outputs.good }}" "$GITHUB_SHA" failing.txt
+      # REGEN_TOKEN, never github.token: a PR opened or pushed with GITHUB_TOKEN starts no CI (its ci/docs runs sit at
+      # action_required), so the revert could never pass the queue (11-26: #5150 waited with no checks). The checkout's
+      # GITHUB_TOKEN header is dropped so the push goes out as the user token.
+      - name: Open a draft revert PR
+        if: steps.bisect.outcome == 'success' && steps.bisect.outputs.pr != ''
+        env:
+          GH_TOKEN: ${{ secrets.REGEN_TOKEN }}
+          PR: ${{ steps.bisect.outputs.pr }}
+          CULPRIT: ${{ steps.bisect.outputs.culprit }}
+        run: |
+          [ -n "$GH_TOKEN" ] || { echo "::error::secrets.REGEN_TOKEN is empty: a GITHUB_TOKEN revert PR starts no CI, so none is opened. Culprit #$PR ($CULPRIT)."; exit 1; }
+          echo "::add-mask::$GH_TOKEN"
+          git config --unset-all http.https://github.com/.extraheader || true
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="url.https://x-access-token:${GH_TOKEN}@github.com/.insteadOf" GIT_CONFIG_VALUE_0="https://github.com/"
+          git config user.name "gorge oracle bisect"
+          git config user.email "noreply@github.com"
+          br="hotfix/auto-revert-$PR"
+          # A second bisect blaming the same PR must not fail the job (oracle run 45740776172): when the bot branch
+          # still has an open revert PR, comment there and stop; otherwise force-push the leftover branch (it is
+          # bot-owned) and open the draft PR.
+          # The comment both open-PR checks post: on the open revert PR, or on the open refusal PR (st-lockgate-03).
+          {
+            echo "The oracle failed again on main at $GITHUB_SHA; bisecting the first-parent merges from the last green oracle run blames #$PR ($CULPRIT) again."
+            echo
+            echo "Failing tests:"
+            sed 's/^/- /' failing.txt
+            echo
+            echo "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo
+            echo "---"
+            echo "This Robot (gorge agentctl swarm) Shan't Be Blamed For Stupid Humans"
+          } > comment.md
+          if n=$(gh pr list --head "$br" --state open --json number | sed -nE 's/.*"number": ?([0-9]+).*/\1/p' | head -n 1) && [ -n "$n" ]; then
+            gh pr comment "$n" --body-file comment.md
+            echo "an open revert PR for #$PR already exists: commented on #$n instead of opening a second one"
+            exit 0
+          fi
+          if n=$(gh pr list --head "hotfix/auto-refuse-$PR" --state open --json number | sed -nE 's/.*"number": ?([0-9]+).*/\1/p' | head -n 1) && [ -n "$n" ]; then
+            gh pr comment "$n" --body-file comment.md
+            echo "an open refusal PR for #$PR already exists: commented on #$n instead of opening a revert"
+            exit 0
+          fi
+          # A rule-cited culprit (a Rule: / Oracle: line, nothing under dirac/) is refused around, not reverted, when
+          # refusing the cards the lockstep slices implicate cures the failing tests (invariant 13). Any other exit
+          # (n/a, no refusal, not cured, a script error or the timeout) leaves the tree at main's head: revert below.
+          refused="refusal path not run"
+          if [ -f scripts/oracle-refuse-instead.sh ]; then
+            git switch -q --detach "$GITHUB_SHA"
+            # The default shell is bash -e without pipefail: take the script's own exit, not tee's. -k 2m bounds a
+            # TERM the script's trap only sees after its foreground child (go test, make) returns.
+            set +e
+            timeout -k 2m 40m bash scripts/oracle-refuse-instead.sh "$CULPRIT" failing.txt "hotfix/auto-refuse-$PR" | tee refuse.out
+            rc=${PIPESTATUS[0]}
+            set -e
+            if [ "$rc" = 0 ]; then
+              git push --force origin "hotfix/auto-refuse-$PR"
+              {
+                echo "The oracle failed on main at $GITHUB_SHA. Bisecting first-parent merges from the last green oracle run blames #$PR ($CULPRIT), a rules fix that cites:"
+                echo
+                git log --format=%B "$CULPRIT^1..$CULPRIT" | grep -E '^(Rule: CR [0-9]|Oracle: (forge|xmage|ruling) )' | sort -u || true
+                echo
+                echo "Failing tests:"
+                sed 's/^/- /' failing.txt
+                echo
+                cat refuse.out
+                echo
+                echo "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+                echo
+                echo "A draft: a human reads the refusals, then marks it ready. Each refused card joins its class ticket; the gorge fix stays."
+                echo
+                echo "---"
+                echo "This Robot (gorge agentctl swarm) Shan't Be Blamed For Stupid Humans"
+              } > refuse-body.md
+              gh pr create --draft --base main --head "hotfix/auto-refuse-$PR" --title "dirac: refuse the cards #$PR's rules fix diverges on (auto-bisect)" --body-file refuse-body.md
+              exit 0
+            fi
+            refused=$(grep -m1 '^oracle-refuse-instead: ' refuse.out || echo "oracle-refuse-instead.sh exited $rc")
+            # A killed script restores nothing: drop what it may have left before the revert.
+            git switch -q --discard-changes --detach "$GITHUB_SHA"
+            git branch -q -D "hotfix/auto-refuse-$PR" 2>/dev/null || true
+            git clean -fdq -- dirac/support
+          fi
+          git switch -c "$br" "$GITHUB_SHA"
+          git revert --no-edit -m 1 "$CULPRIT"
+          if [ -f scripts/sentinel-append.sh ]; then
+            bash scripts/sentinel-append.sh failing.txt "oracle run $GITHUB_RUN_ID (auto-revert of #$PR)" | tee sentinels.out
+            if ! git diff --quiet -- dirac/oracle/testdata/sentinels.txt; then
+              git add dirac/oracle/testdata/sentinels.txt
+              git commit -q -m "oracle: sentinel the tests #$PR reddened"
+            fi
+          fi
+          git push --force origin "$br"
+          {
+            echo "The oracle failed on main at $GITHUB_SHA. Bisecting first-parent merges from the last green oracle run blames #$PR ($CULPRIT)."
+            echo
+            echo "Failing tests:"
+            sed 's/^/- /' failing.txt
+            echo
+            echo "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo
+            echo "A draft: Mergify queues every non-draft PR, so a human reads the failure, then marks it ready (or closes it and fixes forward). This branch appends the failing tests to dirac/oracle/testdata/sentinels.txt (below); a fix forward must carry the same lines."
+            echo; cat sentinels.out 2>/dev/null || true
+            echo
+            echo "Not refused instead: $refused"
+            echo
+            echo "---"
+            echo "This Robot (gorge agentctl swarm) Shan't Be Blamed For Stupid Humans"
+          } > body.md
+          gh pr create --draft --base main --head "$br" --title "revert: #$PR reddened the oracle (auto-bisect)" --body-file body.md

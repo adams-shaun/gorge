@@ -1,0 +1,34 @@
+package rules
+
+import (
+	"testing"
+
+	"github.com/adams-shaun/gorge/engine/state"
+)
+
+// The K:Devour expansion (CR 702.82), pinned on real corpus carriers:
+//
+//   - Gorger Wurm (Devour 1, creatures): the ETB replacement poses the real
+//     "sacrifice any number of creatures" KChoose (Optional$ -> Min 0, Max =
+//     eligible count), the answered creatures are sacrificed, and the wurm
+//     enters with one counter per devoured creature; a decline enters it
+//     plain.
+//   - Thunder-Thrash Elder (Devour 3) and Thromok the Insatiable (Devour X):
+//     the per-devouree multiplier -- Times.3, and Times.X, whose X resolves
+//     the face's own SVar (Count$RememberedSize, the devoured count), so n
+//     devoured creatures give n counters each, n² in all.
+//   - Feasting Hobbit (Devour 3 Food): the typed filter -- only Foods are
+//     offered and counted, non-Food permanents are not.
+
+// devourFodder places the named cards (already in seat 0's hand) on the
+// battlefield and returns their ids in battlefield zone order.
+func devourFodder(t *testing.T, e *Engine, names ...string) []state.ObjID {
+	t.Helper()
+	var ids []state.ObjID
+	for _, name := range names {
+		id := searchMoveByName(t, e, name, state.ZHand)
+		placeOnBattlefield(t, e, id)
+		ids = append(ids, id)
+	}
+	return ids
+}

@@ -1,0 +1,20 @@
+"Left" pile
+"Right" pile
+Absorb
+At the beginning of your upkeep, destroy this creature unless you pay {1} for each music counter on it
+Bands with other
+Battle Cry
+CantSearchLibrary
+Double team
+LimitSearchLibrary
+OnlyUntapChosen
+PayLifeInsteadOf
+Piracy
+Prismatic
+Protection from EachCMCAmongDefined
+Protection from NotCommanderColorID
+Protection from cardColors
+Protection from colorsYouCtrl
+ProtectionColor
+Rampage
+Shaman's Trance

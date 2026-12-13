@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="UTF-8" /><title>MotionLayer fixture</title></head>
+  <body>
+    <!-- A minimal seat-0 board the motion layer anchors to: the viewer's
+         hand (cards drawn as cards), the battlefield, and a graveyard pile
+         that draws its top card face up. The fixture moves cards between
+         them the way the table does: the model listener first, while the
+         old board is drawn, then the DOM. -->
+    <div id="bf" data-motion-anchor="0:battlefield" style="position: absolute; left: 20px; top: 60px; width: 600px; height: 200px; display: flex; gap: 8px"></div>
+    <div id="gy" data-motion-anchor="0:graveyard" style="position: absolute; left: 700px; top: 60px; width: 64px; height: 90px"><span data-face="0">empty</span></div>
+    <!-- Seat 1's exile and graveyard as a ZonePiles-style stack: the exile
+         slot is covered by the graveyard slot but for a 27px strip. -->
+    <div id="stack1" style="position: absolute; left: 800px; top: 60px; width: 64px; height: 120px">
+      <div id="ex1" data-pile-slot="1" data-motion-anchor="1:exile" style="position: absolute; left: 0; top: 0; width: 64px; height: 90px; background: #345"><span data-face="0">empty</span></div>
+      <div id="gy1" data-pile-slot="2" data-motion-anchor="1:graveyard" style="position: absolute; left: 0; top: 27px; width: 64px; height: 90px; background: #543"><span data-face="0">empty</span></div>
+    </div>
+    <div id="hand" class="handfan" data-motion-anchor="0:hand" style="position: absolute; left: 20px; top: 480px; width: 600px; height: 120px; display: flex; gap: 8px"></div>
+    <div id="ml"></div>
+    <script type="module" src="/src/components/MotionLayer.fixture.ts"></script>
+  </body>
+</html>

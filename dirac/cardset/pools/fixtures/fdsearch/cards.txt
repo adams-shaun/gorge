@@ -1,0 +1,12 @@
+# a library search into exile face down, the searcher may look at and play
+# the card (Praetor's Grasp), for dirac/oracle/fdsearch_lockstep_test.go.
+# Hoarding Broodlord keeps refusing (kgen exileCastConvokeGrant).
+Praetor's Grasp
+Walking Corpse
+Goblin Piker
+Hill Giant
+Lightning Bolt
+Shock
+Disfigure
+Swamp
+Mountain

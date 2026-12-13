@@ -1,0 +1,57 @@
+own_deck
+pending[]	rare
+players[].archetype
+players[].available
+players[].battlefield[].activated_this_turn
+players[].battlefield[].blocked_by[]
+players[].battlefield[].exiled_cards[]
+players[].battlefield[].id
+players[].battlefield[].keywords[]
+players[].battlefield[].token
+players[].command[].id
+players[].command[].keywords[]
+players[].command[].mana_cost
+players[].command[].token
+players[].completed_dungeons	rare
+players[].dungeon
+players[].exile[].exiled_cards[]
+players[].exile[].id
+players[].exile[].keywords[]
+players[].exile[].summon_sick
+players[].exile[].token
+players[].graveyard[].exiled_cards[]
+players[].graveyard[].id
+players[].graveyard[].imprinted[]
+players[].graveyard[].keywords[]
+players[].graveyard[].summon_sick
+players[].graveyard[].token
+players[].graveyard_size	rare
+players[].hand[].activated_this_turn	rare
+players[].hand[].effective_mana_cost
+players[].hand[].id
+players[].hand[].keywords[]
+players[].hand[].summon_sick
+players[].hand[].token
+players[].library[]
+players[].life_gained_this_turn
+players[].life_lost_this_turn
+players[].potential_actions[]
+players[].spells_cast_this_turn
+players[].tokens_created_this_turn
+stack[].card
+stack[].card.activated_this_turn	rare
+stack[].card.id
+stack[].card.keywords[]	rare
+stack[].card.summon_sick	rare
+stack[].card.token
+stack[].decider
+stack[].id
+stack[].kicks	rare
+stack[].modes[]
+stack[].name	rare
+stack[].optional
+stack[].source
+stack[].targets[]
+stack[].targets[].label
+stack[].targets[].obj
+stack[].text
